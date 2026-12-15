@@ -1,5 +1,5 @@
 // ---------- LA LIGNE ARCHIVE : réécouter une émission sans quitter le site ----------
-// La ligne jaune du croquis du 4 novembre, sous la ligne ON AIR (TopBar.astro, styles dans archive.css). Elle apparaît
+// La ligne bleue sous la ligne ON AIR (croquis du 4 novembre ; TopBar.astro, styles dans archive.css). Elle apparaît
 // quand une émission est en main : celle de la page qu'on regarde (sa page la confie par data-archive), prête à jouer,
 // ou celle qu'on écoute, qui continue d'une page à l'autre, puisque l'en-tête n'est jamais remplacé (router.ts). Une
 // émission confiée qu'on n'a pas lancée part avec sa page ; × ferme la ligne.

@@ -1,6 +1,6 @@
 /* La ligne ARCHIVE (TopBar.astro, src/scripts/archive.ts), d'après le croquis du 4 novembre : la troisième ligne de
-   l'en-tête, sous la ligne ON AIR, quand une émission est en main. Jaune, comme ce qui est allumé sur le site, en bleu
-   dessus ; ses touches sont cadrées de bleu. L'en-tête grandit d'autant (--archive-h dans --barre-h, tete.css) : les
+   l'en-tête, sous la ligne ON AIR, quand une émission est en main. Bleue (jaune jusqu'au 15 décembre, quand la ligne
+   ON AIR est passée au jaune), en jaune dessus ; ses touches sont cadrées de jaune. L'en-tête grandit d'autant (--archive-h dans --barre-h, tete.css) : les
    rubriques commencent dessous. L'avancée est une onde (les niveaux de la piste, donnés par SoundCloud), sinon une
    rampe de segments comme le volume, allumée jusqu'à --p. */
 :root { --archive-h: 0px; }
@@ -10,7 +10,7 @@ html.archive-ouverte { --archive-h: 40px; }
   position: relative;
   display: flex; align-items: center; gap: 10px;
   height: var(--archive-h); padding: 0 var(--marge);
-  background: #fff039; color: #000dff;
+  background: #000dff; color: #fff039;
   box-shadow: 0 2px 0 rgba(255,0,72,0.35), 0 4px 0 rgba(0,200,255,0.25), 0 6px 14px rgba(0,0,0,0.35);
   text-transform: uppercase;
 }
@@ -24,29 +24,29 @@ html.archive-ouverte { --archive-h: 40px; }
   font-size: 12px; font-weight: 700; letter-spacing: 0.1em; line-height: 1; white-space: nowrap;
 }
 .archive-mot {
-  flex-shrink: 0; padding: 4px 6px 3px; background: #000dff; color: #fff039;
+  flex-shrink: 0; padding: 4px 6px 3px; background: #fff039; color: #000dff;
   font-size: 10px; letter-spacing: 0.12em;
   box-shadow: -1.5px 0 rgba(255,0,72,0.6), 1.5px 0 rgba(0,200,255,0.55);
 }
 .archive-nom-defile { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .archive-qui { opacity: 0.75; }
 .archive-titre:hover .archive-nom { text-decoration: underline; text-underline-offset: 3px; }
-.archive-titre:focus-visible { outline: 2px solid #000dff; outline-offset: 2px; }
+.archive-titre:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 
 /* Les touches : ▶, −30, +30, × */
 .archive-touche {
   flex-shrink: 0; height: calc(var(--archive-h) - 12px); min-width: calc(var(--archive-h) - 12px); padding: 0 8px;
   display: flex; align-items: center; justify-content: center;
-  background: transparent; color: #000dff;
-  border: 2px solid #000dff; border-radius: 0;
+  background: transparent; color: #fff039;
+  border: 2px solid #fff039; border-radius: 0;
   font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; line-height: 1; font-variant-numeric: tabular-nums;
   cursor: pointer; transition: background 0.15s, color 0.15s;
 }
-.archive-touche:hover:not(:disabled) { background: #000dff; color: #fff039; }
+.archive-touche:hover:not(:disabled) { background: #fff039; color: #000dff; }
 .archive-touche:disabled { opacity: 0.35; cursor: default; }
-.archive-touche:focus-visible { outline: 2px solid #000000; outline-offset: 2px; }
+.archive-touche:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 .archive-lire { padding: 0; }
-.archive-lire .icon { width: 12px; height: 12px; }
+.archive-lire .icon { width: 12px; height: 12px; filter: none; }   /* net, comme les chiffres des autres touches */
 .archive:is([data-etat="lecture"], [data-etat="chargement"]) .archive-icone-lire,
 .archive:not([data-etat="lecture"]):not([data-etat="chargement"]) .archive-icone-pause { display: none; }
 .archive[data-etat="chargement"] .archive-lire { animation: playerBlink 0.6s steps(2) infinite; }
@@ -58,7 +58,7 @@ html.archive-ouverte { --archive-h: 40px; }
 .archive-onde { position: relative; flex: 1 1 auto; min-width: 60px; height: 24px; cursor: pointer; }
 .archive-onde-trace {
   position: absolute; left: 0; right: 0; top: 50%; height: 8px; transform: translateY(-50%);
-  background: linear-gradient(90deg, #000dff var(--p, 0%), rgba(0,13,255,0.24) var(--p, 0%));
+  background: linear-gradient(90deg, #fff039 var(--p, 0%), rgba(255,240,57,0.3) var(--p, 0%));
   -webkit-mask: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px);
           mask: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px);
 }
@@ -74,20 +74,20 @@ html.archive-ouverte { --archive-h: 40px; }
 .archive-curseur::-webkit-slider-thumb { -webkit-appearance: none; width: 2px; height: 24px; }
 .archive-curseur::-moz-range-thumb { width: 2px; height: 24px; border: 0; }
 .archive-curseur:disabled { cursor: default; }
-.archive-onde:has(:focus-visible) { outline: 2px solid #000000; outline-offset: 3px; }
+.archive-onde:has(:focus-visible) { outline: 2px solid #ffffff; outline-offset: 3px; }
 .archive-message { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; }
 .archive-message:empty { display: none; }
 .archive[data-etat="erreur"] :is(.archive-onde, .archive-temps, .archive-duree) { display: none; }
 
-/* Le volume, celui du site, en bleu sur le jaune ; une touche muet à part */
+/* Le volume, celui du site, en jaune sur le bleu ; une touche muet à part */
 .archive-son { flex-shrink: 0; display: flex; align-items: center; gap: 8px; }
-.archive .son-muet { color: #000dff; }
-.archive .son-muet:hover { color: #000000; }
-.archive .son-muet:focus-visible { outline-color: #000000; }
-.archive .son-volume { width: 54px; filter: none; }
-.archive .son-barres { background: linear-gradient(90deg, #000dff var(--v), rgba(0,13,255,0.25) var(--v)); }
-.archive .son-volume.muted .son-barres { background: linear-gradient(90deg, rgba(0,13,255,0.45) var(--v), rgba(0,13,255,0.2) var(--v)); }
-.archive .son-volume:has(:focus-visible) { outline-color: #000000; }
+.archive .son-muet { color: #fff039; }
+.archive .son-muet:hover { color: #ffffff; }
+.archive .son-muet:focus-visible { outline-color: #ffffff; }
+.archive .son-volume { width: 54px; }
+.archive .son-barres { background: linear-gradient(90deg, #fff039 var(--v), rgba(255,240,57,0.3) var(--v)); }
+.archive .son-volume.muted .son-barres { background: linear-gradient(90deg, rgba(255,240,57,0.5) var(--v), rgba(255,240,57,0.2) var(--v)); }
+.archive .son-volume:has(:focus-visible) { outline-color: #ffffff; }
 .archive[data-novolume] .son-volume { display: none; }
 
 /* SoundCloud, cité comme source, avec le lien vers la piste (ses conditions d'utilisation) */
@@ -96,7 +96,7 @@ html.archive-ouverte { --archive-h: 40px; }
   font-size: 10px; font-weight: 700; letter-spacing: 0.12em; white-space: nowrap;
 }
 .archive-soundcloud:hover { text-decoration: underline; text-underline-offset: 3px; }
-.archive-soundcloud:focus-visible { outline: 2px solid #000000; outline-offset: 2px; }
+.archive-soundcloud:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 
 /* Le lecteur de SoundCloud : minuscule et invisible ; montré en page de télétexte pour un premier toucher (iPhone) */
 .archive-lecteur {
