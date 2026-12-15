@@ -2,15 +2,15 @@
 /**
  * L'en-tête, sur toutes les pages : la navbar de la maquette du 2 novembre, en deux lignes (src/styles/tete.css).
  *
- * Ligne 1, posée sur l'image comme les titres télé : le logo rond (retour au direct ; un double-clic ouvre le mode
- * staff), la loupe, qui cherche dans tout le site et répond en page de télétexte (src/scripts/recherche.ts), et le menu
+ * Ligne 1, posée sur l'image comme les titres télé : le logo ParaBole, le globe et son nom en lettres liées (retour
+ * au direct ; un double-clic ouvre le mode staff), la loupe, qui cherche dans tout le site et répond en page de télétexte (src/scripts/recherche.ts), et le menu
  * des rubriques. Sur téléphone, la loupe et le menu se replient en deux touches : la loupe s'ouvre sur toute la ligne,
  * MENU ouvre le sommaire en télétexte (src/scripts/sommaire.ts).
  *
  * Ligne 2, la ligne ON AIR : une bande noire au trait jaune, l'allure de l'ancien bandeau. ▶ ON AIR lance et arrête le
- * direct, et son témoin dit si la station est à l'antenne ; le texte qui défile donne ce qui passe, et sur l'accueil,
- * qui l'affiche déjà en grand, les phrases de Parabole (src/scripts/nowplaying.ts) ; JUSTE AVANT déplie le morceau
- * d'avant (src/scripts/juste-avant.ts) ; puis le volume et RADIO / VIDÉO (le son du direct ou celui des vidéos).
+ * direct, et son témoin dit si la station est à l'antenne ; le texte qui défile donne ce qui passe, sur toutes les
+ * pages : le titre, l'artiste et l'album (src/scripts/nowplaying.ts) ; JUSTE AVANT déplie l'historique, le morceau
+ * d'avant en tête (src/scripts/juste-avant.ts) ; puis le volume et RADIO / VIDÉO (le son du direct ou celui des vidéos).
  *
  * Ligne 3, la ligne ARCHIVE, jaune (croquis du 4 novembre) : elle n'apparaît que lorsqu'une émission est en main, celle
  * de la page qu'on regarde ou celle qu'on écoute, et continue d'une page à l'autre (src/scripts/archive.ts). Le direct
@@ -21,23 +21,22 @@
  * data-flux. Les identifiants du lecteur (player, playerStatus, playerTicker…) sont ceux que lisent audio.ts et
  * nowplaying.ts.
  */
-import logoBarre from "../assets/logo-barre.png";
+import logoParabole from "../assets/logo-parabole.png";
 import { MENU, type Page } from "../lib/menu";
 import { stream } from "../lib/station";
-import { PHRASES_ACCUEIL } from "../scripts/settings";
 
 interface Props {
   page: Page;
 }
 const { page } = Astro.props;
-/** Avant que le direct réponde, la ligne ON AIR défile déjà : les phrases sur l'accueil, le nom de la radio ailleurs. */
-const texteDeDepart = page === "accueil" ? PHRASES_ACCUEIL : ["Parabole Radio", "Paris 18"];
+/** Avant que le direct réponde, la ligne ON AIR défile déjà : le nom de la radio. */
+const texteDeDepart = ["Parabole Radio", "Paris 18"];
 ---
 
 <header class="tete">
   <div class="top-bar">
     <a id="logoSquare" class="tete-logo" href="/" aria-label="Parabole Radio, retour au direct">
-      <img src={logoBarre.src} width={logoBarre.width} height={logoBarre.height} alt="" />
+      <img src={logoParabole.src} width={logoParabole.width} height={logoParabole.height} alt="" />
     </a>
     <!-- La loupe : sans script, le formulaire mène aux artistes trouvés ; avec, la page de télétexte P101 répond à
          chaque lettre, juste sous la ligne ON AIR -->
@@ -101,7 +100,7 @@ const texteDeDepart = page === "accueil" ? PHRASES_ACCUEIL : ["Parabole Radio", 
       <span id="playerStatus">OFF AIR</span>
       <span class="ecoute-point" aria-hidden="true"></span>
     </button>
-    <!-- Ce qui passe, qui défile ; un clic (ou un toucher) déplie aussi le morceau d'avant -->
+    <!-- Ce qui passe, qui défile ; un clic (ou un toucher) déplie aussi l'historique -->
     <button id="playerTicker" class="ecoute-titre" type="button" aria-controls="avantPage" aria-expanded="false">
       <span id="playerTickerTrack" class="ecoute-piste">
         <span class="ecoute-moitie">
@@ -115,17 +114,17 @@ const texteDeDepart = page === "accueil" ? PHRASES_ACCUEIL : ["Parabole Radio", 
           }
         </span>
       </span>
-      <span class="sr-only">, voir aussi le morceau d'avant</span>
+      <span class="sr-only">, voir aussi les morceaux d'avant</span>
     </button>
     <button id="avantTouche" class="ligne-touche avant-touche" type="button" aria-controls="avantPage" aria-expanded="false">Juste avant</button>
-    <!-- JUSTE AVANT : le morceau d'avant et celui qui passe, avec les plateformes où Hopper les trouve -->
+    <!-- JUSTE AVANT : ce qui passe, puis tout l'historique (le plus récent en tête), avec les plateformes où Hopper
+         trouve chaque morceau -->
     <div id="avantPage" class="avant-page teletexte" role="region" aria-labelledby="avantTitre" hidden>
       <div class="teletexte-tete">
         <span id="avantTitre" class="teletexte-titre">Juste avant</span>
         <span class="teletexte-horloge" data-horloge aria-hidden="true"></span>
       </div>
       <div id="avantMorceaux" class="avant-morceaux"></div>
-      <button id="avantHistorique" class="avant-historique" type="button">Tout l'historique ▸</button>
     </div>
     <div class="son">
       <button id="playerMute" class="son-muet" type="button" aria-label="Couper le son" aria-pressed="false">
@@ -154,9 +153,9 @@ const texteDeDepart = page === "accueil" ? PHRASES_ACCUEIL : ["Parabole Radio", 
        le volume, −30 / +30, la piste sur SoundCloud et ×. Le son vient du lecteur de SoundCloud, piloté par
        src/scripts/archive.ts et posé dans #archiveCadre, qu'on ne déplace jamais (un cadre déplacé se recharge).
        data-etat : pret · chargement · lecture · pause · erreur. -->
-  <div id="archive" class="archive" data-etat="pret" role="region" aria-label="Archive en écoute" hidden>
+  <div id="archive" class="archive" data-etat="pret" role="region" aria-label="Émission archivée en écoute" hidden>
     <a id="archiveTitre" class="archive-titre" href="/emissions">
-      <span class="archive-mot">Archive</span>
+      <span class="archive-mot">Émission archivée</span>
       <span class="archive-nom-defile"><span id="archiveNom" class="archive-nom"></span><span id="archiveQui" class="archive-qui"></span></span>
     </a>
     <button id="archiveLire" class="archive-touche archive-lire" type="button" aria-label="Lire l'archive">

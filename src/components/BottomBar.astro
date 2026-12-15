@@ -1,14 +1,15 @@
 ---
 /**
  * La ligne du bas, sur l'accueil seulement (ligne-du-bas.css), transparente sur la vidéo : les réseaux sociaux, le
- * bouton contributeurs et les touches des panneaux. Le son, lui, est en haut, dans l'en-tête (TopBar.astro). Elle n'est
- * jamais remplacée : sa hauteur (--band-h, panels.ts, nulle hors de l'accueil) place les panneaux juste au-dessus.
+ * bandeau jaune et ses phrases (qui ne se clique plus, et dont les phrases se tiennent dans l'admin : contributors.ts),
+ * et, sur téléphone, les touches des panneaux PROGRAMMATION et CHAT (sur ordinateur, les deux sont toujours là). Le
+ * son, lui, est en haut, dans l'en-tête (TopBar.astro). Elle n'est jamais remplacée : sa hauteur (--band-h,
+ * panels.ts, nulle hors de l'accueil) place les panneaux juste au-dessus.
  */
 ---
 
 <div id="floatLayer">
   <div id="floatBottom" class="float-item float-bottom">
-    <!-- Réseaux sociaux, contributeurs, programmation, historique, chat -->
     <div class="bottom-row">
       <div class="float-actions">
         <div class="bottom-social">
@@ -22,12 +23,9 @@
             ><svg class="icon" aria-hidden="true"><use href="#icon-soundcloud"></use></svg></a
           >
         </div>
-        <a id="rotatingTextLink" class="donate-btn cycle-subtitle" href="/candidater">RECHERCHE DE CONTRIBUTEURS RADIO</a>
+        <p id="rotatingText" class="donate-btn cycle-subtitle">Looking for radio contributors</p>
         <button id="scheduleToggle" class="donate-btn" type="button"
           ><svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg> PROGRAMMATION</button
-        >
-        <button id="lastPlayedToggle" class="donate-btn" type="button"
-          ><svg class="icon" aria-hidden="true"><use href="#icon-history"></use></svg> HISTORIQUE</button
         >
         <button id="chatToggle" class="donate-btn" type="button" hidden
           ><svg class="icon" aria-hidden="true"><use href="#icon-comment"></use></svg> CHAT</button

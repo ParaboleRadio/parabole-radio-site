@@ -19,7 +19,7 @@ import { getEvent, listEvents, type EventFilters } from "./events.ts";
 import { listFacets, type FacetFilters } from "./facets.ts";
 import { getPage } from "./pages.ts";
 import { search } from "./search.ts";
-import { getSiteLook } from "./site.ts";
+import { getBannerPhrases, getSiteLook } from "./site.ts";
 import { getShow, listAirings, listShowMonths, listShows, type ShowFilters } from "./shows.ts";
 
 export type ReaderOptions = {
@@ -57,6 +57,8 @@ export function createReader(db: Db, { mediaBaseUrl }: ReaderOptions) {
     listBackgroundClips: () => asPublic(db, (tx) => listBackgroundClips(tx)),
     /** Le filtre cathodique posé sur tout le site : allumé ou non, et sa force en pour cent (100 : l'effet d'origine). */
     getSiteLook: () => asPublic(db, (tx) => getSiteLook(tx)),
+    /** Les phrases du bandeau jaune de l'accueil, dans leur ordre (aucune : le bandeau est caché). */
+    getBannerPhrases: () => asPublic(db, (tx) => getBannerPhrases(tx)),
   };
 }
 

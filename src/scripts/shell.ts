@@ -3,7 +3,7 @@
 // remplacés ; ce qui dépend de la page se refait après chaque navigation (router.ts).
 import "./audio"; // AUDIO : le flux, la touche de lecture, le volume, l'analyse Web Audio
 import "./background"; // la playlist des vidéos de fond
-import "./panels"; // PROGRAMMATION, HISTORIQUE, CHAT, et les fenêtres
+import "./panels"; // PROGRAMMATION, le chat, et les fenêtres
 import "./antenne"; // l'antenne libre : le chat, sur la page 888 (éteint pour l'instant : CHAT dans settings.ts)
 import "./nowplaying"; // NOW PLAYING : ce qui passe, dans la ligne ON AIR et sur l'accueil
 import "./teletexte"; // l'heure des pages de télétexte de l'en-tête
@@ -19,7 +19,7 @@ import "./a-propos"; // À propos : le film qu'on lance, et la page qui s'efface
 import "./candidater"; // Candidater : les trois écrans du formulaire, puis « C'est reçu »
 import "./beat"; // BEAT : le pouls de la musique
 import "./globe"; // GLOBE : le logo audioréactif
-import "./contributors"; // le bouton contributeurs
+import "./contributors"; // le bandeau jaune de la ligne du bas
 import "./staff"; // le mode staff caché
 import "./router"; // la navigation sans rechargement
 import { pageChanged } from "./panels";

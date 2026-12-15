@@ -35,7 +35,7 @@ import {
   type ChatSettingsChange,
 } from "./chat.ts";
 import { addClip, deleteClip, getClip, listClips, moveClip, replaceClipFile, updateClip, type ClipAdd, type ClipChange } from "./clips.ts";
-import { getSiteLook, saveSiteLook } from "./site.ts";
+import { getBannerPhrases, getSiteLook, saveBannerPhrases, saveSiteLook } from "./site.ts";
 import type { SiteLook } from "../read/site.ts";
 import { addEventPhotos, captionEventPhoto, deleteEvent, eventChoices, getEvent, listEvents, orderEventPhotos, removeEventPhoto, saveEvent, type AdminEventFilters, type EventSave } from "./events.ts";
 import type { NotSaved } from "./common.ts";
@@ -203,6 +203,10 @@ export function createAdmin(db: Db, userId: string) {
     siteLook: () => as((tx) => getSiteLook(tx)),
     /** Allume ou éteint le filtre cathodique, ou change sa force (de 10 à 200 %). */
     saveSiteLook: (change: Partial<SiteLook>) => saving(() => as((tx) => saveSiteLook(tx, change))),
+    /** Les phrases du bandeau jaune de l'accueil, dans leur ordre (aucune : le bandeau est caché). */
+    bannerPhrases: () => as((tx) => getBannerPhrases(tx)),
+    /** Remplace les phrases du bandeau jaune (20 au plus, de 60 caractères au plus) ; une liste vide cache le bandeau. */
+    saveBannerPhrases: (phrases: readonly string[]) => saving(() => as((tx) => saveBannerPhrases(tx, phrases))),
     /** La page À propos et le corps des mentions légales, ou null si sa ligne manque dans la base. */
     about: () => as((tx) => getAbout(tx)),
     /** Enregistre les textes de la page À propos, et les mentions légales. */
@@ -311,7 +315,7 @@ export type { AdminArtist, AdminArtistFilters, AdminArtistIndex, AdminArtistRow,
 export { DELAY_CHOICES, MUTE_CHOICES, SLOW_CHOICES } from "./chat.ts";
 export type { AdminAntenne, AdminChatAuthor, AdminChatMessage, AdminChatSettings, AdminChatTerm, ChatSettingsChange } from "./chat.ts";
 export type { AdminClip, ClipAdd, ClipChange, ClipFiles } from "./clips.ts";
-export { CRT_STRENGTH } from "./site.ts";
+export { BANNER_PHRASES, CRT_STRENGTH, readBannerPhrases } from "./site.ts";
 export type { AdminEvent, AdminEventFilters, AdminEventPhoto, AdminEventRow, EventSave, GalleryChanged } from "./events.ts";
 export { UPLOAD_FOLDER, type AdminMedia, type MediaPlace, type MediaSlot, type MediaUpload } from "./media.ts";
 export type { DocumentChanges, DocumentFacet, DocumentRename, FacetChanges, KeptTag, TagDocument } from "./document.ts";

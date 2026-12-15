@@ -1,26 +1,28 @@
 // ---------- L'ANTENNE LIBRE : le chat du site (CHAT_EN_DIRECT.md) ----------
-// Les messages des auditeurs défilent dans le bandeau, entre les phrases de Parabole ; on écrit dans le bandeau même, son
-// pseudo puis son message ; toute la conversation se lit sur la page 888, une page de télétexte à côté de l'image. Ce
-// module ne fait que l'antenne à l'écran : les messages viennent de sa source (antenne-source.ts), le canal temps réel
-// de Supabase et notre API (antenne-supabase.ts). L'accueil n'a pas d'antenne : ni la case, ni les messages au bandeau,
-// ni la page 888 (antenne.css), et pas de connexion.
+// Depuis les retours du 15 décembre, elle vit sur l'accueil, dans un panneau à droite, au-dessus de la ligne du bas, à
+// la place de l'ancien HISTORIQUE (Panels.astro) : la page 888, une page de télétexte où la conversation se lit, la plus
+// récente en haut, et où l'on écrit, en bas, son pseudo puis son message. Le bandeau du haut, où ses messages
+// défilaient, a disparu avec la navbar de la maquette : les messages ne passent plus que sur cette page. Ce module ne
+// fait que l'antenne à l'écran : les messages viennent de sa source (antenne-source.ts), le canal temps réel de Supabase
+// et notre API (antenne-supabase.ts). Hors de l'accueil, ni panneau ni connexion (la source se met en veille).
 import { cle, COULEURS, lienPermis, type Couleur, type Ecoute, type Etat, type Message, type Source } from "./antenne-source";
 import { creerSource } from "./antenne-supabase";
 import { popups, togglePopup } from "./panels";
 import { CHAT, STATION_TIMEZONE } from "./settings";
 
-/** Ce que ce navigateur retient : le pseudo et sa couleur, les messages au bandeau ou non, les pseudos masqués. */
-type Preferences = { pseudo: string; couleur: Couleur; bandeau: boolean; masques: string[]; regles: boolean };
+/** Ce que ce navigateur retient : le pseudo et sa couleur, les pseudos masqués, les règles acceptées. */
+type Preferences = { pseudo: string; couleur: Couleur; masques: string[]; regles: boolean };
 const RANGEMENT = "parabole_antenne";
 
 function lirePreferences(): Preferences {
   const couleurs = Object.keys(COULEURS) as Couleur[];
-  const defaut: Preferences = { pseudo: "", couleur: couleurs[Math.floor(Math.random() * couleurs.length)], bandeau: true, masques: [], regles: false };
+  const defaut: Preferences = { pseudo: "", couleur: couleurs[Math.floor(Math.random() * couleurs.length)], masques: [], regles: false };
   try {
     const lu = JSON.parse(localStorage.getItem(RANGEMENT) || "{}") || {};
     return {
       ...defaut,
-      ...lu,
+      pseudo: typeof lu.pseudo === "string" ? lu.pseudo : "",
+      regles: lu.regles === true,
       couleur: lu.couleur in COULEURS ? lu.couleur : defaut.couleur,
       masques: Array.isArray(lu.masques) ? lu.masques : [],
     };
@@ -44,7 +46,7 @@ const REGLES = [
   "Pas de harcèlement ni de menaces, envers personne : auditeurs, résidents, invités, équipe.",
   "Pas de coordonnées : ni les tiennes ni celles des autres (téléphone, adresse, e-mail, comptes privés).",
   "Pas de pub ni de spam. Les liens se limitent aux plateformes de musique.",
-  "Ce que tu envoies passe à l'antenne : ton pseudo et ton message défilent dans le bandeau, hors de l'accueil, pour tous les visiteurs.",
+  "Ce que tu envoies passe à l'antenne : ton pseudo et ton message s'affichent sur l'accueil, pour tous les visiteurs.",
   "Une modération automatique filtre les messages ; la régie peut brouiller un message, couper ton antenne ou te bannir, sans préavis.",
   "Un message te gêne ? « Signaler ».",
 ];
@@ -52,10 +54,6 @@ const NOMS_COULEURS: Record<Couleur, string> = { red: "Rouge", green: "Vert", ye
 
 function brancher(source: Source) {
   const trouves = {
-    bandeau: document.querySelector<HTMLElement>(".bandeau"),
-    fenetre: document.querySelector<HTMLElement>(".bandeau-defile"),
-    piste: document.querySelector<HTMLElement>(".bandeau-piste"),
-    caseBouton: element<HTMLButtonElement>("antenneCase"),
     form: element<HTMLFormElement>("antenneEcriture"),
     champPseudo: element<HTMLInputElement>("antennePseudo"),
     champMessage: element<HTMLInputElement>("antenneMessage"),
@@ -72,11 +70,10 @@ function brancher(source: Source) {
     horloge: element("antenneHorloge"),
   };
   if (Object.values(trouves).some((el) => !el)) return; // l'antenne n'est pas dans cette page
-  const { bandeau, fenetre, piste, caseBouton, form, champPseudo, champMessage, ok, etiquette, envoi, compteur, flash, page, fil, avisZone, vue, etatTexte, horloge } =
-    trouves as { [K in keyof typeof trouves]: NonNullable<(typeof trouves)[K]> };
+  const { form, champPseudo, champMessage, ok, etiquette, envoi, compteur, flash, page, fil, avisZone, vue, etatTexte, horloge } = trouves as {
+    [K in keyof typeof trouves]: NonNullable<(typeof trouves)[K]>;
+  };
   const touches = [...page.querySelectorAll<HTMLButtonElement>(".antenne-touche")];
-  const caseLong = caseBouton.querySelector(".case-long");
-  const caseCourt = caseBouton.querySelector(".case-court");
 
   const prefs = lirePreferences();
   const garder = () => {
@@ -85,35 +82,29 @@ function brancher(source: Source) {
     } catch (e) {}
   };
   const calme = !!window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const etroit = matchMedia("(max-width: 820px)");
   const heureCourte = new Intl.DateTimeFormat("fr-FR", { timeZone: STATION_TIMEZONE, hour: "2-digit", minute: "2-digit" });
   const heureLongue = new Intl.DateTimeFormat("fr-FR", { timeZone: STATION_TIMEZONE, hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
   let etat: Etat = { ouvert: true, differe: 0, lent: 0, bandeau: true, signal: true };
-  let ouverte = false; // l'antenne ouverte : l'écriture dans le bandeau et la page 888
-  let pseudoConfirme = !!prefs.pseudo; // sur téléphone : le pseudo est passé, on écrit le message
+  let pseudoConfirme = !!prefs.pseudo; // le pseudo est passé : on écrit le message (en deux temps, antenne.css)
   let dernierEnvoi = 0;
   const messages = new Map<string, Message>(); // ce qui est passé, ou passera, dans l'ordre d'arrivée
   const brouilles = new Set<string>();
   const miens = new Set<string>();
   const minuteries = new Map<string, ReturnType<typeof setTimeout>>(); // le différé : ce qui n'est pas encore passé
-  const dejaAuBandeau = new Set<string>();
 
   const masque = (m: Message) => !m.regie && prefs.masques.includes(cle(m.pseudo));
-  // la régie peut retirer les messages du bandeau (ils restent sur la page 888), et chacun le peut pour son navigateur ;
-  // celui de l'accueil n'en a jamais
-  const auBandeau = () => !surAccueil() && prefs.bandeau && etat.bandeau && etat.signal;
   const moiCite = (texte: string) =>
     !!prefs.pseudo && texte.split(/(@[\p{L}\p{N}_.-]+)/u).some((morceau) => morceau.startsWith("@") && cle(morceau.slice(1)) === cle(prefs.pseudo));
 
-  // ---------- LES MORCEAUX D'UN MESSAGE, au bandeau comme sur la page 888 ----------
+  // ---------- LES MORCEAUX D'UN MESSAGE ----------
   function quiParle(m: Message) {
     if (m.regie) return bout("b", "antenne-regie", "Parabole");
     const b = bout("b", "antenne-pseudo", m.pseudo);
     b.style.setProperty("--c", COULEURS[m.couleur]);
     return b;
   }
-  /** Le texte : les mentions ressortent (la sienne en jaune) ; sur la page 888, un lien permis devient cliquable. */
+  /** Le texte : les mentions ressortent (la sienne en jaune) ; dans le fil, un lien permis devient cliquable. */
   function texteDe(texte: string, liens: boolean) {
     const span = bout("span", "antenne-texte");
     for (const morceau of texte.split(/(https?:\/\/\S+|@[\p{L}\p{N}_.-]+)/u)) {
@@ -130,96 +121,6 @@ function brancher(source: Source) {
     }
     return span;
   }
-
-  // ---------- LE BANDEAU : les messages entre les phrases de Parabole ----------
-  const phrases = [...piste.querySelectorAll(".bandeau-texte:first-child > span")].map((s) => s.textContent || "").filter(Boolean);
-  if (!phrases.length) phrases.push("PARABOLE RADIO");
-  bandeau.classList.add("bandeau--antenne");
-  piste.replaceChildren();
-  const file: Message[] = []; // les nouveaux, qui passent d'abord (la régie en tête)
-  let depuisPhrase = 0,
-    iPhrase = 0,
-    iRotation = 0,
-    x = 0,
-    avant = 0,
-    arret = false;
-
-  const carre = () => {
-    const i = bout("i", "bandeau-carre");
-    i.setAttribute("aria-hidden", "true");
-    return i;
-  };
-  function itemPhrase(phrase: string) {
-    const el = bout("span", "bandeau-texte bandeau-item");
-    el.append(phrase, carre());
-    return el;
-  }
-  function itemMessage(m: Message) {
-    const el = bout("span", "bandeau-texte bandeau-item bandeau-msg");
-    el.dataset.id = m.id;
-    el.append(quiParle(m), bout("span", "bandeau-fleche", "▸"), texteDe(m.texte, false), carre());
-    if (brouilles.has(m.id)) el.classList.add("brouille");
-    return el;
-  }
-  /** Les messages de la demi-heure, qui tournent quand rien de neuf n'arrive. */
-  function rotation() {
-    if (!auBandeau()) return [];
-    const maintenant = Date.now();
-    return [...messages.values()].filter((m) => m.antenne <= maintenant && maintenant - m.heure < 30 * 60_000 && !brouilles.has(m.id) && !masque(m)).slice(-8);
-  }
-  /** Ce qui entre ensuite dans le bandeau : un nouveau message, ou l'un des récents, et une phrase tous les trois. */
-  function suivant() {
-    const recents = rotation();
-    if (depuisPhrase >= 3 || (!file.length && !recents.length)) {
-      depuisPhrase = 0;
-      return itemPhrase(phrases[iPhrase++ % phrases.length]);
-    }
-    depuisPhrase++;
-    return itemMessage(file.shift() ?? recents[iRotation++ % recents.length]);
-  }
-  /** La piste avance d'environ 40 pixels par seconde, comme l'animation d'origine, un peu plus quand des messages attendent. */
-  function defiler(t: number) {
-    requestAnimationFrame(defiler);
-    const dt = Math.min(0.1, (t - (avant || t)) / 1000);
-    avant = t;
-    if (ouverte || document.hidden || !fenetre.clientWidth) return; // le bandeau caché : rien à mesurer
-    if (!arret) x -= (40 + 15 * Math.min(file.length, 2)) * dt;
-    let premier = piste.firstElementChild as HTMLElement | null;
-    while (premier && x + premier.offsetWidth < 0) {
-      x += premier.offsetWidth;
-      premier.remove();
-      premier = piste.firstElementChild as HTMLElement | null;
-    }
-    for (let n = 0; n < 12 && x + piste.scrollWidth < fenetre.clientWidth + 160; n++) piste.append(suivant());
-    piste.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
-  }
-  /** Sans animations : un élément à la fois, relayé toutes les 6 secondes. */
-  function relayer() {
-    if (!ouverte && !document.hidden) piste.replaceChildren(suivant());
-    setTimeout(relayer, 6000);
-  }
-  function entrerAuBandeau(m: Message) {
-    if (dejaAuBandeau.has(m.id) || !auBandeau() || masque(m) || brouilles.has(m.id)) return;
-    dejaAuBandeau.add(m.id);
-    if (m.regie) file.unshift(m);
-    else file.push(m);
-    while (file.length > 5) {
-      const i = file.findIndex((n) => !n.regie); // les plus anciens laissent leur place ; ils restent sur la page 888
-      file.splice(i < 0 ? file.length - 1 : i, 1);
-    }
-  }
-  function brouillerAuBandeau(id: string) {
-    for (const el of piste.querySelectorAll(`.bandeau-msg[data-id="${CSS.escape(id)}"]`)) el.classList.add("brouille");
-  }
-  function viderBandeau() {
-    for (const el of piste.querySelectorAll(".bandeau-msg")) el.remove();
-    file.length = 0;
-  }
-  fenetre.addEventListener("mouseenter", () => (arret = true));
-  fenetre.addEventListener("mouseleave", () => (arret = false));
-  piste.addEventListener("click", (e) => {
-    if ((e.target as Element).closest(".bandeau-msg:not(.brouille)")) ouvrir();
-  });
 
   // ---------- LA PAGE 888 : toute la conversation, la plus récente en haut ----------
   function statut(li: Element, texte: string) {
@@ -289,27 +190,26 @@ function brancher(source: Source) {
   }
 
   // ---------- CE QUE LA SOURCE ANNONCE ----------
-  /** Un message passe à l'antenne : la page 888 l'affiche (ou met à jour celui qu'on avait envoyé), le bandeau le prend. */
-  function passer(m: Message, nouveau: boolean) {
+  /** Un message passe à l'antenne : la page 888 l'affiche (ou met à jour celui qu'on avait envoyé). */
+  function passer(m: Message) {
     const deja = ligneDe(m.id);
     if (deja) {
       deja.classList.remove("envoi", "attente", "differe");
       statut(deja, "");
     } else afficher(ligne(m));
-    if (nouveau) entrerAuBandeau(m);
   }
   function recevoir(m: Message) {
     if (brouilles.has(m.id)) return;
     messages.set(m.id, m);
     const reste = m.antenne - Date.now();
-    if (reste <= 0) return passer(m, m.antenne > Date.now() - 10_000);
+    if (reste <= 0) return passer(m);
     // en différé : personne ne le voit avant son heure, sauf son auteur
     clearTimeout(minuteries.get(m.id));
     minuteries.set(
       m.id,
       setTimeout(() => {
         minuteries.delete(m.id);
-        passer(m, true);
+        passer(m);
       }, reste),
     );
   }
@@ -317,9 +217,6 @@ function brancher(source: Source) {
     brouilles.add(id);
     clearTimeout(minuteries.get(id));
     minuteries.delete(id);
-    const i = file.findIndex((m) => m.id === id);
-    if (i >= 0) file.splice(i, 1);
-    brouillerAuBandeau(id);
     const li = ligneDe(id);
     if (!li) return; // en différé chez les autres : il ne passera jamais
     li.classList.remove("envoi", "attente", "differe", "actions", "mention");
@@ -334,8 +231,6 @@ function brancher(source: Source) {
     minuteries.clear();
     for (const id of messages.keys()) brouilles.add(id);
     messages.clear();
-    for (const el of piste.querySelectorAll(".bandeau-msg")) el.classList.add("brouille");
-    file.length = 0;
     neigeSur(page, 900);
     setTimeout(() => {
       fil.replaceChildren();
@@ -343,7 +238,6 @@ function brancher(source: Source) {
     }, 650);
   }
   function changerEtat(nouvel: Etat) {
-    if (!nouvel.signal && etat.signal) viderBandeau(); // sans signal, le bandeau garde ses phrases
     etat = nouvel;
     majEtat();
   }
@@ -358,9 +252,6 @@ function brancher(source: Source) {
         ? "Fermée"
         : (etat.differe ? "En différé" : "En direct") + (etat.lent ? ` · lent ${etat.lent} s` : "");
     page.dataset.etat = !etat.signal ? "signal" : !etat.ouvert ? "ferme" : etat.differe ? "differe" : "direct";
-    if (caseLong) caseLong.textContent = ouverte ? "Fermer" : etat.ouvert ? "Antenne libre" : "Antenne fermée";
-    if (caseCourt) caseCourt.textContent = ouverte ? "Fermer" : etat.ouvert ? "Antenne" : "Fermée";
-    caseBouton.setAttribute("aria-label", ouverte ? "Fermer l'antenne libre" : "Ouvrir l'antenne libre, le chat");
     majVue();
     majEnvoi();
   }
@@ -421,32 +312,16 @@ function brancher(source: Source) {
       majVue();
       pseudoConfirme = false;
       ouvrir();
-      champPseudo.focus();
       champPseudo.select();
     });
     return [bout("h3", "", "Ton pseudo"), moi, bout("p", "antenne-aide", "Sa couleur :"), nuancier, changer, retour()];
   }
   for (const b of touches)
     b.addEventListener("click", () => {
-      const touche = b.dataset.touche;
-      if (touche === "fermer") return fermer();
-      if (touche === "bandeau") {
-        prefs.bandeau = !prefs.bandeau;
-        garder();
-        if (!prefs.bandeau) viderBandeau();
-        majToucheBandeau();
-        avis(prefs.bandeau ? "Les messages repassent dans ton bandeau." : "Plus de messages dans ton bandeau : il garde ses phrases.");
-        return;
-      }
-      vueChoisie = vueChoisie === touche ? null : (touche as "regles" | "pseudo");
+      const touche = b.dataset.touche as "regles" | "pseudo";
+      vueChoisie = vueChoisie === touche ? null : touche;
       majVue();
     });
-  function majToucheBandeau() {
-    const b = touches.find((t) => t.dataset.touche === "bandeau");
-    if (!b) return;
-    b.textContent = `Bandeau : ${prefs.bandeau ? "oui" : "non"}`;
-    b.setAttribute("aria-pressed", String(prefs.bandeau));
-  }
 
   /** La neige d'un téléviseur, sur une partie de la page, le temps d'une coupure. */
   function neigeSur(sur: HTMLElement, duree?: number) {
@@ -478,55 +353,29 @@ function brancher(source: Source) {
     return arreter;
   }
 
-  // ---------- ÉCRIRE DANS LE BANDEAU : le pseudo, puis le message ----------
-  let horlogeId: ReturnType<typeof setInterval> | undefined;
+  // ---------- ÉCRIRE : le pseudo, puis le message, en bas de la page ----------
+  const visible = () => page.getClientRects().length > 0;
+  /** Amène à l'écriture : la page ouverte (sur téléphone, elle s'ouvre par sa touche ; sur ordinateur, dépliée), le bon champ prêt. */
   function ouvrir() {
-    if (!ouverte) {
-      ouverte = true;
-      bandeau.classList.add("ecrit");
-      form.hidden = false;
-      caseBouton.setAttribute("aria-expanded", "true");
-      if (!champPseudo.value) champPseudo.value = prefs.pseudo;
-      if (!prefs.regles) avis("En passant à l'antenne, tu acceptes les règles (touche rouge).", 9000);
-      clearInterval(horlogeId);
-      horlogeId = setInterval(tic, 1000);
-    }
-    if (!page.classList.contains("open")) togglePopup("antenne");
+    if (!visible()) togglePopup("antenne");
+    if (page.classList.contains("replie")) page.querySelector<HTMLElement>("[data-replier]")?.click();
+    if (!prefs.regles) avis("En passant à l'antenne, tu acceptes les règles (touche rouge).", 9000);
     majPseudo();
     majEtat();
     tic();
     (form.dataset.etape === "pseudo" || !champPseudo.value ? champPseudo : champMessage).focus();
   }
-  function fermer() {
-    if (!ouverte) return;
-    ouverte = false;
-    bandeau.classList.remove("ecrit");
-    form.hidden = true;
-    form.classList.remove("flash");
-    caseBouton.setAttribute("aria-expanded", "false");
-    page.classList.remove("open");
-    vueChoisie = null;
-    clearInterval(horlogeId);
-    majEtat();
-  }
-  // HISTORIQUE, ou PROGRAMMATION sur téléphone, ferme la page 888 (panels.ts) : l'écriture se range avec elle
-  new MutationObserver(() => {
-    if (ouverte && !page.classList.contains("open")) fermer();
-  }).observe(page, { attributes: true, attributeFilter: ["class"] });
-  caseBouton.addEventListener("click", () => (ouverte ? fermer() : ouvrir()));
-  document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || !ouverte) return;
-    fermer();
-    caseBouton.focus();
-  });
+  // l'horloge à la seconde, le mode lent et le différé, tant que la page se voit
+  setInterval(() => {
+    if (visible() && !document.hidden) tic();
+  }, 1000);
 
   function majPseudo() {
-    form.dataset.etape = etroit.matches && !pseudoConfirme ? "pseudo" : "message";
+    form.dataset.etape = pseudoConfirme ? "message" : "pseudo";
     champPseudo.style.setProperty("--c", COULEURS[prefs.couleur]);
     etiquette.textContent = prefs.pseudo || champPseudo.value || "Pseudo";
     etiquette.style.setProperty("--c", COULEURS[prefs.couleur]);
   }
-  etroit.addEventListener("change", majPseudo);
   function majCompteur() {
     const n = [...champMessage.value].length;
     compteur.textContent = n >= 140 ? String(160 - n) : "";
@@ -539,7 +388,7 @@ function brancher(source: Source) {
     champMessage.placeholder = !etat.signal ? "recherche du signal…" : !etat.ouvert ? "l'antenne est fermée" : "ton message à l'antenne";
     ok.disabled = !champPseudo.value.trim();
   }
-  /** Chaque seconde, l'antenne ouverte : l'horloge, le mode lent, le compte à rebours du différé. */
+  /** Chaque seconde, la page visible : l'horloge, le mode lent, le compte à rebours du différé. */
   function tic() {
     horloge.textContent = heureLongue.format(Date.now());
     for (const li of fil.querySelectorAll<HTMLElement>(".fil-msg.differe"))
@@ -586,10 +435,10 @@ function brancher(source: Source) {
     majEnvoi();
   });
 
-  /** Après l'envoi, deux secondes : le message passe dans le bandeau même. Le champ, invisible, garde la main. */
+  /** Après l'envoi, deux secondes : le message passe à l'antenne, sur la ligne d'écriture même. Le champ, dessous, garde la main. */
   let flashId: ReturnType<typeof setTimeout> | undefined;
   function flasher(m: Message, quoi: string) {
-    flash.replaceChildren(bout("span", "flash-quoi", quoi), quiParle(m), bout("span", "bandeau-fleche", "▸"), texteDe(m.texte, false));
+    flash.replaceChildren(bout("span", "flash-quoi", quoi), quiParle(m), bout("span", "antenne-fleche", "▸"), texteDe(m.texte, false));
     form.classList.add("flash");
     clearTimeout(flashId);
     flashId = setTimeout(() => form.classList.remove("flash"), 2400);
@@ -653,7 +502,7 @@ function brancher(source: Source) {
 
   // ---------- RÉPONDRE, MASQUER ----------
   function repondre(m: Message) {
-    if (!ouverte) ouvrir();
+    ouvrir();
     const debut = `@${m.pseudo} `;
     if (!champMessage.value.startsWith(debut)) champMessage.value = debut + champMessage.value;
     majCompteur();
@@ -681,11 +530,6 @@ function brancher(source: Source) {
       const m = messages.get(li.dataset.id || "");
       li.hidden = !!m && masque(m);
     }
-    for (let i = file.length - 1; i >= 0; i--) if (masque(file[i])) file.splice(i, 1);
-    for (const el of piste.querySelectorAll<HTMLElement>(".bandeau-msg")) {
-      const m = messages.get(el.dataset.id || "");
-      if (m && masque(m)) el.remove();
-    }
   }
 
   // ---------- EN ROUTE ----------
@@ -699,13 +543,11 @@ function brancher(source: Source) {
       avis(`La régie n'a pas passé ton message : ${raison}`, 9000);
     },
   };
-  /** Arrivé sur l'accueil, l'antenne se range et la connexion se met en veille ; ailleurs, elle se rebranche. */
+  /** Sur l'accueil, l'antenne se branche ; ailleurs, elle se range et la connexion se met en veille. */
   let demarree = false;
   function majPage() {
-    if (surAccueil()) {
-      fermer();
+    if (!surAccueil()) {
       page.classList.remove("open");
-      viderBandeau();
       if (demarree) source.veille(true);
     } else if (!demarree) {
       demarree = true;
@@ -713,13 +555,11 @@ function brancher(source: Source) {
     } else source.veille(false);
   }
   champPseudo.value = prefs.pseudo;
-  majToucheBandeau();
   majPseudo();
   majEtat();
+  tic();
   majPage();
   document.addEventListener("astro:after-swap", majPage);
-  if (calme) relayer();
-  else requestAnimationFrame(defiler);
 }
 
 if (CHAT === "antenne" && popups.antenne) brancher(creerSource());

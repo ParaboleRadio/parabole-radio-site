@@ -1,24 +1,23 @@
 // ---------- JUSTE AVANT (le PREVIOUS de la maquette), dans la ligne ON AIR ----------
 // La touche JUSTE AVANT, ou un clic sur le texte qui défile (la seule façon sur téléphone, où la touche n'a pas la
-// place), déplie une page de télétexte sous la ligne : le morceau d'avant puis celui qui passe, chacun avec les logos des
-// plateformes où Hopper le trouve (hopper.ts), et TOUT L'HISTORIQUE, qui ouvre le panneau HISTORIQUE. Le morceau d'avant
-// vient de l'historique de la station (HISTORY_URL), complété des morceaux vus passer sur cette page (state.ts), comme
-// dans HISTORIQUE ; Radiocompas le donne aussi dans le direct (previous). Échap, un clic ailleurs ou un changement de
-// page la referment.
-import type { History, Track } from "../lib/station/types";
-import { samePlay } from "./history";
+// place), déplie une page de télétexte sous la ligne. Depuis les retours du 15 décembre, elle porte tout le détail de
+// l'historique, dont le panneau a disparu : le morceau qui passe (et l'émission à l'antenne), puis les morceaux déjà
+// diffusés, le plus récent en tête, chacun avec son heure, son artiste, son album et les logos des plateformes où Hopper
+// le trouve (hopper.ts). L'historique vient de la station (HISTORY_URL), complété des morceaux vus passer sur cette page
+// (history.ts). Ouverte, elle suit le direct (nowplaying.ts) et se relit toutes les 20 s. Échap, un clic ailleurs ou un
+// changement de page la referment.
+import type { Track } from "../lib/station/types";
+import { dejaDiffuses } from "./history";
 import { askHopper, fillLogos } from "./hopper";
-import { popups, togglePopup } from "./panels";
-import { HISTORY_URL, STATION_TIMEZONE } from "./settings";
+import { STATION_TIMEZONE } from "./settings";
 import { station } from "./state";
 import { mettreALHeure } from "./teletexte";
-import { escapeHtml, fetchJson, withQuery } from "./util";
+import { escapeHtml } from "./util";
 
 const page = document.getElementById("avantPage");
 const morceaux = document.getElementById("avantMorceaux");
 const touche = document.getElementById("avantTouche");
 const ticker = document.getElementById("playerTicker");
-const historique = document.getElementById("avantHistorique");
 const heure = new Intl.DateTimeFormat("fr-FR", { timeZone: STATION_TIMEZONE, hour: "2-digit", minute: "2-digit" });
 
 /** Le morceau à l'antenne, s'il y en a un (pas « en attente »). */
@@ -27,63 +26,66 @@ function enCours(): Track | null {
   return np && np.title && !/en attente/i.test(np.title) ? np : null;
 }
 
-/** Le morceau d'avant : le plus récent de l'historique qui n'est pas celui qui passe. Null si on ne le sait pas. */
-async function avant(): Promise<Track | null> {
-  const np = station.now;
-  if (!HISTORY_URL) return np && np.previous && np.previous.title ? np.previous : null;
-  const { items = [] } = await fetchJson<History>(withQuery(HISTORY_URL, "limit=5"), { cache: "no-store" });
-  const passe = enCours();
+const heureDe = (t: Track) => (t.played_at && Number.isFinite(Date.parse(t.played_at)) ? heure.format(new Date(t.played_at)) : "");
+/** L'artiste et l'album, sous le titre. */
+const qui = (t: Track) => [t.artist, t.album].filter(Boolean).join(" · ");
+const logos = `<span class="direct-plateformes hppr-logos" hidden></span>`;
+const section = (texte: string) => `<p class="avant-section">${escapeHtml(texte)}</p>`;
+const message = (texte: string) => `<p class="avant-message">${escapeHtml(texte)}</p>`;
+
+/** En tête : ce qui passe, en grand ; sans morceau, l'émission à l'antenne, ou le nom de la radio. */
+function maintenant(passe: Track | null) {
+  const emission = station.now?.show || "";
+  const titre = passe ? passe.title : emission || "Parabole Radio";
+  const dessous = passe ? qui(passe) : emission ? "" : "Paris 18 · 24/7";
   return (
-    items
-      .concat(station.played.filter((p) => !items.some((it) => samePlay(it, p))))
-      .filter((it) => it.title && !samePlay(it, passe))
-      .sort((a, b) => (Date.parse(b.played_at!) || 0) - (Date.parse(a.played_at!) || 0))[0] ?? null
+    `<div class="avant-morceau avant-maintenant"><p class="avant-quand"><span>${escapeHtml(passe && emission ? "En ce moment · " + emission : "En ce moment")}</span>` +
+    `<span>${escapeHtml(passe ? heureDe(passe) : "")}</span></p>` +
+    `<p class="avant-titre">${escapeHtml(titre)}</p>${dessous ? `<p class="avant-artiste">${escapeHtml(dessous)}</p>` : ""}${passe ? logos : ""}</div>`
   );
 }
+/** Un morceau déjà diffusé : son heure à gauche, puis le titre, l'artiste et l'album, et ses plateformes. */
+const ligne = (t: Track, i: number) =>
+  `<div class="avant-ligne${i === 0 ? " avant-dernier" : ""}"><time class="avant-heure">${escapeHtml(heureDe(t))}</time><div class="avant-quoi">` +
+  `<p class="avant-titre">${escapeHtml(t.title)}</p>${qui(t) ? `<p class="avant-artiste">${escapeHtml(qui(t))}</p>` : ""}${logos}</div></div>`;
 
-/** Un morceau de la page : quand, le titre, l'artiste, et l'emplacement de ses logos (rempli par Hopper). */
-function bloc(quand: string, t: Track | null, vide: string) {
-  const temps = t && t.played_at && Number.isFinite(Date.parse(t.played_at)) ? heure.format(new Date(t.played_at)) : "";
-  return (
-    `<div class="avant-morceau"><p class="avant-quand"><span>${escapeHtml(quand)}</span><span>${escapeHtml(temps)}</span></p>` +
-    (t
-      ? `<p class="avant-titre">${escapeHtml(t.title)}</p>${t.artist ? `<p class="avant-artiste">${escapeHtml(t.artist)}</p>` : ""}` +
-        `<span class="direct-plateformes hppr-logos" hidden></span>`
-      : `<p class="avant-titre">${escapeHtml(vide)}</p>`) +
-    `</div>`
-  );
-}
-
-async function remplir() {
+let lecture = 0; // la dernière lecture : une plus ancienne qui répond après elle ne l'écrase pas
+export async function remplirJusteAvant() {
   if (!morceaux) return;
+  const id = ++lecture;
   const passe = enCours();
-  const remplirLogos = (avantLui: Track | null) => {
-    const slots = morceaux.querySelectorAll<HTMLElement>(".hppr-logos");
-    const pistes = [avantLui, passe].filter(Boolean) as Track[];
-    slots.forEach((slot, i) => fillLogos(slot, pistes[i] ?? null));
-    askHopper(pistes);
-  };
-  // d'abord ce qu'on sait déjà, puis le morceau d'avant quand l'historique répond
-  morceaux.innerHTML = bloc("Avant", null, "Recherche du morceau…") + bloc("En ce moment", passe, "Parabole Radio");
+  // d'abord ce qu'on sait déjà (la liste d'avant reste en place pendant qu'on la relit), puis l'historique
+  if (!morceaux.innerHTML) morceaux.innerHTML = maintenant(passe) + section("Déjà diffusés") + message("Recherche des morceaux…");
+  let liste: Track[] | null = null;
   try {
-    const precedent = await avant();
-    if (page?.hidden) return;
-    morceaux.innerHTML = bloc("Avant", precedent, "Rien d'enregistré pour l'instant.") + bloc("En ce moment", passe, "Parabole Radio");
-    remplirLogos(precedent);
+    liste = await dejaDiffuses(passe, 20);
   } catch (e) {
-    morceaux.innerHTML = bloc("Avant", null, "Historique indisponible pour le moment.") + bloc("En ce moment", passe, "Parabole Radio");
-    remplirLogos(null);
+    /* historique injoignable : on le dit */
   }
+  if (id !== lecture || page?.hidden) return;
+  const defile = morceaux.scrollTop; // relue en place, la liste garde sa position
+  morceaux.innerHTML =
+    maintenant(passe) +
+    section("Déjà diffusés") +
+    (!liste ? message("Historique indisponible pour le moment.") : liste.length ? liste.map(ligne).join("") : message("Rien d'enregistré pour l'instant."));
+  morceaux.scrollTop = defile;
+  const pistes = [passe, ...(liste ?? [])].filter(Boolean) as Track[];
+  morceaux.querySelectorAll<HTMLElement>(".hppr-logos").forEach((slot, i) => fillLogos(slot, pistes[i] ?? null));
+  askHopper(pistes);
 }
+
+export const justeAvantOuvert = () => !!page && !page.hidden;
 
 // la touche et le texte qui défile ouvrent la même page : les deux disent si elle est ouverte
 const deplie = (oui: boolean) => [touche, ticker].forEach((el) => el?.setAttribute("aria-expanded", String(oui)));
 function ouvrir() {
-  if (!page) return;
+  if (!page || !morceaux) return;
   page.hidden = false;
   deplie(true);
   mettreALHeure();
-  remplir();
+  morceaux.innerHTML = "";
+  morceaux.scrollTop = 0;
+  remplirJusteAvant();
 }
 function fermer(rendreFocus?: HTMLElement | null) {
   if (!page || page.hidden) return;
@@ -95,10 +97,9 @@ const basculer = () => (page?.hidden ? ouvrir() : fermer());
 
 touche?.addEventListener("click", basculer);
 ticker?.addEventListener("click", basculer);
-historique?.addEventListener("click", () => {
-  fermer();
-  if (!popups.lastplayed.classList.contains("open")) togglePopup("lastplayed");
-});
+setInterval(() => {
+  if (justeAvantOuvert()) remplirJusteAvant();
+}, 20000);
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || !page || page.hidden) return;
   const dedans = page.contains(document.activeElement) || document.activeElement === touche || document.activeElement === ticker;

@@ -1,12 +1,12 @@
-/* La ligne du bas (réseaux sociaux, contributeurs, touches des panneaux, BottomBar.astro), sur l'accueil seulement :
-   ailleurs, elle laisse toute la hauteur à la rubrique, et HISTORIQUE s'ouvre depuis JUSTE AVANT, dans l'en-tête. Elle
-   reste dans la coque (la navigation ne remplace que <main id="page">). Le son est en haut, dans l'en-tête (tete.css). */
+/* La ligne du bas (réseaux sociaux, bandeau jaune, touches des panneaux, BottomBar.astro), sur l'accueil seulement :
+   ailleurs, elle laisse toute la hauteur à la rubrique. Elle reste dans la coque (la navigation ne remplace que
+   <main id="page">). Le son est en haut, dans l'en-tête (tete.css), et l'historique dans JUSTE AVANT. */
 html:not([data-page="accueil"]) #floatLayer { display: none; }
 
 /* ---------- LA LIGNE DU BAS, écrite comme les titres télé (tele.css) ----------
    Les réseaux sociaux, le lien contributeurs et les touches des panneaux : un cadre jaune qui bave en rouge et cyan,
-   comme la touche ÉCOUTER, sur une plaque sombre et floue où l'image passe encore, le texte et les pictogrammes jaunes
-   aux couleurs qui bavent. Au survol, et tant que son panneau est ouvert, une touche s'allume en jaune. */
+   comme les touches de l'en-tête, sur une plaque sombre et floue où l'image passe encore, le texte et les pictogrammes
+   jaunes aux couleurs qui bavent. Au survol, et tant que son panneau est ouvert, une touche s'allume en jaune. */
 .bottom-social {
   display: flex;
   gap: 0.5rem;
@@ -34,7 +34,7 @@ html:not([data-page="accueil"]) #floatLayer { display: none; }
 .bottom-social a:hover { background: #fff039; color: #000dff; transform: scale(0.96); }
 .bottom-social a:hover .icon { filter: none; }
 
-/* ---------- LES TOUCHES (PROGRAMMATION, HISTORIQUE, CHAT) ---------- */
+/* ---------- LES TOUCHES (PROGRAMMATION, CHAT : sur téléphone ; sur ordinateur, leurs panneaux sont toujours là) ---------- */
 .donate-btn {
   height: var(--touche-h);
   padding: 0 1rem;
@@ -53,20 +53,19 @@ html:not([data-page="accueil"]) #floatLayer { display: none; }
   transition: 0.15s;
   white-space: nowrap;
 }
-.donate-btn:hover,
+button.donate-btn:hover,
 body:has(#schedulePopup.open) #scheduleToggle,
-body:has(#lastPlayedPopup.open) #lastPlayedToggle,
-body:has(#chatPopup.open) #chatToggle { background: #fff039; color: #000dff; text-shadow: none; }
-.donate-btn:hover .icon,
+body:has(:is(#chatPopup, #antennePage).open) #chatToggle { background: #fff039; color: #000dff; text-shadow: none; }
+button.donate-btn:hover .icon,
 body:has(#schedulePopup.open) #scheduleToggle .icon,
-body:has(#lastPlayedPopup.open) #lastPlayedToggle .icon,
-body:has(#chatPopup.open) #chatToggle .icon { filter: none; }
-.donate-btn:hover { transform: scale(0.97); }
+body:has(:is(#chatPopup, #antennePage).open) #chatToggle .icon { filter: none; }
+button.donate-btn:hover { transform: scale(0.97); }
+@media (min-width: 821px) { html[data-page="accueil"] #chatToggle { display: none; } }
 .donate-btn:focus-visible, .bottom-social a:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
 .donate-btn[hidden] { display: none; }
 
-/* Le lien contributeurs : même forme que les touches, plus large pour ses textes qui clignotent en se relayant
-   (contributors.ts), et allumé en jaune ; bleu au survol */
+/* Le bandeau jaune : même forme que les touches, plus large pour ses phrases qui clignotent en se relayant
+   (contributors.ts, tenues dans l'admin), et allumé en jaune. Il ne se clique pas (retours du 15 décembre). */
 .donate-btn.cycle-subtitle {
   background: #fff039;
   color: #000dff;
@@ -76,12 +75,13 @@ body:has(#chatPopup.open) #chatToggle .icon { filter: none; }
   width: 325px;
   max-width: 90vw;
 }
-.donate-btn.cycle-subtitle:hover { background: #000dff; color: #fff039; }
+.donate-btn.cycle-subtitle { cursor: default; overflow: hidden; text-overflow: ellipsis; }
+.donate-btn.cycle-subtitle[hidden] { display: none; }
 
 /* ---------- LA COUCHE FLOTTANTE : la ligne au pied de la page ----------
    Après les touches : sa règle « > * { margin-left: 0 } » l'emporte sur leur marge, comme dans index.html. Seules les
-   touches se cliquent : à côté, l'image se clique comme ailleurs, et sur un grand écran la touche ÉCOUTER de l'accueil
-   (tele.css) vient se ranger à gauche, sur la même ligne. */
+   touches se cliquent : à côté, l'image se clique comme ailleurs, et sur un grand écran le globe se pose à gauche
+   (socle.css). */
 #floatLayer { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
 #floatLayer .float-actions { pointer-events: auto; }
 .float-bottom { position: absolute; left: 0; right: 0; bottom: 0; }
@@ -99,7 +99,7 @@ body:has(#chatPopup.open) #chatToggle .icon { filter: none; }
   .float-actions { margin-left: 0; width: 100%; justify-content: center; gap: 6px; }
   .donate-btn { margin-left: 0; }
   .donate-btn.cycle-subtitle { width: 100%; max-width: 100%; }
-  /* PROGRAMMATION, HISTORIQUE et CHAT se partagent une seule ligne, puis les réseaux sociaux ferment la marche */
+  /* PROGRAMMATION et CHAT se partagent une seule ligne, puis les réseaux sociaux ferment la marche */
   .donate-btn:not(.cycle-subtitle) { flex: 1 1 auto; min-width: 0; padding: 0 8px; font-size: 12px; letter-spacing: 0.06em; }
   .bottom-social { order: 10; margin-left: 0; }
 }

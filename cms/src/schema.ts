@@ -1075,7 +1075,12 @@ export const applicationSettings = pgTable(
 /**
  * Les réglages du site public, sur une seule ligne (écran Vidéos de fond de l'admin) : le filtre cathodique posé
  * par-dessus tout le site (lignes de balayage, phosphore, vignettage), allumé ou éteint, et sa force en pour cent
- * (100 : l'effet d'origine ; 200 : deux fois plus marqué). Le public les lit ; l'équipe les change.
+ * (100 : l'effet d'origine ; 200 : deux fois plus marqué) ; les phrases qui se relaient sur le bandeau jaune de la
+ * ligne du bas, sur l'accueil, dans leur ordre (aucune : le bandeau est caché). Le public les lit ; l'équipe les change.
+ *
+ * Les phrases d'origine sont celles du site d'avant, sans « CLIQUER ICI » : le bandeau ne se clique plus
+ * (DEFAULT_BANNER_PHRASES, src/read/site.ts, les mêmes). La base n'en garde que 20, ni vides ni nulles ; leur longueur
+ * (60 caractères au plus), c'est l'admin qui la vérifie (src/admin/site.ts).
  */
 export const siteSettings = pgTable(
   "site_settings",
@@ -1083,9 +1088,19 @@ export const siteSettings = pgTable(
     id: boolean("id").primaryKey().default(true),
     crtFilter: boolean("crt_filter").notNull().default(true),
     crtStrength: smallint("crt_strength").notNull().default(100),
+    bannerPhrases: text("banner_phrases")
+      .array()
+      .notNull()
+      .default(
+        sql`ARRAY['RECHERCHE DE CONTRIBUTEURS RADIO', 'LOOKING FOR RADIO CONTRIBUTORS', 'DJ''S', 'PODCASTS', 'GENRES SPECIALISTS', 'MUSIC ENTHUSIASTS', 'PARABOLE RADIO COMING SOON', 'CA VA PETER !!']::text[]`,
+      ),
     updatedAt: updatedAt(),
   },
-  (t) => [check("site_settings_single", sql`${t.id}`), check("site_settings_crt_strength", sql`${t.crtStrength} between 10 and 200`)],
+  (t) => [
+    check("site_settings_single", sql`${t.id}`),
+    check("site_settings_crt_strength", sql`${t.crtStrength} between 10 and 200`),
+    check("site_settings_banner_phrases", sql`cardinality(${t.bannerPhrases}) <= 20 and array_position(${t.bannerPhrases}, null) is null and array_position(${t.bannerPhrases}, '') is null`),
+  ],
 ).enableRLS();
 
 // ---------------------------------------------------------------------------------------------------------------

@@ -16,7 +16,7 @@ html.archive-ouverte { --archive-h: 40px; }
 }
 .archive[hidden] { display: none; }
 
-/* ARCHIVE et le nom de l'émission : un lien vers sa page */
+/* ÉMISSION ARCHIVÉE et le nom de l'émission : un lien vers sa page */
 .archive-titre {
   flex: 0 1 auto; min-width: 0; max-width: 32%;
   display: flex; align-items: center; gap: 10px;

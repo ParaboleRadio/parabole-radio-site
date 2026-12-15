@@ -176,6 +176,13 @@
       "when": 1794427237020,
       "tag": "0024_candidatures_liens",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797353197421,
+      "tag": "0025_bandeau_jaune",
+      "breakpoints": true
     }
   ]
 }

@@ -9,7 +9,9 @@
 // premier clip arrive ainsi, après l'allumage du téléviseur (html.allumage, tele.css). Avec « réduire les
 // animations », ni neige ni roulis : le clip change. La vidéo est dans la coque : elle continue pendant la navigation.
 // La même réponse règle le filtre cathodique (admin, Vidéos de fond) : éteint, ou plus ou moins marqué ; sans
-// réponse, il reste tel quel, allumé à 100 %.
+// réponse, il reste tel quel, allumé à 100 %. Elle porte aussi les phrases du bandeau jaune de l'accueil, réglées au
+// même écran, que contributors.ts fait se relayer ; sans elles, le bandeau garde ses phrases de secours.
+import { setPhrases } from "./contributors";
 import { neige } from "./neige";
 import { bgPlaylist, CHAINE_AU_ZAPPING, CLIPS_URL } from "./settings";
 
@@ -18,14 +20,16 @@ type Clip = { src: string; titre?: string; poster?: string };
 /** Ce qu'on attend la liste de l'admin avant de démarrer sur celle de secours : l'écran reste en neige jusque-là. */
 const PATIENCE_MS = 1500;
 
-/** La liste de l'admin, ou null si elle ne répond pas. Au passage, le filtre cathodique prend son réglage. */
+/** La liste de l'admin, ou null si elle ne répond pas. Au passage, le filtre cathodique et le bandeau jaune prennent leur réglage. */
 async function fetchClips(): Promise<Clip[] | null> {
   if (!CLIPS_URL) return null;
   try {
     const response = await fetch(CLIPS_URL, { signal: AbortSignal.timeout(15000) });
     if (!response.ok) return null;
-    const { clips, crt } = (await response.json()) as { clips?: unknown; crt?: { on?: unknown; strength?: unknown } };
+    const { clips, crt, phrases } = (await response.json()) as { clips?: unknown; crt?: { on?: unknown; strength?: unknown }; phrases?: unknown };
     if (crt) tuneCrt(crt.on !== false, typeof crt.strength === "number" ? crt.strength : 100);
+    // Absentes (le réglage était illisible) ou mal formées : les phrases de secours restent.
+    if (Array.isArray(phrases) && phrases.every((phrase) => typeof phrase === "string")) setPhrases(phrases);
     return Array.isArray(clips) ? clips.filter((clip): clip is Clip => typeof clip?.src === "string" && Boolean(clip.src)) : null;
   } catch {
     return null;
@@ -164,7 +168,7 @@ const sonDesVideos = () => document.getElementById("soundToggle")?.dataset.mode 
     if (
       enPhoto || // la photo d'un artiste ne se zappe pas
       e.button !== 0 ||
-      target.closest?.("a, button, input, select, textarea, label, iframe, .popup, .float-item, .tete, .overlay-controls, .feuille, .direct")
+      target.closest?.("a, button, input, select, textarea, label, iframe, .popup, .float-item, .tete, .overlay-controls, .feuille")
     )
       return;
     if (v.currentSrc.startsWith("blob:")) return;

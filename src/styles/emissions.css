@@ -2,7 +2,7 @@
    Les croquis du 4 novembre. La liste pose ses cartes sur la vidéo, dans la grille des résidents (residents.css) :
    en haut la rangée collée (TOUT · PODCAST · PLAYLIST · DJ SET, puis TRIER PAR), à gauche le rail des mois, à droite
    le panneau du filtre ouvert, une page de télétexte. La page d'une émission est de la famille de celle d'un événement
-   (evenements.css) : sa pochette en fond, le titre en lettres creuses en bas du premier écran, la tracklist à droite,
+   (evenements.css) : sa pochette en fond, le titre en lettres pleines en bas du premier écran, la tracklist à droite,
    puis la description et AUTRES ÉMISSIONS. Une archive est en bichromie, jaune et bleu, comme un événement passé. */
 
 /* ---------- LA LISTE ---------- */
@@ -239,17 +239,17 @@
   display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 14px;
 }
 .emission-duree { opacity: 0.85; }
-/* le ou les résidents, sous le titre, en lettres creuses plus petites, vers leur page */
+/* le ou les résidents, sous le titre, en lettres pleines plus petites, vers leur page */
 .emission-residents { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: -4px; }
 .emission-residents a {
-  color: transparent; -webkit-text-stroke: 1.5px #ffffff; text-decoration: none;
-  font-size: clamp(24px, 3.2vw, 46px); font-weight: 700; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase;
+  color: #ffffff; text-decoration: none;
+  font-size: clamp(18px, 2vw, 28px); font-weight: 700; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase;
   filter: drop-shadow(-1.5px 0 rgba(255,0,72,0.6)) drop-shadow(1.5px 0 rgba(0,200,255,0.55)) drop-shadow(0 3px 10px rgba(0,0,0,0.8));
-  transition: -webkit-text-stroke-color 0.15s;
+  transition: color 0.15s;
 }
-.emission-residents a:hover { -webkit-text-stroke-color: #fff039; }
+.emission-residents a:hover { color: #fff039; }
 .emission-residents a:focus-visible { outline: 2px solid #ffffff; outline-offset: 4px; }
-@media (forced-colors: active) { .emission-residents a { color: LinkText; -webkit-text-stroke: 0; } }
+@media (forced-colors: active) { .emission-residents a { color: LinkText; } }
 /* ses pastilles : le type (vers la liste de ce type), les étiquettes, le mood */
 .emission-pastilles a { color: inherit; text-decoration: none; }
 .emission-pastilles li:has(> a) { background: #fff039; color: #000dff; text-shadow: none; }
@@ -388,7 +388,7 @@ button.tracklist-temps:focus-visible { outline: 2px solid #ffffff; outline-offse
   .emission-titre { min-height: calc(100vw - var(--touche-h) - 2 * var(--ecart)); padding-bottom: 0; }
   .emission-encart { width: 100%; }
   .emission-tracklist { max-height: 70vh; }
-  .emission-residents a { font-size: clamp(22px, 7vw, 34px); }
+  .emission-residents a { font-size: clamp(18px, 5.4vw, 24px); }
   .emission-une .artiste-credit { position: static; text-align: right; }
   #autres-liste { grid-auto-columns: 46%; }
 }

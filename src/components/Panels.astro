@@ -1,12 +1,19 @@
 ---
 /**
- * Les panneaux, remplis par les données de la station (notre API, src/pages/api/) : PROGRAMMATION, au centre à droite
- * comme sur la maquette, puis HISTORIQUE et CHAT, juste au-dessus de la ligne du bas. Ce sont des fenêtres : on les déplace
- * par leur barre de titre, et elles gardent leur place d'une visite à l'autre (src/scripts/panels.ts).
- * Ils ne sont jamais remplacés à la navigation : le cadre du chat, créé au premier clic, ne se recharge pas.
- * La page 888 de l'antenne libre (src/scripts/antenne.ts) est un panneau de plus : toute la conversation, la plus récente
- * en haut, qui s'ouvre depuis la case au bout du bandeau. Elle ne se déplace pas.
+ * Les panneaux, remplis par les données de la station (notre API, src/pages/api/) et par l'antenne libre. Sur
+ * l'accueil et sur ordinateur, deux panneaux sont toujours là (retours du 15 décembre) : PROGRAMMATION en haut à
+ * gauche, et l'antenne libre, le chat, à droite, juste au-dessus de la ligne du bas, à la place de l'ancien HISTORIQUE
+ * (dont le détail est passé dans JUSTE AVANT, src/scripts/juste-avant.ts). Chacun se replie sur sa barre de titre
+ * (la touche ▴, data-replier), et le reste d'une visite à l'autre. Sur téléphone, leurs touches de la ligne du bas les
+ * ouvrent. PROGRAMMATION se déplace par sa barre de titre et garde sa place (src/scripts/panels.ts).
+ * Ils ne sont jamais remplacés à la navigation : le cadre du chat de Radio Cult, créé au premier clic, ne se recharge
+ * pas. Dans l'antenne libre, on écrit en bas du panneau : le pseudo, puis le message, puis ENVOI (en deux temps sur
+ * téléphone, antenne.css) ; ses touches de couleur, comme au télétexte, montrent les règles et le pseudo.
  */
+import { CHAT } from "../scripts/settings";
+
+/** La touche qui replie un panneau sur sa barre de titre (panels.ts tient son état et son nom). */
+const replier = (quoi: string, controle: string) => ({ "data-replier": quoi, "aria-controls": controle, "aria-expanded": true });
 ---
 
 <div id="schedulePopup" class="popup popup-schedule" role="dialog" aria-labelledby="scheduleHead">
@@ -15,35 +22,71 @@
     <div id="scheduleClock" class="sched-clock" aria-hidden="true"></div>
     <div id="scheduleDate" class="sched-date">7 jours · heure de Paris</div>
   </div>
+  <button class="popup-replier" type="button" {...replier("la programmation", "scheduleDays scheduleList")}
+    ><span class="sr-only">Replier la programmation</span></button
+  >
   <button id="scheduleClose" class="popup-close" type="button" aria-label="Fermer la programmation">&times;</button>
   <div id="scheduleDays" class="sched-days" role="tablist" aria-label="Jours"></div>
   <div id="scheduleList" class="sched-list"></div>
 </div>
-<div id="lastPlayedPopup" class="popup" role="dialog" aria-labelledby="historyHead">
-  <div id="historyHead" class="popup-head">Historique<span class="popup-meta" aria-hidden="true">journal de diffusion</span></div>
-  <button id="lastPlayedClose" class="popup-close" type="button" aria-label="Fermer l'historique">&times;</button>
-  <div id="historyList" class="popup-body"></div>
-</div>
-<div id="chatPopup" class="popup" role="dialog" aria-labelledby="chatHead">
-  <div id="chatHead" class="popup-head">Chat<span class="popup-meta" aria-hidden="true">en direct · radio cult</span></div>
-  <button id="chatClose" class="popup-close" type="button" aria-label="Fermer le chat">&times;</button>
-  <div id="chatBody" class="popup-chat"></div>
-</div>
-<div id="antennePage" class="popup popup-antenne" role="dialog" aria-labelledby="antenneTitre">
-  <div class="antenne-tete">
-    <span class="antenne-numero" aria-hidden="true">P888</span>
-    <span id="antenneTitre" class="antenne-titre">Antenne libre</span>
-    <span id="antenneEtat" class="antenne-etat">En direct</span>
-    <span id="antenneHorloge" class="antenne-horloge" aria-hidden="true"></span>
-  </div>
-  <div id="antenneAvis" class="antenne-avis" aria-live="polite"></div>
-  <ol id="antenneFil" class="antenne-fil" role="log" aria-label="Les messages, du plus récent au plus ancien"></ol>
-  <div id="antenneVue" class="antenne-vue" hidden></div>
-  <!-- Les quatre touches de couleur du télétexte -->
-  <div class="antenne-touches">
-    <button class="antenne-touche" type="button" data-touche="regles" aria-pressed="false">Règles</button>
-    <button class="antenne-touche" type="button" data-touche="pseudo" aria-pressed="false">Pseudo</button>
-    <button class="antenne-touche" type="button" data-touche="bandeau" aria-pressed="true">Bandeau : oui</button>
-    <button class="antenne-touche" type="button" data-touche="fermer">Fermer</button>
-  </div>
-</div>
+{
+  CHAT === "radiocult" && (
+    <div id="chatPopup" class="popup" role="dialog" aria-labelledby="chatHead">
+      <div id="chatHead" class="popup-head">
+        Chat<span class="popup-meta" aria-hidden="true">en direct · radio cult</span>
+      </div>
+      <button id="chatClose" class="popup-close" type="button" aria-label="Fermer le chat">
+        &times;
+      </button>
+      <div id="chatBody" class="popup-chat" />
+    </div>
+  )
+}
+{
+  CHAT === "antenne" && (
+    <div id="antennePage" class="popup popup-antenne" role="region" aria-labelledby="antenneTitre">
+      <div class="antenne-tete">
+        <span class="antenne-numero" aria-hidden="true">P888</span>
+        <span id="antenneTitre" class="antenne-titre">Antenne libre</span>
+        <span id="antenneEtat" class="antenne-etat">En direct</span>
+        <span id="antenneHorloge" class="antenne-horloge" aria-hidden="true" />
+      </div>
+      <button class="popup-replier" type="button" {...replier("le chat", "antenneFil antenneEcriture")}>
+        <span class="sr-only">Replier le chat</span>
+      </button>
+      <button id="antenneFermer" class="popup-close" type="button" aria-label="Fermer le chat">
+        &times;
+      </button>
+      <div id="antenneAvis" class="antenne-avis" aria-live="polite" />
+      <ol id="antenneFil" class="antenne-fil" role="log" aria-label="Les messages, du plus récent au plus ancien" />
+      <div id="antenneVue" class="antenne-vue" hidden />
+      <form id="antenneEcriture" class="antenne-ecriture" autocomplete="off" novalidate>
+        <label class="ecriture-pseudo">
+          <span class="ecriture-label">Pseudo ▸</span>
+          <input id="antennePseudo" name="pseudo" type="text" maxlength="20" spellcheck="false" autocapitalize="off" placeholder="ton pseudo" />
+        </label>
+        <button id="antenneOk" class="ecriture-touche ecriture-ok" type="button">
+          OK
+        </button>
+        <button id="antenneEtiquette" class="ecriture-etiquette" type="button" aria-label="Changer de pseudo" />
+        <label class="ecriture-message">
+          <span class="ecriture-label">Message ▸</span>
+          <input id="antenneMessage" name="message" type="text" maxlength="160" enterkeyhint="send" placeholder="ton message à l'antenne" />
+        </label>
+        <span id="antenneCompteur" class="ecriture-compteur" aria-live="polite" />
+        <button id="antenneEnvoi" class="ecriture-touche ecriture-envoi" type="submit" disabled>
+          Envoi
+        </button>
+        <div id="antenneFlash" class="ecriture-flash" aria-hidden="true" />
+      </form>
+      <div class="antenne-touches">
+        <button class="antenne-touche" type="button" data-touche="regles" aria-pressed="false">
+          Règles
+        </button>
+        <button class="antenne-touche" type="button" data-touche="pseudo" aria-pressed="false">
+          Pseudo
+        </button>
+      </div>
+    </div>
+  )
+}

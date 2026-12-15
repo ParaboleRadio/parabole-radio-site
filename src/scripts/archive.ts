@@ -257,7 +257,7 @@ if (ligne && titre && nom && qui && lireTouche && temps && dureeTexte && curseur
     nom!.textContent = archive.titre;
     qui!.textContent = archive.qui ? ` · ${archive.qui}` : "";
     titre!.href = `/emissions/${archive.slug}`;
-    titre!.setAttribute("aria-label", `Archive : ${archive.titre}${archive.qui ? `, ${archive.qui}` : ""}. Ouvrir sa page`);
+    titre!.setAttribute("aria-label", `Émission archivée : ${archive.titre}${archive.qui ? `, ${archive.qui}` : ""}. Ouvrir sa page`);
     soundcloud!.href = archive.url || "https://soundcloud.com/parabole-radio";
     soundcloud!.removeAttribute("title");
     const sonOnde = ondes.get(archive.slug);

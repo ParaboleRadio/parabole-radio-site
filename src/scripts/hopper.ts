@@ -1,9 +1,8 @@
 // ---------- HOPPER : chaque morceau sur la plateforme de l'auditeur (hppr.fr, HOPPER_URL dans settings.ts) ----------
 // La page hppr.fr d'un morceau et les plateformes où Hopper le trouve mot pour mot (rien sinon : un lien faux est pire
-// qu'aucun), demandées à notre route src/pages/api/hopper.ts. Deux usages : le lien « Retrouver » sous chaque morceau
-// d'HISTORIQUE (history.ts), et les logos des plateformes à droite du titre de ce qui passe, sur l'accueil
-// (nowplaying.ts), qui mènent à hppr.fr/<id>/go/<plateforme>. Les réponses sont gardées tant que l'onglet est ouvert ;
-// deux morceaux sont demandés à la fois ; un morceau dont la réponse n'est pas venue (Hopper occupé : 10 par minute sans
+// qu'aucun), demandées à notre route src/pages/api/hopper.ts : les logos des plateformes sous chaque morceau de
+// JUSTE AVANT (juste-avant.ts), qui mènent à hppr.fr/<id>/go/<plateforme>. Les réponses sont gardées tant que l'onglet
+// est ouvert ; deux morceaux sont demandés à la fois ; un morceau dont la réponse n'est pas venue (Hopper occupé : 10 par minute sans
 // clé partenaire) attend 2 minutes avant d'être redemandé. Un morceau déjà en cours de recherche n'est pas redemandé en
 // même temps. Quand une réponse arrive, les emplacements qui l'attendent (data-key) se remplissent.
 import type { Track } from "../lib/station/types";
@@ -19,16 +18,6 @@ const hopper = {
   running: 0,
 };
 export const hopperKey = (t: Track) => t.artist + "|" + t.title;
-
-// « Retrouver ↗ », sous un morceau d'HISTORIQUE
-function hopperLink(url: string) {
-  return `<a class="hppr" href="${escapeHtml(url)}" target="_blank" rel="noopener" title="Ouvrir ce titre sur ta plateforme (hppr.fr)">Retrouver ↗</a>`;
-}
-export function hopperSlot(t: Track | null) {
-  if (!HOPPER_URL || !t || !t.artist || !t.title) return "";
-  const found = hopper.answers.get(hopperKey(t));
-  return `<span class="hppr-slot" data-key="${escapeHtml(hopperKey(t))}">${found ? hopperLink(found.url) : ""}</span>`;
-}
 
 // Les logos, à l'ancienne (le sprite d'Icons.astro, largeur pour 24 de haut) ; YouTube Music et Beatport en lettres.
 // Apple Music prend le logo d'iTunes, son ancêtre : avec les deux, un seul.
@@ -94,9 +83,6 @@ export function askHopper(tracks: (Track | null)[]) {
         const found = url ? { url, platforms: Array.isArray(platforms) ? platforms : [] } : null;
         hopper.answers.set(key, found);
         if (!found) return;
-        document.querySelectorAll<HTMLElement>(".hppr-slot").forEach((slot) => {
-          if (slot.dataset.key === key) slot.innerHTML = hopperLink(found.url);
-        });
         document.querySelectorAll<HTMLElement>(".hppr-logos").forEach((slot) => {
           if (slot.dataset.key === key) fillLogos(slot, t);
         });

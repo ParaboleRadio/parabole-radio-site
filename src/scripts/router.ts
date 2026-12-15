@@ -6,7 +6,6 @@
 // bas, les panneaux et le chat ne bougent pas d'un pixel ; le son et la vidéo continuent.
 import { swapFunctions, type TransitionBeforePreparationEvent, type TransitionBeforeSwapEvent } from "astro:transitions/client";
 import { neige } from "./neige";
-import { refreshNowPlaying } from "./nowplaying";
 import { pageChanged } from "./panels";
 
 // Les <video> et <audio> d'une page analysée par DOMParser sont inertes : le navigateur ne les initialise que créés
@@ -50,7 +49,7 @@ document.addEventListener("astro:before-swap", (event) => {
 });
 
 // Après le remplacement : la rubrique ouverte dans le menu et dans le sommaire des téléphones, puis ce qui dépend de la
-// page (PROGRAMMATION épinglé sur l'accueil, place des panneaux, texte « NOW PLAYING » de l'accueil).
+// page (PROGRAMMATION et le chat épinglés sur l'accueil, place des panneaux).
 document.addEventListener("astro:after-swap", () => {
   const page = document.documentElement.dataset.page;
   document.querySelectorAll<HTMLAnchorElement>(".menu a, .sommaire-liste a").forEach((a) => {
@@ -58,7 +57,6 @@ document.addEventListener("astro:after-swap", () => {
     else a.removeAttribute("aria-current");
   });
   pageChanged();
-  refreshNowPlaying(); // la ligne ON AIR aussi : les phrases sur l'accueil, ce qui passe ailleurs
 });
 
 // Le logo ramène à l'accueil ; déjà sur l'accueil, il ne recharge rien (et un double-clic y ouvre le mode staff).
