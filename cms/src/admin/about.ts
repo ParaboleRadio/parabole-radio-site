@@ -1,7 +1,7 @@
 /**
  * La page À propos dans l'admin (cms/README.md, 9.10) : sa ligne unique et le corps des mentions légales (la page
  * « mentions-legales »), l'enregistrement des textes, et le film. Les fichiers du film ne passent jamais par ici,
- * seulement leurs adresses : le site Astro les dépose sur Vercel Blob, et efface ceux qu'un remplacement rend inutiles.
+ * seulement leurs adresses : le site Astro les dépose dans le seau R2, et efface ceux qu'un remplacement rend inutiles.
  * Sous le rôle de la personne connectée (src/admin/index.ts).
  */
 import { eq } from "drizzle-orm";

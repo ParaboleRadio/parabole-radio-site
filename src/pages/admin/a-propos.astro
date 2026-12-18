@@ -4,15 +4,15 @@
  * film, changé à part, tout de suite. En GET, l'écran (HTML ou JSON) ; en POST, une action de l'écran (AboutScreen),
  * et une réponse en JSON.
  *
- * Le film va directement du navigateur à Vercel Blob (src/lib/admin/blob.ts), comme les vidéos de fond : l'action
- * « ticket » signe l'envoi d'un fichier, puis « film » ou « poster » vérifie dans le magasin qu'il est bien arrivé
+ * Le film va directement du navigateur au seau R2 (src/lib/admin/videos.ts), comme les vidéos de fond : l'action
+ * « ticket » signe l'envoi d'un fichier, puis « film » ou « poster » vérifie dans le seau qu'il est bien arrivé
  * avant de le mettre sur la page. Les fichiers qu'une action rend inutiles (film remplacé ou enlevé, ancienne image
- * fixe, envoi abandonné) sont effacés du magasin, dans le seul dossier du film.
+ * fixe, envoi abandonné) sont effacés du seau (ou de Vercel Blob, où ils allaient avant), dans le seul dossier du film.
  */
 import { readAboutForm, readClipFile, type FilmPlaced } from "@parabole/cms";
 import type { Screen } from "../../components/admin/types";
 import Admin from "../../layouts/Admin.astro";
-import { blobReady, POSTER_TYPE_LIST, removeFiles, uploaded, uploadTicket } from "../../lib/admin/blob";
+import { POSTER_TYPE_LIST, removeFiles, uploaded, uploadTicket, videosReady } from "../../lib/admin/videos";
 import { parisDateTime } from "../../lib/admin/format";
 import { aboutFormFrom } from "../../lib/admin/forms";
 import { aboutSheet, filmView, json, wantsJson } from "../../lib/admin/views";
@@ -43,7 +43,7 @@ if (Astro.request.method === "POST") {
     }
 
     case "ticket": {
-      if (!blobReady()) return refused({ film: "L'envoi de vidéos n'est pas branché : il manque le magasin Vercel Blob." }, 503);
+      if (!videosReady()) return refused({ film: "L'envoi de vidéos n'est pas branché : il manque le seau Cloudflare R2." }, 503);
       const ticket = await uploadTicket(text("kind") === "poster" ? "poster" : "video", text("type"), Number(text("size")), "a-propos");
       return "error" in ticket ? refused({ film: ticket.error }) : json({ ok: true, ...ticket });
     }

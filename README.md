@@ -159,12 +159,12 @@ secours.
 
 Elles se gèrent dans l'admin, écran **Vidéos de fond** (`/admin/videos`) : ajouter une vidéo (MP4 ou WebM, 40 Mo au
 plus), la remplacer, la renommer, la mettre de côté, la supprimer, changer l'ordre. Une vidéo ajoutée part
-directement du navigateur vers Vercel Blob (le magasin `parabole-fond`), avec sa première image comme image
+directement du navigateur vers le seau Cloudflare R2 (celui des sets), avec sa première image comme image
 d'attente. Le site prend chaque changement en une minute environ (`/api/fond`). Le détail, et les quotas :
 `cms/README.md`, « Les vidéos de fond ».
 
 Les 15 clips d'origine restent livrés avec le site, dans `public/PARABOLE RADIO/VIDEO/BACKGROUND/` : servis par
-Vercel comme le reste du site, ils ne comptent pas dans le quota de Vercel Blob. La liste `bgPlaylist` de
+Vercel comme le reste du site. La liste `bgPlaylist` de
 `src/scripts/settings.ts` n'est plus qu'un secours, quand la liste de l'admin ne répond pas.
 
 Les clips passent au hasard, jamais deux fois le même de suite. Un clic sur le fond en lance un autre. Entre deux, on

@@ -208,7 +208,7 @@ erDiagram
         text apply_text "Markdown"
         text apply_url "le formulaire"
         text apply_label "le bouton"
-        text film_url "Vercel Blob"
+        text film_url "R2 (/fichiers/…)"
         text film_poster_url "image fixe"
     }
     media {
@@ -225,7 +225,7 @@ erDiagram
     background_clip {
         uuid id PK
         text title
-        text video_url UK "public/ ou Vercel Blob"
+        text video_url UK "public/ ou R2 (/fichiers/…)"
         text poster_url "image d'attente"
         int position "1, 2, 3…"
         enum status "draft, published"
@@ -279,7 +279,7 @@ erDiagram
 | `event_photo` | La galerie d'un événement | Dans l'ordre de défilement, avec une légende |
 | `page` | Une page de texte | Les mentions légales (`mentions-legales`, posée par la migration, écrite dans l'écran À propos)… |
 | `about_page` | La page À propos (section 9.10) | Une seule ligne, posée par la migration, toujours en ligne : la description, les réseaux sociaux, l'équipe et les crédits (`[{ "role", "name", "url" }]`, le lien facultatif), l'adresse de contact, CANDIDATER (le texte, l'adresse du formulaire, le mot du bouton), et le film qu'on y lance (la vidéo, son image fixe, son titre, ce que le navigateur en a lu) |
-| `background_clip` | Une vidéo du fond du site | Publiée : dans la rotation ; brouillon : mise de côté. `position` donne l'ordre de la liste, et le numéro de chaîne. Le fichier est dans le site (`public/`, les 15 clips d'origine, inscrits par la migration) ou sur Vercel Blob (envoyé depuis l'admin, section 9.7) |
+| `background_clip` | Une vidéo du fond du site | Publiée : dans la rotation ; brouillon : mise de côté. `position` donne l'ordre de la liste, et le numéro de chaîne. Le fichier est dans le site (`public/`, les 15 clips d'origine, inscrits par la migration) ou dans le seau R2 (envoyé depuis l'admin, section 9.7 ; avant décembre 2026, sur Vercel Blob) |
 | `site_settings` | Les réglages du site public | Une seule ligne, posée par la migration : le filtre cathodique posé sur tout le site, allumé ou non (`crt_filter`), et son intensité en pour cent (`crt_strength`, de 10 à 200 ; 100 : l'effet d'origine). Réglé dans l'écran Vidéos de fond (section 9.7) |
 | `media` | Un fichier envoyé sur Supabase Storage | Sa clé dans le seau (la plus grande version), son type, ses dimensions, son texte alternatif (vide : une image décorative), son crédit, ses versions réduites (`[{ "width": 800, "key": "…" }]`) |
 | `upload_link` | Le lien d'envoi d'un artiste (section 9.12) | Un par artiste : son jeton (43 caractères, l'adresse `/envoyer/<jeton>`), qui l'a créé, sa dernière ouverture, la dernière mise à jour de sa fiche par le résident |
@@ -474,6 +474,34 @@ npm run db:seed -- --distant --supprimer
 
 Une image envoyée depuis l'admin et posée sur un exemple (la photo d'un artiste, la pochette d'un show) arrête la commande, qui ne retire alors rien : elle n'efface que des lignes de la base, et les fichiers de l'image resteraient dans le Storage. Elle nomme chaque fiche concernée. Retirer ces images depuis l'admin, ou supprimer leurs fiches depuis l'admin, qui efface aussi les fichiers ; puis relancer la commande. Le jeu neuf (`npm run db:seed -- --distant`) s'arrête de même, puisqu'il commence par retirer l'ancien. Une fiche d'exemple devenue vraie garde sa place si son adresse sur le site ne commence plus par `exemple-`.
 
+### 4.7 Les sauvegardes
+
+L'offre gratuite de Supabase ne garde pas de sauvegarde à télécharger. Le dépôt en fait une chaque semaine, sans passer à Pro : `.github/workflows/sauvegarde.yml`, le lundi à 3 h 17 (UTC), et à la demande (onglet Actions, « Sauvegarde de la base », Run workflow), par exemple avant une migration. Elle part dans un seau Cloudflare R2 privé, à part de celui du site : `base/parabole-AAAA-MM-JJ.tar.gz`, quelques centaines de Ko.
+
+- **Ce qui part** : les tables du site, schéma et lignes (`public`, `private`, `drizzle` et son journal des migrations, avec l'extension `unaccent`), et les comptes de l'équipe (`auth.users`, `auth.identities`), en deux fichiers `pg_dump` (`base.dump`, `comptes.dump`).
+- **Ce qui ne part pas** : les images du Storage de Supabase, les fichiers du seau R2 (sets, vidéos de fond, film), les réglages de Supabase (Auth, 4.3) et de Vercel.
+- **Jamais dans le dépôt ni en artefact** : le dépôt est public, et la base garde les candidatures, le chat et le jeton SoundCloud. Le journal d'Actions est public lui aussi : il ne dit que le nom et le poids du fichier, et le mot de passe y est masqué.
+
+**Mettre en place** (une fois, et de nouveau en changeant de compte Cloudflare ou GitHub) :
+
+1. Dans Cloudflare, R2 : créer le seau `parabole-sauvegardes` ; dans ses réglages, une règle de cycle de vie qui efface les objets au bout de 180 jours ; puis un jeton d'API « Object Read & Write » limité à ce seau (pas celui du site).
+2. Dans GitHub, Settings → Secrets and variables → Actions, cinq secrets :
+   - `SAUVEGARDE_DATABASE_URL` : l'adresse du pooler en mode session (Supabase, Connect, « Session pooler », port 5432), le mot de passe encodé comme dans Vercel ;
+   - `SAUVEGARDE_R2_ACCOUNT_ID`, `SAUVEGARDE_R2_BUCKET` (`parabole-sauvegardes`), `SAUVEGARDE_R2_ACCESS_KEY_ID`, `SAUVEGARDE_R2_SECRET_ACCESS_KEY` : ceux du jeton.
+3. Lancer une première sauvegarde à la main, et vérifier le fichier dans le seau.
+
+GitHub suspend les tâches planifiées d'un dépôt public resté 60 jours sans commit : il prévient par e-mail, et un clic les relance. Le `pg_dump` est en version 17, celle de Postgres chez Supabase : à monter avec elle.
+
+**Restaurer**, dans un nouveau projet Supabase (4.1 à 4.3), avec `pg_restore` 17 et l'adresse de ce projet :
+
+```bash
+tar -xzf parabole-AAAA-MM-JJ.tar.gz
+pg_restore --data-only -d "$DATABASE_URL" comptes.dump                  # les comptes de l'équipe d'abord
+pg_restore --no-owner --no-privileges -d "$DATABASE_URL" base.dump      # puis le site
+```
+
+Le second signale que le schéma `public` existe déjà : c'est attendu. Essayé le 16 décembre 2026 sur une base Supabase locale : tables, lignes, règles d'accès et journal des migrations reviennent. Si Supabase a changé ses tables d'Auth entre-temps et que `comptes.dump` ne passe pas, recréer les comptes (4.5) avant `base.dump`.
+
 ---
 
 ## 5. Variables d'environnement
@@ -488,7 +516,7 @@ Le modèle est dans `cms/.env.example`. Les variables `PUBLIC_*` peuvent aller d
 | `PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Vercel, `.env` | Clé publiable `sb_publishable_…` (Project Settings → API Keys ; l'ancienne clé `anon` fait le même travail) |
 | `SUPABASE_SECRET_KEY` | Vercel (Production, Preview), comme secret ; `.env` pour essayer l'envoi en local | Clé secrète `sb_secret_…` (Project Settings → API Keys ; l'ancienne `service_role` marche aussi) : sert à écrire dans le Storage, et servira à créer les comptes de l'équipe, rien d'autre. Sans elle, l'admin n'envoie aucune image et le dit dans les fiches |
 | `PUBLIC_MEDIA_URL` | Vercel, `.env` | Adresse publique du seau `media` : `https://<ref>.supabase.co/storage/v1/object/public/media`. Les envois passent par `SUPABASE_SECRET_KEY` |
-| `BLOB_READ_WRITE_TOKEN` | Vercel (posé en reliant le magasin Blob au projet) ; `.env` pour essayer l'envoi en local | Le jeton du magasin Vercel Blob `parabole-fond`, celui des vidéos de fond (section 9.7). Serveur seulement : il signe les envois du navigateur et efface les fichiers devenus inutiles. Sans lui, l'admin gère la liste des vidéos mais n'en envoie aucune |
+| `BLOB_READ_WRITE_TOKEN` | Vercel (posé en reliant le magasin Blob au projet) | Le jeton du magasin Vercel Blob `parabole-fond`, où allaient les vidéos de fond avant R2 (section 9.7). Serveur seulement : il ne sert plus qu'à effacer les fichiers qui y restent, une fois déplacés sur R2. Le magasin vide, on le supprime, et ce réglage avec |
 | `CRON_SECRET` | Vercel (Production) | Une longue chaîne aléatoire (16 caractères au moins, sans espace) : Vercel l'envoie à ses tâches planifiées, l'import Radio Cult de la nuit (section 9.4) et la publication du matin sur SoundCloud (9.14), qui s'en sert aussi pour se relancer. Sans elle, ces routes refusent tout ; « Importer maintenant » et « Publier maintenant » marchent quand même |
 | `PUBLIC_RADIOCULT_KEY` | Vercel, `.env.local` | La clé publishable de Radio Cult (`pk_…`), en lecture seule. L'import lit avec elle les artistes de la station ; sans elle, les shows arrivent sans leurs artistes, et la fiche d'un artiste ne propose pas la liste de Radio Cult. Jamais la clé secrète |
 | `PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Vercel, `.env` | Le widget Turnstile (Cloudflare) de l'antenne libre : la vérification anti-robots au premier message d'un pseudo (section 9.9). En Production seulement : le widget ne connaît que les adresses de la production, `localhost` et `127.0.0.1`. Facultatifs : sans eux (les aperçus, le développement), l'antenne marche sans cette vérification |
@@ -673,7 +701,7 @@ Puis l'interface a été refondue : barre latérale, recherche de partout (⌘K,
 
 Puis l'écran **Étiquettes** (`/admin/etiquettes`, rubrique « Contenus », section 9.8) : les filtres du site et leurs étiquettes, tirés du document « Tags et filtres site web » ; la fiche d'un show propose ces étiquettes avec leur place et le mood (de calme à énergique), celle d'un artiste son activité (podcast, playlist, DJ).
 
-Ensuite, l'écran **Vidéos de fond** (`/admin/videos`, rubrique « Site ») : les clips du fond du site dans l'ordre de leur liste, avec leur image, leur titre (modifiable sur place) et leur numéro de chaîne ; mettre de côté ou remettre dans la rotation, monter et descendre, voir, remplacer, supprimer, et ajouter une vidéo, qui part directement du navigateur vers Vercel Blob (9.7).
+Ensuite, l'écran **Vidéos de fond** (`/admin/videos`, rubrique « Site ») : les clips du fond du site dans l'ordre de leur liste, avec leur image, leur titre (modifiable sur place) et leur numéro de chaîne ; mettre de côté ou remettre dans la rotation, monter et descendre, voir, remplacer, supprimer, et ajouter une vidéo, qui part directement du navigateur vers le seau R2 (9.7).
 
 Puis l'**envoi des images** (9.3) : la photo d'un artiste et la pochette d'un show, glissées ou choisies dans leur fiche, cadrées en carré, avec leur texte alternatif et leur crédit ; elles partent directement du navigateur vers Supabase Storage, et le site les montre en versions WebP réduites.
 
@@ -707,12 +735,12 @@ Pas encore : le reste du tableau de bord (prochains événements, textes alterna
 | **Événements** ✓ | À venir (du plus proche) puis passés (par mois) ; filtres période, catégorie, statut ; recherche (titre, lieu, artistes) | Titre*, slug, catégorie (il en faut une pour publier), statut, début*, fin, lieu, adresse, description, visuel (son cadre gardé), inscription (billetterie), artistes ordonnés ; galerie : envoi de plusieurs photos d'un coup, ordre par glisser, légende et texte alternatif pour chacune (9.11) |
 | **Étiquettes** ✓ | Un onglet par filtre (Thème, Genre, Géographie, Activité, Catégorie…) et « À classer » ; les groupes dans l'ordre, leurs étiquettes en pastilles avec leur nombre de contenus ; la recherche dans tous les filtres | Nom, adresse ; ses places (en ajouter, en retirer) ; fusionner avec une autre ; supprimer. Ajouter une étiquette ou une liste collée à un groupe ; ajouter, ordonner, retirer les groupes ; créer, modifier, ordonner, supprimer un filtre (section 9.8) |
 | **Pages** | Titre, statut, date de modification | Titre*, slug*, corps (Markdown avec aperçu), statut. Les mentions légales, elles, s'écrivent déjà dans l'écran À propos |
-| **À propos** ✓ | — | Description, réseaux sociaux, équipe, crédits, contact, candidater (texte, bouton, formulaire), mentions légales : enregistrés ensemble, toujours en ligne. Le film : envoi direct vers Vercel Blob, image fixe choisie dans le film ou envoyée, remplacer, retirer (9.10) |
+| **À propos** ✓ | — | Description, réseaux sociaux, équipe, crédits, contact, candidater (texte, bouton, formulaire), mentions légales : enregistrés ensemble, toujours en ligne. Le film : envoi direct vers le seau R2, image fixe choisie dans le film ou envoyée, remplacer, retirer (9.10) |
 | **Médiathèque** | Grille des fichiers, ceux sans texte alternatif en tête | Texte alternatif, crédit, où le fichier sert ; supprimer seulement s'il ne sert plus (et dans le Storage aussi) |
 | **Équipe** (admin seulement) | Nom, adresse, rôle, dernière connexion | Ajouter : adresse, nom, rôle. Le serveur crée le compte avec la clé secrète (`supabase.auth.admin.createUser({ email, password, email_confirm: true })`, mot de passe tiré au hasard et montré une seule fois à l'admin), puis écrit la fiche `member` sous le rôle de l'admin. Plus tard, avec les e-mails : `inviteUserByEmail` à la place. Poser un nouveau mot de passe, changer un rôle, retirer un membre (la base garde toujours un admin) |
 | **Envois des résidents** ✓ | Dans l'accueil : la prochaine deadline de chaque groupe (qui a envoyé, qui relancer), et « À compléter » : sons à écouter, publications SoundCloud en échec, playlists à assembler, envois sans créneau | Dans la fiche d'un artiste : son groupe et son lien d'envoi. Dans celle d'un show : l'envoi, le son (écouter, valider, télécharger, effacer), les morceaux d'une playlist, et le rattachement à un créneau (9.12) |
 | **Imports Radio Cult** ✓ | Dans l'accueil : le dernier passage (créés, mis à jour, laissés), ce qu'il reste à relire, « Importer maintenant ». Le journal entier est dans `radiocult_import` | — |
-| **Vidéos de fond** ✓ | Cartes dans l'ordre de la liste : image, numéro de chaîne, titre, durée, cadre, poids ; celles mises de côté en gris | Titre (sur place), dans la rotation ou de côté, monter et descendre ; ajouter et remplacer (envoi direct vers Vercel Blob, 9.7), supprimer avec confirmation |
+| **Vidéos de fond** ✓ | Cartes dans l'ordre de la liste : image, numéro de chaîne, titre, durée, cadre, poids ; celles mises de côté en gris | Titre (sur place), dans la rotation ou de côté, monter et descendre ; ajouter et remplacer (envoi direct vers le seau R2, 9.7), déplacer sur R2 ce qui reste sur Vercel Blob, supprimer avec confirmation |
 
 Pour chaque contenu : **Enregistrer** (brouillon), **Publier**, **Dépublier**, **Aperçu** (la page du site, brouillon compris, pour l'équipe seulement), **Supprimer**, avec confirmation. Publier un show exige une date de diffusion : la base refuse sinon, et l'écran doit le dire avant.
 
@@ -742,7 +770,7 @@ Une fonction Vercel n'accepte pas plus de 4,5 Mo par requête. Le fichier part d
 
 Le module natif `sharp` (une dépendance du site) n'est chargé que pour ce traitement : les autres écrans de l'admin ne le paient pas. La fonction Vercel embarque son binaire pour Linux et la bibliothèque `libvips` qu'il charge ; s'il manquait, l'écran le dirait au lieu d'une erreur.
 
-**Les limites de la formule gratuite** (pricing de Supabase, novembre 2026) : 1 Go de fichiers, 5 Go de trafic sortant par mois (plus 5 Go servis depuis le cache du CDN), 50 Mo par fichier. Le redimensionnement à la volée de Supabase est réservé aux formules payantes : on ne s'en sert pas, `sharp` prépare les tailles à l'envoi. Une version de 800 px pèse une centaine de Ko : le trafic suffit pour les images. Pas pour les vidéos de fond, qui pèsent plusieurs Mo chacune : elles vont sur Vercel Blob (9.7), et les clips d'origine restent dans `public/`. L'usage se suit dans Project Settings → Usage.
+**Les limites de la formule gratuite** (pricing de Supabase, novembre 2026) : 1 Go de fichiers, 5 Go de trafic sortant par mois (plus 5 Go servis depuis le cache du CDN), 50 Mo par fichier. Le redimensionnement à la volée de Supabase est réservé aux formules payantes : on ne s'en sert pas, `sharp` prépare les tailles à l'envoi. Une version de 800 px pèse une centaine de Ko : le trafic suffit pour les images. Pas pour les vidéos de fond, qui pèsent plusieurs Mo chacune : elles vont dans le seau R2 (9.7), et les clips d'origine restent dans `public/`. L'usage se suit dans Project Settings → Usage.
 
 ### 9.4 Import quotidien de la programmation Radio Cult
 
@@ -805,21 +833,23 @@ Les clips qui passent au hasard derrière toutes les pages du site. Leur liste e
 **Où sont les fichiers.**
 
 - Les 15 clips d'origine restent dans `public/PARABOLE RADIO/VIDEO/BACKGROUND/`, livrés avec le site : Vercel les sert comme le reste (100 Go de trafic par mois en Hobby). La migration `0005_fond_acces.sql` les inscrit dans la liste. Supprimer l'un d'eux dans l'admin le retire de la liste ; son fichier reste dans le dépôt, à retirer par un commit pour alléger le site.
-- Les vidéos envoyées depuis l'admin vont dans le magasin **Vercel Blob** `parabole-fond` (public, région `cdg1`, Paris), relié au projet le 1er novembre 2026 : Vercel a posé `BLOB_READ_WRITE_TOKEN` en Production, Preview et Development. Pas Supabase Storage : son trafic gratuit (5 Go par mois) est partagé avec la base et les images, et le dépasser peut restreindre tout le projet, connexion à l'admin comprise.
+- Les vidéos envoyées depuis l'admin vont dans le seau **Cloudflare R2** des envois des résidents (9.12), sous `fond/` : mêmes réglages `R2_…`, rien à ajouter. La sortie de R2 est gratuite ; Vercel Blob, où elles allaient du 1er novembre au 16 décembre 2026 (magasin `parabole-fond`), compte au mois ce que chaque visiteur télécharge, et s'arrête au-delà. Pas Supabase Storage : son trafic gratuit (5 Go par mois) est partagé avec la base et les images, et le dépasser peut restreindre tout le projet, connexion à l'admin comprise.
+- La base inscrit l'adresse d'un fichier dans le site, `/fichiers/fond/<uuid>.mp4` : la route `src/pages/fichiers/[...key].ts` renvoie de là (302) vers une adresse de lecture signée du seau, qui reste fermé. La signature est datée du début du jour et vaut 7 jours (`mediaReadUrl`, `src/lib/r2.ts`) : l'adresse ne change qu'une fois par jour, ce qui laisse les navigateurs garder le fichier, et Vercel garde la redirection une heure. Rien dans la base ne dépend du compte Cloudflare : changer de seau, c'est changer les réglages et y recopier `fond/` et `a-propos/`.
 
-**L'envoi** (`src/components/admin/ClipsScreen.tsx`, `src/pages/admin/videos.astro`, `src/lib/admin/blob.ts`). Une fonction Vercel n'accepte pas plus de 4,5 Mo par requête : la vidéo part directement du navigateur vers le magasin.
+**L'envoi** (`src/components/admin/ClipsScreen.tsx`, `src/pages/admin/videos.astro`, `src/lib/admin/videos.ts`). Une fonction Vercel n'accepte pas plus de 4,5 Mo par requête : la vidéo part directement du navigateur vers le seau.
 
 1. Le navigateur lit la vidéo : sa durée, son cadre, et sa première image en JPEG (640 px de large au plus), qui devient l'image d'attente. Une vidéo qu'il ne sait pas lire est refusée : les visiteurs ne la liraient pas non plus.
-2. Pour chaque fichier, l'écran demande un jeton (`intent=ticket`). Le serveur vérifie le type (MP4 ou WebM ; JPEG ou WebP pour l'image) et la taille (40 Mo au plus), tire le nom (`fond/<uuid>.mp4`) et signe un jeton valable une demi-heure pour ce seul fichier.
-3. Le navigateur dépose le fichier avec `put()` de `@vercel/blob/client`, en plusieurs parties au-delà de 8 Mo, avec une barre de progression. L'envoi continue si l'on change d'écran ; fermer l'onglet demande confirmation.
-4. `intent=add` (ou `replace`) : le serveur vérifie que le fichier est bien dans le magasin (`head`), garde sa taille réelle et l'inscrit à la fin de la liste, dans la rotation. Un refus efface les fichiers envoyés, un remplacement efface l'ancien, une suppression aussi. Le serveur n'efface que des fichiers de ce magasin, rangés sous `fond/`, et jamais ceux d'un clip encore dans la liste.
-5. Un nom ne sert qu'une fois : navigateurs et réseau de Vercel gardent chaque fichier un an.
+2. Pour chaque fichier, l'écran demande une adresse d'envoi (`intent=ticket`). Le serveur vérifie le type (MP4 ou WebM ; JPEG ou WebP pour l'image) et la taille annoncée (40 Mo au plus), tire le nom (`fond/<uuid>.mp4`) et signe une adresse PUT pour ce seul fichier et ce seul type, comme pour les sets (9.12). La règle CORS du seau, posée pour les sets, vaut aussi ici.
+3. Le navigateur dépose le fichier (`putAudio` de `src/components/envoi/audio.ts`), avec une barre de progression. L'envoi continue si l'on change d'écran ; fermer l'onglet demande confirmation.
+4. `intent=add` (ou `replace`) : le serveur vérifie que le fichier est bien dans le seau (`HEAD` : type et poids réels, l'adresse signée ne limitant pas le poids), garde sa taille réelle et l'inscrit à la fin de la liste, dans la rotation. Un refus efface les fichiers envoyés, un remplacement efface l'ancien, une suppression aussi. Le serveur n'efface que nos fichiers, rangés sous `fond/` (ou encore sur Vercel Blob), et jamais ceux d'un clip encore dans la liste.
+
+**Déplacer sur R2.** Tant que des fichiers (vidéos de fond, film de À propos, images d'attente) sont encore sur Vercel Blob, l'écran le dit, avec un bouton « Déplacer sur R2 » (`intent=to-r2`, `moveFromBlob`). Le serveur recopie chaque fichier dans le seau sans le garder en mémoire, inscrit la nouvelle adresse, puis seulement efface l'ancien de Blob ; un fichier qui ne passe pas reste où il est, toujours lisible. Il s'arrête après 200 s : on relance pour la suite. Une fois tout déplacé, le magasin `parabole-fond` se supprime dans Vercel (Storage), avec `BLOB_READ_WRITE_TOKEN`.
 
 **Le site** lit la liste par `GET /api/fond`, celles de la rotation dans l'ordre. Vercel la garde 30 secondes, les navigateurs la redemandent à chaque visite : un changement de l'admin arrive en une minute environ. Si elle ne répond pas dans les 1,5 s du chargement, le fond démarre sur la liste de secours de `src/scripts/settings.ts` (les clips d'origine) et prend celle de l'admin dès qu'elle arrive. Un clip illisible, retiré entre-temps par exemple, cède sa place au suivant.
 
-**Les limites de la formule Hobby** (tarifs de Vercel, septembre 2026) : 1 Go de fichiers, 10 Go de trafic Blob par mois, 10 000 opérations simples (lectures hors cache) et 2 000 avancées (envois, listes). Elles valent pour tout le compte Vercel : le magasin `lennygotchi-media`, d'un autre projet, les partage. Chaque lecture d'une vidéo compte dans le trafic, cache ou pas : une vidéo de 4 Mo vue 2 500 fois fait 10 Go. Au-delà, Vercel Blob s'arrête jusqu'à 30 jours : seules les vidéos envoyées ne se chargent plus, le fond passe aux suivantes, le site et l'admin continuent. D'où les conseils de l'écran (640 px de large, moins de 10 Mo), et la formule Pro si le site grandit. L'usage se suit dans Vercel, Storage, `parabole-fond`.
+**Les limites** (tarifs de Cloudflare, novembre 2026) : 10 Go stockés gratuitement dans le seau, sets compris, puis 0,015 $ par Go et par mois ; un million d'écritures et dix millions de lectures par mois ; la sortie est gratuite, quel que soit le nombre de visiteurs. Chaque lecture d'une vidéo (et chaque morceau qu'en demande le navigateur) compte parmi les lectures, pas dans un trafic. L'usage se suit dans Cloudflare, R2, le seau, Metrics.
 
-**En local**, l'envoi a besoin du jeton : `vercel env pull` l'écrit dans `.env.local`, avec d'autres réglages, à ne jamais versionner. Les envois faits en local vont dans le vrai magasin : supprimer ensuite la vidéo d'essai depuis l'admin, ce qui efface ses fichiers.
+**En local**, l'envoi a besoin des réglages `R2_…` (ou de `R2_ENDPOINT` vers un seau d'essai, MinIO par exemple). Les envois faits avec les vrais réglages vont dans le vrai seau : supprimer ensuite la vidéo d'essai depuis l'admin, ce qui efface ses fichiers.
 
 ### 9.8 Les étiquettes et les filtres
 
@@ -904,13 +934,13 @@ La page du site (`/a-propos`), d'après le croquis du 3 novembre 2026, et son é
 
 **Les mentions légales** sont une page à part (`/mentions-legales`, la table `page`), avec un lien discret en bas de À propos. La migration en pose une première version : l'hébergeur (Vercel Inc., adresse vérifiée le 3 novembre 2026) et, à compléter, l'éditeur et la direction de la publication. Elles s'écrivent dans l'écran À propos et s'enregistrent avec la page.
 
-**Le film** suit le chemin des vidéos de fond (9.7), dans le même magasin Vercel Blob, sous `a-propos/` :
+**Le film** suit le chemin des vidéos de fond (9.7), dans le même seau R2, sous `a-propos/` (adresse `/fichiers/a-propos/<uuid>.mp4`) :
 
 1. On choisit la vidéo (MP4 ou WebM, 100 Mo au plus). Le navigateur la lit, puis on choisit l'image fixe en la faisant défiler (elle part à un dixième de sa durée, 10 s au plus) ; elle devient un JPEG de 1920 px de large au plus.
-2. La vidéo et l'image partent directement du navigateur vers le magasin, sous des jetons que le serveur signe pour chaque fichier (`intent=ticket`). L'envoi continue si l'on change d'écran.
-3. `intent=film` : le serveur vérifie que les fichiers sont dans le magasin, puis les met sur la page. L'image fixe se change à part (un autre moment du film, ou une image de l'ordinateur : `intent=poster`), le film se retire (`intent=remove-film`). Les fichiers devenus inutiles sont effacés du magasin, et seulement sous `a-propos/`.
+2. La vidéo et l'image partent directement du navigateur vers le seau, à des adresses que le serveur signe pour chaque fichier (`intent=ticket`). L'envoi continue si l'on change d'écran.
+3. `intent=film` : le serveur vérifie que les fichiers sont dans le seau, puis les met sur la page. L'image fixe se change à part (un autre moment du film, ou une image de l'ordinateur : `intent=poster`), le film se retire (`intent=remove-film`). Les fichiers devenus inutiles sont effacés, et seulement sous `a-propos/`.
 
-Le film ne se charge qu'au clic sur ▶ (`preload="none"`), mais chaque lecture le télécharge sur le trafic de Vercel Blob, compté au mois et partagé avec les vidéos de fond (10 Go en Hobby, 9.7) : un film de 50 Mo vu en entier 200 fois fait 10 Go. D'où le conseil de l'écran : 720p, moins de 50 Mo. Si la page attire du monde, le film ira mieux sur Cloudflare R2 (sortie gratuite), prévu pour les sets.
+Le film ne se charge qu'au clic sur ▶ (`preload="none"`). Sur R2, ses lectures ne coûtent rien en trafic : le conseil de l'écran (720p, moins de 50 Mo) ne sert plus qu'aux visiteurs, qui le téléchargent. Un film encore sur Vercel Blob se déplace avec les vidéos de fond (« Déplacer sur R2 », 9.7).
 
 ### 9.11 Les événements
 
@@ -935,7 +965,7 @@ Pas encore : le filtre par catégorie sur la page du site, le zapping d'un évé
 
 ### 9.12 Les envois des résidents
 
-Presque toutes les émissions de Parabole sont préenregistrées : les DJ sets et les podcasts en un fichier, les playlists curatées en morceaux à enchaîner. Les résidents les envoient depuis une page à eux, sans compte : `/envoyer/<jeton>`, dont l'équipe crée le lien dans la fiche de l'artiste. Les fichiers vont dans un seau **Cloudflare R2** privé (`parabole-sets`) : une fonction Vercel ne prend pas plus de 4,5 Mo par requête, Vercel Blob tient 1 Go sur l'offre Hobby (les vidéos de fond comprises), et le Storage gratuit de Supabase aussi ; R2 en garde 10 Go gratuitement, puis 0,015 $ par Go et par mois, sans frais de sortie. L'équipe écoute et valide chaque son dans l'admin, le télécharge et le charge à la main dans Radio Cult (sans l'option Connect, le site ne peut rien y écrire). La suite : l'assemblage des playlists (9.13), puis la publication sur SoundCloud, toute seule, le lendemain matin de la diffusion (9.14).
+Presque toutes les émissions de Parabole sont préenregistrées : les DJ sets et les podcasts en un fichier, les playlists curatées en morceaux à enchaîner. Les résidents les envoient depuis une page à eux, sans compte : `/envoyer/<jeton>`, dont l'équipe crée le lien dans la fiche de l'artiste. Les fichiers vont dans un seau **Cloudflare R2** privé (`parabole-sets`, qui garde aussi les vidéos de fond depuis décembre 2026, 9.7) : une fonction Vercel ne prend pas plus de 4,5 Mo par requête, Vercel Blob tient 1 Go sur l'offre Hobby, et le Storage gratuit de Supabase aussi ; R2 en garde 10 Go gratuitement, puis 0,015 $ par Go et par mois, sans frais de sortie. L'équipe écoute et valide chaque son dans l'admin, le télécharge et le charge à la main dans Radio Cult (sans l'option Connect, le site ne peut rien y écrire). La suite : l'assemblage des playlists (9.13), puis la publication sur SoundCloud, toute seule, le lendemain matin de la diffusion (9.14).
 
 **Le rythme.** Les résidents sont en deux groupes, qui alternent à l'antenne par blocs de deux semaines, du lundi au dimanche. La deadline d'un bloc tombe le dimanche, 15 jours avant son premier jour, à minuit (heure de Paris). Un résident passe une fois par bloc, parfois deux (deux épisodes, envoyés ensemble). Le calendrier (`broadcast_cycle`) se règle une fois, par un admin, depuis l'accueil (« Calendrier ») : un lundi où le groupe 1 commence un bloc, la durée d'un bloc, la deadline ; les blocs et les deadlines s'en déduisent (`src/envois/calendrier.ts`, à l'heure de Paris, changements d'heure compris). Le groupe d'un résident se choisit dans sa fiche ; un invité n'en a pas.
 

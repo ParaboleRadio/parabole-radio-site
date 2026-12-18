@@ -343,10 +343,13 @@ export type ClipRow = {
   /** « 1 nov. 2026 » : son ajout à la liste. */
   added: string;
 };
-/** Les vidéos de fond ; `uploads` : l'envoi vers Vercel Blob est branché ; `maxBytes` : le poids maximal d'une vidéo. */
+/**
+ * Les vidéos de fond ; `uploads` : l'envoi vers le seau R2 est branché ; `onBlob` : les fichiers encore sur Vercel Blob
+ * (vidéos et film de À propos), à déplacer ; `maxBytes` : le poids maximal d'une vidéo.
+ */
 /** Le filtre cathodique posé sur tout le site : allumé ou non, sa force en pour cent, et les bornes du curseur. */
 export type CrtView = { on: boolean; strength: number; min: number; max: number };
-export type ClipsData = { clips: ClipRow[]; uploads: boolean; maxBytes: number; crt: CrtView };
+export type ClipsData = { clips: ClipRow[]; uploads: boolean; onBlob: number; maxBytes: number; crt: CrtView };
 /** La réponse du serveur à une action de l'écran des vidéos : la liste à jour, ou les erreurs. */
 export type ClipsResponse = { ok: true; data: ClipsData; message?: string } | { ok: false; errors: FieldErrors };
 

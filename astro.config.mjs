@@ -54,12 +54,13 @@ export default defineConfig({
       // deux réglages, l'antenne marche sans cette vérification ; les autres limites tiennent.
       PUBLIC_TURNSTILE_SITE_KEY: envField.string({ context: "client", access: "public", optional: true }),
       TURNSTILE_SECRET_KEY: envField.string({ context: "server", access: "secret", optional: true }),
-      // Le magasin Vercel Blob des vidéos de fond envoyées depuis l'admin : Vercel le pose quand on relie le magasin
-      // au projet. Sans lui, l'admin gère la liste mais n'envoie rien (src/lib/admin/blob.ts).
+      // Le magasin Vercel Blob où allaient les vidéos de fond et le film avant R2 : il ne sert plus qu'à effacer ceux
+      // qui y restent, une fois déplacés sur R2 (src/lib/admin/blob.ts). Le magasin vide, on le supprime avec ce réglage.
       BLOB_READ_WRITE_TOKEN: envField.string({ context: "server", access: "secret", optional: true }),
-      // Le seau Cloudflare R2 des émissions envoyées par les résidents (cms/README.md, 9.12) : le compte, le seau, et la
-      // clé d'un jeton d'API limité à ce seau (« Object Read & Write »). Le navigateur y dépose les fichiers lui-même,
-      // par une adresse que le serveur signe pour un seul fichier (src/lib/r2.ts). Sans eux, la page d'envoi le dit.
+      // Le seau Cloudflare R2 des émissions envoyées par les résidents (cms/README.md, 9.12), des vidéos de fond et du
+      // film de À propos (9.7) : le compte, le seau, et la clé d'un jeton d'API limité à ce seau (« Object Read &
+      // Write »). Le navigateur y dépose les fichiers lui-même, par une adresse que le serveur signe pour un seul fichier
+      // (src/lib/r2.ts). Sans eux, la page d'envoi et l'admin le disent.
       R2_ACCOUNT_ID: envField.string({ context: "server", access: "secret", optional: true }),
       R2_BUCKET: envField.string({ context: "server", access: "secret", optional: true }),
       R2_ACCESS_KEY_ID: envField.string({ context: "server", access: "secret", optional: true }),

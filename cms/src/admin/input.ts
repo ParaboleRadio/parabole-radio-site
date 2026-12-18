@@ -631,7 +631,7 @@ export type ClipFile = {
   height: number | null;
 };
 
-/** Une adresse de fichier : https://… (Vercel Blob), ou un chemin du site (« /PARABOLE RADIO/… »). */
+/** Une adresse de fichier : un chemin du site (« /fichiers/… » pour le seau R2, « /PARABOLE RADIO/… »), ou https://… (Vercel Blob, avant). */
 function isFileAddress(text: string): boolean {
   if (text.length > LIMITS.url) return false;
   if (/^\/[^/]/.test(text)) return true;

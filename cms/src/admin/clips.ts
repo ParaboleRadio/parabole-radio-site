@@ -1,8 +1,8 @@
 /**
  * Les vidéos de fond dans l'admin : la liste dans son ordre (les clips mis de côté compris), l'ajout d'un clip dont le
  * fichier est déjà sur le stockage, le titre, la mise en rotation, l'ordre, le remplacement du fichier et la
- * suppression. Les fichiers ne passent jamais par ici, seulement leurs adresses : le site Astro les dépose sur Vercel
- * Blob, et efface ceux qu'une suppression ou un remplacement rend inutiles.
+ * suppression. Les fichiers ne passent jamais par ici, seulement leurs adresses : le site Astro les dépose dans le seau
+ * R2, et efface ceux qu'une suppression ou un remplacement rend inutiles.
  */
 import { asc, eq, sql } from "drizzle-orm";
 import type { Tx } from "../access.ts";

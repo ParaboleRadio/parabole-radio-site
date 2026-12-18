@@ -4,17 +4,18 @@
  * rotation, l'ordre, le remplacement du fichier et la suppression. En GET, l'écran (HTML ou JSON) ; en POST, une
  * action de l'écran (ClipsScreen), et une réponse en JSON : la liste à jour, ou les erreurs.
  *
- * Les fichiers vont directement du navigateur à Vercel Blob (src/lib/admin/blob.ts) : l'action « ticket » signe
- * l'envoi d'un fichier, puis « add » ou « replace » vérifie dans le magasin que la vidéo est bien arrivée avant de
+ * Les fichiers vont directement du navigateur au seau R2 (src/lib/admin/videos.ts) : l'action « ticket » signe
+ * l'envoi d'un fichier, puis « add » ou « replace » vérifie dans le seau que la vidéo est bien arrivée avant de
  * l'inscrire. Les fichiers qu'une action rend inutiles (ancien fichier remplacé, vidéo supprimée, envoi abandonné)
- * sont effacés du magasin ; ceux livrés avec le site ne sont jamais touchés.
+ * sont effacés du seau (ou de Vercel Blob, où ils allaient avant) ; ceux livrés avec le site ne sont jamais touchés.
+ * L'action « to-r2 » déplace sur R2 ce qui est encore sur Vercel Blob, vidéos de fond et film de À propos.
  *
  * Le même écran règle le filtre cathodique posé sur tout le site (action « look ») : allumé ou éteint, et sa force.
  */
 import { readClipFile, readClipTitle } from "@parabole/cms";
 import type { Screen } from "../../components/admin/types";
 import Admin from "../../layouts/Admin.astro";
-import { blobReady, POSTER_TYPE_LIST, removeFiles, uploaded, uploadTicket } from "../../lib/admin/blob";
+import { filesOnBlob, moveFromBlob, POSTER_TYPE_LIST, removeFiles, uploaded, uploadTicket, videosReady } from "../../lib/admin/videos";
 import { clipsData, json, wantsJson } from "../../lib/admin/views";
 
 export const prerender = false;
@@ -26,12 +27,12 @@ if (Astro.request.method === "POST") {
   const text = (name: string) => String(data.get(name) ?? "");
   const id = text("id");
   /** La liste à jour, après une action réussie. */
-  const done = async (message?: string) => json({ ok: true, data: clipsData(await admin.listClips(), await admin.siteLook()), message });
+  const done = async (message?: string) => json({ ok: true, data: clipsData(await admin.listClips(), await admin.siteLook(), await filesOnBlob(admin)), message });
   const refused = (errors: Record<string, string>, status = 422) => json({ ok: false, errors }, status);
 
   switch (text("intent")) {
     case "ticket": {
-      if (!blobReady()) return refused({ video: "L'envoi de vidéos n'est pas branché : il manque le magasin Vercel Blob." }, 503);
+      if (!videosReady()) return refused({ video: "L'envoi de vidéos n'est pas branché : il manque le seau Cloudflare R2." }, 503);
       const ticket = await uploadTicket(text("kind") === "poster" ? "poster" : "video", text("type"), Number(text("size")));
       return "error" in ticket ? refused({ video: ticket.error }) : json({ ok: true, ...ticket });
     }
@@ -110,6 +111,14 @@ if (Astro.request.method === "POST") {
       return done(`« ${removed.title || "Sans titre"} » supprimée`);
     }
 
+    case "to-r2": {
+      if (!videosReady()) return refused({ form: "Le seau Cloudflare R2 n'est pas branché : rien ne peut y aller." }, 503);
+      const { moved, left } = await moveFromBlob(admin);
+      if (!moved && left) return refused({ form: `${left > 1 ? `${left} fichiers n'ont` : "Un fichier n'a"} pas pu être déplacé${left > 1 ? "s" : ""}. Réessaie dans un moment.` });
+      const plural = (n: number) => (n > 1 ? "s" : "");
+      return done(left ? `${moved} fichier${plural(moved)} déplacé${plural(moved)} sur R2, ${left} encore sur Vercel Blob : relance` : `${moved} fichier${plural(moved)} déplacé${plural(moved)} sur R2`);
+    }
+
     case "look": {
       const change: { crtFilter?: boolean; crtStrength?: number } = {};
       if (data.has("crtFilter")) change.crtFilter = text("crtFilter") === "on";
@@ -128,7 +137,7 @@ if (Astro.request.method === "POST") {
   return refused({ form: "Action inconnue." }, 400);
 }
 
-const screen: Screen = { name: "clips", title: "Vidéos de fond", data: clipsData(await admin.listClips(), await admin.siteLook()) };
+const screen: Screen = { name: "clips", title: "Vidéos de fond", data: clipsData(await admin.listClips(), await admin.siteLook(), await filesOnBlob(admin)) };
 if (wantsJson(Astro.request)) return json(screen);
 ---
 

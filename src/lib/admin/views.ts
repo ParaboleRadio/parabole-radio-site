@@ -60,7 +60,7 @@ import {
 import { isRubrique, MOOD_TAB, SCOPE_OF_RUBRIQUE } from "../../components/admin/rubriques";
 import { database, mediaBaseUrl } from "../cms";
 import { soundcloudReady } from "../soundcloud";
-import { blobReady, MAX_FILM_BYTES, MAX_VIDEO_BYTES } from "./blob";
+import { MAX_FILM_BYTES, MAX_VIDEO_BYTES, shippedWithSite, videosReady } from "./videos";
 import { aboutFormOf, artistFormOf, eventFormOf, showFormOf } from "./forms";
 import { inDays, megabytes, parisDateTime, parisDay, parisDayParts, parisLongDay, parisShortDay, parisTime, since } from "./format";
 import { radiocultArtists, radiocultPanel } from "./imports";
@@ -290,11 +290,15 @@ export function tagsData(taxonomy: Taxonomy, wanted: string | null, rubrique: st
   return { ...taxonomy, current: taxonomy.facets[0]?.slug ?? UNPLACED };
 }
 
-/** Les vidéos de fond, dans l'ordre (le numéro de chaîne compte celles de la rotation), et le filtre cathodique. */
-export function clipsData(clips: AdminClip[], look: SiteLook): ClipsData {
+/**
+ * Les vidéos de fond, dans l'ordre (le numéro de chaîne compte celles de la rotation), le filtre cathodique, et le
+ * nombre de fichiers encore sur Vercel Blob (vidéos de fond et film de À propos), à déplacer sur R2.
+ */
+export function clipsData(clips: AdminClip[], look: SiteLook, onBlob = 0): ClipsData {
   let channel = 0;
   return {
-    uploads: blobReady(),
+    uploads: videosReady(),
+    onBlob,
     maxBytes: MAX_VIDEO_BYTES,
     crt: { on: look.crtFilter, strength: look.crtStrength, ...CRT_STRENGTH },
     clips: clips.map((clip) => ({
@@ -304,7 +308,7 @@ export function clipsData(clips: AdminClip[], look: SiteLook): ClipsData {
       posterUrl: clip.posterUrl,
       channel: clip.status === "published" ? ++channel : null,
       status: clip.status,
-      origin: clip.videoUrl.startsWith("/") ? "site" : "upload",
+      origin: shippedWithSite(clip.videoUrl) ? "site" : "upload",
       facts: [
         clip.durationSeconds && formatTimecode(clip.durationSeconds),
         clip.width && clip.height && `${clip.width} × ${clip.height}`,
@@ -337,7 +341,7 @@ export const aboutSheet = (about: AdminAbout): AboutSheet => ({
   updated: parisDateTime(about.updatedAt),
   form: aboutFormOf(about),
   film: filmView(about.film),
-  uploads: blobReady(),
+  uploads: videosReady(),
   maxBytes: MAX_FILM_BYTES,
 });
 

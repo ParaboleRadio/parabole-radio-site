@@ -6,15 +6,15 @@
  * comme la photo d'un artiste.
  *
  * Envoyer un film : le navigateur le lit (durée, cadre), on choisit son image fixe en le faisant défiler, puis il part
- * directement sur Vercel Blob avec cette image, sous des jetons signés par le serveur, comme les vidéos de fond.
+ * directement dans le seau R2 avec cette image, à des adresses signées par le serveur, comme les vidéos de fond.
  * L'envoi continue si l'on change d'écran : sa progression est gardée hors de l'écran, une notification annonce la fin.
  */
 import type { AboutForm, FieldErrors } from "@parabole/cms";
 import { formatTimecode } from "@parabole/cms/tracklist";
 import { ExclamationTriangleIcon, ExternalLinkIcon, ImageIcon, InfoCircledIcon, PlayIcon, ReloadIcon, TrashIcon, VideoIcon } from "@radix-ui/react-icons";
 import { AlertDialog, Button, Callout, Dialog, DropdownMenu, Flex, Progress, Slider, Text, TextField } from "@radix-ui/themes";
-import { put } from "@vercel/blob/client";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { putAudio as putFile } from "../envoi/audio";
 import { PageHeader } from "./AdminShell";
 import { useBlocker, useRouter } from "./router";
 import { filledRow, newRow, RowsEditor, type Row, type RowColumn } from "./RowsEditor";
@@ -133,19 +133,13 @@ async function posterFromImage(file: File): Promise<Blob> {
   }
 }
 
-/** Dépose un fichier sur Vercel Blob, avec un jeton que le serveur signe pour lui seul. Rend son adresse. */
+/** Dépose un fichier dans le seau R2, à l'adresse que le serveur signe pour lui seul. Rend l'adresse à inscrire. */
 async function send(kind: "video" | "poster", body: Blob, type: string, onPercent?: (percent: number) => void): Promise<string> {
-  const ticket = await postForm<{ ok: true; pathname: string; token: string }>(HREF, fields({ intent: "ticket", kind, type, size: String(body.size) }));
+  const ticket = await postForm<{ ok: true; path: string; url: string }>(HREF, fields({ intent: "ticket", kind, type, size: String(body.size) }));
   if (!ticket.ok) throw new Error(firstError(ticket.errors));
   try {
-    const blob = await put(ticket.pathname, body, {
-      access: "public",
-      token: ticket.token,
-      contentType: type,
-      multipart: body.size > 8_000_000,
-      onUploadProgress: ({ percentage }) => onPercent?.(percentage),
-    });
-    return blob.url;
+    await putFile(ticket.url, body, type, (percent) => onPercent?.(percent), new AbortController().signal);
+    return ticket.path;
   } catch {
     throw new Error("L'envoi vers le stockage a échoué. Vérifie la connexion, puis réessaie.");
   }
@@ -568,7 +562,7 @@ function FilmPanel({ film, canUpload, maxBytes }: { film: FilmView | null; canUp
           <Callout.Icon>
             <ExclamationTriangleIcon />
           </Callout.Icon>
-          <Callout.Text>L'envoi de vidéos n'est pas branché : il faut relier un magasin Vercel Blob au projet (BLOB_READ_WRITE_TOKEN).</Callout.Text>
+          <Callout.Text>L'envoi de vidéos n'est pas branché : il faut le seau Cloudflare R2 (réglages R2_…, les mêmes que pour les envois des résidents).</Callout.Text>
         </Callout.Root>
       ) : film ? (
         <Flex gap="2" wrap="wrap">

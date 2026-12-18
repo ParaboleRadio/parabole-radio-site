@@ -5,7 +5,7 @@
  * renommer, remplacer, supprimer). Chaque action répond par la liste à jour, que le routeur affiche.
  *
  * Ajouter une vidéo, ou remplacer celle d'une carte : le navigateur la lit d'abord (durée, cadre, et sa première image,
- * qui devient l'image d'attente), la dépose lui-même sur Vercel Blob avec un jeton signé par le serveur, puis le serveur
+ * qui devient l'image d'attente), la dépose lui-même dans le seau R2, à une adresse signée par le serveur, puis le serveur
  * l'inscrit. Un envoi continue quand on change d'écran : sa progression est gardée hors de l'écran (uploads), une
  * notification annonce la fin, et la liste se met à jour si on la regarde.
  *
@@ -26,9 +26,9 @@ import {
   VideoIcon,
 } from "@radix-ui/react-icons";
 import { AlertDialog, Button, Callout, Card, Checkbox, Dialog, DropdownMenu, Flex, IconButton, Progress, Slider, Spinner, Switch, Text, TextField, Tooltip } from "@radix-ui/themes";
-import { put } from "@vercel/blob/client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { FieldErrors } from "@parabole/cms";
+import { putAudio as putFile } from "../envoi/audio";
 import { PageHeader } from "./AdminShell";
 import { useRouter } from "./router";
 import { postForm } from "./sheet";
@@ -154,19 +154,13 @@ function inspect(file: File): Promise<Inspected> {
   });
 }
 
-/** Dépose un fichier sur Vercel Blob, avec un jeton que le serveur signe pour lui seul. Rend son adresse. */
+/** Dépose un fichier dans le seau R2, à l'adresse que le serveur signe pour lui seul. Rend l'adresse à inscrire. */
 async function send(kind: "video" | "poster", body: Blob, type: string, onPercent?: (percent: number) => void): Promise<string> {
-  const ticket = await postForm<{ ok: true; pathname: string; token: string }>(HREF, fields({ intent: "ticket", kind, type, size: String(body.size) }));
+  const ticket = await postForm<{ ok: true; path: string; url: string }>(HREF, fields({ intent: "ticket", kind, type, size: String(body.size) }));
   if (!ticket.ok) throw new Error(firstError(ticket.errors));
   try {
-    const blob = await put(ticket.pathname, body, {
-      access: "public",
-      token: ticket.token,
-      contentType: type,
-      multipart: body.size > 8_000_000,
-      onUploadProgress: ({ percentage }) => onPercent?.(percentage),
-    });
-    return blob.url;
+    await putFile(ticket.url, body, type, (percent) => onPercent?.(percent), new AbortController().signal);
+    return ticket.path;
   } catch {
     throw new Error("L'envoi vers le stockage a échoué. Vérifie la connexion, puis réessaie.");
   }
@@ -323,7 +317,7 @@ function startUpload(file: File, replacing: ClipRow | null, maxBytes: number, ro
 // L'écran
 // ---------------------------------------------------------------------------------------------------------------
 
-export function ClipsScreen({ clips, uploads: canUpload, maxBytes, crt }: ClipsData) {
+export function ClipsScreen({ clips, uploads: canUpload, onBlob, maxBytes, crt }: ClipsData) {
   const router = useRouter();
   const notify = useNotify();
   const running = useUploads();
@@ -332,6 +326,7 @@ export function ClipsScreen({ clips, uploads: canUpload, maxBytes, crt }: ClipsD
   const [busy, setBusy] = useState<string | null>(null);
   const [preview, setPreview] = useState<ClipRow | null>(null);
   const [removing, setRemoving] = useState<ClipRow | null>(null);
+  const [moving, setMoving] = useState(false);
   const inRotation = clips.filter((clip) => clip.status === "published").length;
   const aside = clips.length - inRotation;
 
@@ -347,6 +342,17 @@ export function ClipsScreen({ clips, uploads: canUpload, maxBytes, crt }: ClipsD
     }
     notify({ kind: "error", title: "Rien n'a changé", description: firstError(result.errors) });
     return false;
+  };
+
+  /** Déplace sur R2 les fichiers encore sur Vercel Blob (vidéos de fond et film de À propos). */
+  const moveToR2 = async () => {
+    setMoving(true);
+    const result = await postForm<ClipsResponse>(HREF, fields({ intent: "to-r2" }));
+    setMoving(false);
+    if (result.ok) {
+      showList(router, result.data);
+      if (result.message) notify({ kind: "success", title: result.message });
+    } else notify({ kind: "error", title: "Rien n'a été déplacé", description: firstError(result.errors) });
   };
 
   const choose = (target: ClipRow | null) => {
@@ -394,8 +400,22 @@ export function ClipsScreen({ clips, uploads: canUpload, maxBytes, crt }: ClipsD
               <ExclamationTriangleIcon />
             </Callout.Icon>
             <Callout.Text>
-              L'envoi de vidéos n'est pas encore branché : il faut relier un magasin Vercel Blob au projet (réglage BLOB_READ_WRITE_TOKEN). En attendant, tu
-              peux renommer, ranger, mettre de côté ou supprimer les vidéos.
+              L'envoi de vidéos n'est pas encore branché : il faut le seau Cloudflare R2 (réglages R2_…, les mêmes que pour les envois des résidents). En
+              attendant, tu peux renommer, ranger, mettre de côté ou supprimer les vidéos.
+            </Callout.Text>
+          </Callout.Root>
+        )}
+        {canUpload && onBlob > 0 && (
+          <Callout.Root color="blue" size="1">
+            <Callout.Icon>
+              <InfoCircledIcon />
+            </Callout.Icon>
+            <Callout.Text>
+              {onBlob > 1 ? `${onBlob} fichiers (vidéos, images d'attente, film de À propos) sont encore` : "Un fichier est encore"} sur Vercel Blob, dont le
+              transfert est compté. Sur R2, il ne coûte rien ; rien ne change sur le site.{" "}
+              <Button size="1" variant="soft" ml="2" onClick={moveToR2} loading={moving}>
+                Déplacer sur R2
+              </Button>
             </Callout.Text>
           </Callout.Root>
         )}

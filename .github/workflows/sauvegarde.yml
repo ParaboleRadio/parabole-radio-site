@@ -1,0 +1,75 @@
+# La sauvegarde de la base, chaque semaine, dans un seau Cloudflare R2 privé (cms/README.md, 4.7).
+# L'offre gratuite de Supabase n'en garde presque pas : celle-ci la remplace, sans passer à Pro.
+#
+# Ce qui part : les tables du site (schémas public, private et drizzle, avec l'extension unaccent) et les comptes de
+# l'équipe (auth.users, auth.identities). Pas les images du Storage de Supabase, ni les fichiers du seau R2.
+# Jamais dans le dépôt ni en artefact : le dépôt est public, et la base garde les candidatures, le chat et le jeton
+# SoundCloud.
+name: Sauvegarde de la base
+
+on:
+  schedule:
+    # Le lundi à 3 h 17 (UTC). GitHub retarde les tâches posées à l'heure pile. Il suspend aussi les tâches
+    # planifiées d'un dépôt public resté 60 jours sans commit : il prévient alors par e-mail, un clic les relance.
+    - cron: "17 3 * * 1"
+  # Le bouton « Run workflow » de l'onglet Actions, pour une sauvegarde tout de suite (avant une migration).
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sauvegarde
+  cancel-in-progress: false
+
+jobs:
+  sauvegarde:
+    # Jamais dans une copie du dépôt (fork) : elle n'a pas les secrets, et rien à sauver.
+    if: ${{ !github.event.repository.fork }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      # L'adresse du pooler de Supabase en mode session (port 5432), le mot de passe encodé comme dans Vercel.
+      DATABASE_URL: ${{ secrets.SAUVEGARDE_DATABASE_URL }}
+      # Un seau R2 à part (parabole-sauvegardes), et un jeton limité à ce seau : celui du site n'y a pas accès.
+      R2_ACCOUNT_ID: ${{ secrets.SAUVEGARDE_R2_ACCOUNT_ID }}
+      R2_BUCKET: ${{ secrets.SAUVEGARDE_R2_BUCKET }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.SAUVEGARDE_R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.SAUVEGARDE_R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      # R2 refuse les sommes de contrôle que l'AWS CLI ajoute d'office depuis 2025 (documentation de Cloudflare).
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+    steps:
+      - name: Vérifier les réglages
+        run: |
+          missing=""
+          for name in DATABASE_URL R2_ACCOUNT_ID R2_BUCKET AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Il manque des secrets :$missing (Settings › Secrets and variables › Actions, préfixés SAUVEGARDE_)."
+            exit 1
+          fi
+          # Le journal est public, comme le dépôt : le mot de passe seul y est masqué aussi, pas seulement l'adresse.
+          password=$(python3 -c 'import os, urllib.parse; print(urllib.parse.unquote(urllib.parse.urlsplit(os.environ["DATABASE_URL"]).password or ""))')
+          if [ -n "$password" ]; then echo "::add-mask::$password"; fi
+
+      - name: Exporter la base
+        # pg_dump 17, la version de Postgres chez Supabase : à monter avec elle.
+        run: |
+          mkdir sauvegarde
+          docker run --rm -e DATABASE_URL -v "$PWD/sauvegarde:/out" postgres:17 sh -ec '
+            pg_dump "$DATABASE_URL" --format=custom --no-owner --no-privileges \
+              --schema=public --schema=private --schema=drizzle --extension=unaccent -f /out/base.dump
+            pg_dump "$DATABASE_URL" --format=custom --data-only \
+              --table=auth.users --table=auth.identities -f /out/comptes.dump
+          '
+          ls -l sauvegarde
+
+      - name: Déposer dans R2
+        run: |
+          name="parabole-$(date -u +%Y-%m-%d).tar.gz"
+          tar -czf "$name" -C sauvegarde .
+          aws s3 cp "$name" "s3://$R2_BUCKET/base/$name" --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" --only-show-errors
+          echo "Sauvegarde déposée : \`base/$name\` ($(du -h "$name" | cut -f1))" >> "$GITHUB_STEP_SUMMARY"
