@@ -384,14 +384,15 @@ Le détail des règles :
 
 ## 4. Mettre en place Supabase
 
-Rien n'est encore créé en ligne. Voici les étapes, à faire une fois. Les menus de Supabase peuvent bouger un peu ; les noms donnés ici sont ceux de fin 2026.
+Le projet en ligne est `parabole-radio`, dans l'organisation Supabase `ParaboleRadio`, créé le 18 décembre 2026 en suivant ces étapes (le premier projet, de novembre, était sur un compte personnel : 4.7 dit comment il a été recopié). Elles restent ici pour le refaire. Les menus de Supabase peuvent bouger un peu ; les noms donnés ici sont ceux de fin 2026.
 
 ### 4.1 Créer le projet
 
-1. Sur [supabase.com](https://supabase.com), créer une organisation pour Parabole, puis **New project** :
+1. Sur [supabase.com](https://supabase.com), dans l'organisation de Parabole, **New project** :
    - nom : `parabole-radio` ;
    - mot de passe de la base : long et aléatoire, gardé dans un gestionnaire de mots de passe ;
-   - **région : West EU (Paris)**, `eu-west-3`. Elle est au plus près des auditeurs et de la région Vercel `cdg1`. À défaut, Central EU (Frankfurt).
+   - **région : West Europe (London)**, `eu-west-2`, celle des fonctions Vercel (`lhr1`) : chaque page lit la base, l'écart entre les deux compte plus que la distance aux auditeurs ;
+   - **Data access** : laisser **Enable Data API**, et cocher **Grant API access to new tables automatically**. Les migrations comptent sur ces droits par défaut des rôles `anon`, `authenticated` et `service_role`, puis les resserrent table par table ; sans eux, des tables restent fermées à la clé secrète et aux comptes de l'admin. **Enable RLS on new tables automatically** est sans risque (chaque migration active déjà la RLS) : la case ajoute seulement une fonction `public.rls_auto_enable`.
 2. Le plan gratuit suffit pour commencer, mais il met en pause un projet resté inactif une semaine. Une fois le site en ligne, le plan Pro écarte ce risque et ajoute des sauvegardes quotidiennes.
 
 ### 4.2 Récupérer les adresses de connexion
@@ -413,7 +414,7 @@ Remplacer `[YOUR-PASSWORD]` par le mot de passe de la base.
    - **Allow new users to sign up** : **désactivé**. Personne ne crée de compte seul : l'admin le fait.
 2. **Authentication → URL Configuration** :
    - **Site URL** : l'adresse du site (aujourd'hui `https://parabole-radio-site.vercel.app`) ;
-   - **Redirect URLs** : `https://parabole-radio-site.vercel.app/admin/**`, `http://localhost:4321/admin/**`, plus celles des aperçus Vercel si l'admin doit y marcher (`https://parabole-radio-site-*-lazbuttons-projects.vercel.app/admin/**`). Inutiles pour le mot de passe, elles serviront au lien magique.
+   - **Redirect URLs** : `https://parabole-radio-site.vercel.app/admin/**`, `http://localhost:4321/admin/**`, plus celles des aperçus Vercel si l'admin doit y marcher (`https://parabole-radio-site-*-camille-5067.vercel.app/admin/**`, d'après l'équipe Vercel de la radio). Inutiles pour le mot de passe, elles serviront au lien magique.
 3. **Authentication → Attack Protection** : un mot de passe d'au moins 12 caractères.
 
 Côté écrans d'admin, la connexion appellera `supabase.auth.signInWithPassword({ email, password })`. Un mot de passe oublié ne se réinitialise pas par e-mail : un admin en pose un nouveau (tableau de bord, ou écran Équipe).
@@ -435,8 +436,10 @@ cd cms
 ```
 
 ```bash
-DATABASE_URL="postgresql://postgres.<ref>:<mot-de-passe>@aws-0-eu-west-3.pooler.supabase.com:5432/postgres" npm run db:migrate
+DATABASE_URL="postgresql://postgres.<ref>:<mot-de-passe>@aws-1-eu-west-2.pooler.supabase.com:5432/postgres" npm run db:migrate
 ```
+
+L'adresse exacte du pooler (`aws-0` ou `aws-1`, la région) est celle du bouton **Connect**. Un mot de passe avec des caractères spéciaux (`#`, `@`, `&`…) s'écrit encodé dans l'adresse (`encodeURIComponent`). Depuis certains réseaux, le mode session (`5432`) coupe la connexion : le mode transaction (`6543`, même adresse) passe aussi les migrations.
 
 On peut aussi mettre `DATABASE_URL` dans `cms/.env` (jamais versionné), puis lancer `npm run db:migrate`. Les migrations déjà passées sont sautées : on peut relancer sans risque.
 
@@ -476,6 +479,21 @@ npm run db:seed -- --distant --supprimer
 
 Une image envoyée depuis l'admin et posée sur un exemple (la photo d'un artiste, la pochette d'un show) arrête la commande, qui ne retire alors rien : elle n'efface que des lignes de la base, et les fichiers de l'image resteraient dans le Storage. Elle nomme chaque fiche concernée. Retirer ces images depuis l'admin, ou supprimer leurs fiches depuis l'admin, qui efface aussi les fichiers ; puis relancer la commande. Le jeu neuf (`npm run db:seed -- --distant`) s'arrête de même, puisqu'il commence par retirer l'ancien. Une fiche d'exemple devenue vraie garde sa place si son adresse sur le site ne commence plus par `exemple-`.
 
+La commande retire les fiches, pas les images dessinées des exemples, rangées sous `exemples/` dans le seau `media` : les effacer ensuite, une fois qu'aucune ligne de `media` ne les cite. Depuis le 18 décembre 2026, la base en ligne n'a plus d'exemples.
+
+### 4.7 Recopier la base vers un autre projet
+
+Fait le 18 décembre 2026, pour passer du premier projet, sur un compte personnel, à celui de la radio. Dans l'ordre :
+
+1. Créer le nouveau projet (4.1), régler Auth (4.3), passer les migrations (4.4). Ne pas recopier le schéma avec `pg_dump` : les migrations créent aussi ce qui vit hors de `public`, les seaux de Storage, la règle du chat sur `realtime.messages`, les droits.
+2. Comparer les deux schémas (`pg_dump --schema-only -n public -n private -n drizzle`), les droits des rôles et les règles RLS : seule `rls_auto_enable` (4.1) peut différer.
+3. Lire les données seules sur l'ancien : `pg_dump --data-only -t auth.users -t auth.identities`, puis `pg_dump --data-only -n public -n private`. Sans `drizzle` : le nouveau a déjà son journal. Les comptes de l'admin gardent leurs mots de passe.
+4. Les charger dans une seule transaction : `SET LOCAL session_replication_role = replica` (ni déclencheurs, donc ni diffusion du chat, ni contrôle des clés étrangères pendant la copie), `TRUNCATE` de toutes les tables de `public` et `private` (les migrations y posent des lignes de départ), puis les deux fichiers.
+   **Piège :** par le pooler en mode transaction, ce que `pg_dump` règle pour la session (`search_path` vide, `row_security = off`…) reste collé à la connexion partagée, et les requêtes suivantes échouent (« relation … does not exist »). Dans les fichiers, changer `set_config(…, false)` en `set_config(…, true)` et `SET` en `SET LOCAL`. Si c'est arrivé, `select pg_terminate_backend(pg_backend_pid())` ferme la connexion, et le pooler en rouvre une propre.
+5. Comparer le nombre de lignes, table par table.
+6. Les fichiers de Storage ne passent pas par la base : relire chaque fichier du seau public `media` à son adresse publique et le déposer dans le nouveau projet avec la clé secrète (`upsert`, même type, même cache). Le seau privé `originaux` demande la clé secrète de l'ancien projet.
+7. Basculer : refaire les étapes 3 à 6 juste avant, poser les nouveaux réglages dans Vercel (section 5), redéployer. Ce qui s'écrit sur le site entre la dernière copie et la bascule est perdu : quelques minutes.
+
 ---
 
 ## 5. Variables d'environnement
@@ -493,7 +511,7 @@ Le modèle est dans `cms/.env.example`. Les variables `PUBLIC_*` peuvent aller d
 | `BLOB_READ_WRITE_TOKEN` | Vercel (posé en reliant le magasin Blob au projet) ; `.env` pour essayer l'envoi en local | Le jeton du magasin Vercel Blob `parabole-fond`, celui des vidéos de fond (section 9.7). Serveur seulement : il signe les envois du navigateur et efface les fichiers devenus inutiles. Sans lui, l'admin gère la liste des vidéos mais n'en envoie aucune |
 | `CRON_SECRET` | Vercel (Production) | Une longue chaîne aléatoire (16 caractères au moins, sans espace) : Vercel l'envoie à ses tâches planifiées, l'import Radio Cult de la nuit (section 9.4) et la publication du matin sur SoundCloud (9.14), qui s'en sert aussi pour se relancer. Sans elle, ces routes refusent tout ; « Importer maintenant » et « Publier maintenant » marchent quand même |
 | `PUBLIC_RADIOCULT_KEY` | Vercel, `.env.local` | La clé publishable de Radio Cult (`pk_…`), en lecture seule. L'import lit avec elle les artistes de la station ; sans elle, les shows arrivent sans leurs artistes, et la fiche d'un artiste ne propose pas la liste de Radio Cult. Jamais la clé secrète |
-| `PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Vercel, `.env` | Le widget Turnstile (Cloudflare) de l'antenne libre : la vérification anti-robots au premier message d'un pseudo (section 9.9). En Production seulement : le widget ne connaît que les adresses de la production, `localhost` et `127.0.0.1`. Facultatifs : sans eux (les aperçus, le développement), l'antenne marche sans cette vérification |
+| `PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Vercel, `.env` | Le widget Turnstile « Parabole Radio » (Cloudflare, compte de la radio) de l'antenne libre et des candidatures : la vérification anti-robots au premier message d'un pseudo (section 9.9). En Production seulement : le widget ne connaît que les adresses de la production, `localhost`, `127.0.0.1` et `paraboleradio.com` (pour le jour où le site y passera). Facultatifs : sans eux (les aperçus, le développement), l'antenne marche sans cette vérification |
 | `R2_ACCOUNT_ID`, `R2_BUCKET` | Vercel (Production, Preview), `.env` | L'identifiant du compte Cloudflare et le nom du seau R2 des émissions envoyées par les résidents (`parabole-sets`, section 9.12) |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Vercel (Production, Preview), comme secrets ; `.env` pour essayer en local | Le jeton d'API R2 « Object Read & Write », limité à ce seau. Serveur seulement : il signe les dépôts et les lectures, vérifie les fichiers arrivés et efface ceux qui ne servent plus. Sans les quatre, la page d'envoi le dit et ne prend aucun fichier |
 | `YOUTUBE_API_KEY` | Vercel, `.env`, facultatif | Une clé de l'API YouTube Data v3 (Google Cloud, gratuite), limitée à cette API : l'outil d'assemblage lit avec elle la liste d'une playlist YouTube (section 9.13). Sans elle, on colle la liste ; Deezer se lit sans clé |
@@ -810,7 +828,7 @@ Les clips qui passent au hasard derrière toutes les pages du site. Leur liste e
 **Où sont les fichiers.**
 
 - Les 15 clips d'origine restent dans `public/PARABOLE RADIO/VIDEO/BACKGROUND/`, livrés avec le site : Vercel les sert comme le reste (100 Go de trafic par mois en Hobby). La migration `0005_fond_acces.sql` les inscrit dans la liste. Supprimer l'un d'eux dans l'admin le retire de la liste ; son fichier reste dans le dépôt, à retirer par un commit pour alléger le site.
-- Les vidéos envoyées depuis l'admin vont dans le magasin **Vercel Blob** `parabole-fond` (public, région `cdg1`, Paris), relié au projet le 1er novembre 2026 : Vercel a posé `BLOB_READ_WRITE_TOKEN` en Production, Preview et Development. Pas Supabase Storage : son trafic gratuit (5 Go par mois) est partagé avec la base et les images, et le dépasser peut restreindre tout le projet, connexion à l'admin comprise.
+- Les vidéos envoyées depuis l'admin vont dans le magasin **Vercel Blob** `parabole-fond` (public, région `lhr1`, Londres), créé le 18 décembre 2026 dans l'équipe Vercel de la radio et relié au projet : Vercel a posé `BLOB_READ_WRITE_TOKEN` en Production, Preview et Development. Le magasin du premier projet, sur un compte personnel, était encore vide : rien n'a été recopié. Pas Supabase Storage : son trafic gratuit (5 Go par mois) est partagé avec la base et les images, et le dépasser peut restreindre tout le projet, connexion à l'admin comprise.
 
 **L'envoi** (`src/components/admin/ClipsScreen.tsx`, `src/pages/admin/videos.astro`, `src/lib/admin/blob.ts`). Une fonction Vercel n'accepte pas plus de 4,5 Mo par requête : la vidéo part directement du navigateur vers le magasin.
 
@@ -822,7 +840,7 @@ Les clips qui passent au hasard derrière toutes les pages du site. Leur liste e
 
 **Le site** lit la liste par `GET /api/fond`, celles de la rotation dans l'ordre. Vercel la garde 30 secondes, les navigateurs la redemandent à chaque visite : un changement de l'admin arrive en une minute environ. Si elle ne répond pas dans les 1,5 s du chargement, le fond démarre sur la liste de secours de `src/scripts/settings.ts` (les clips d'origine) et prend celle de l'admin dès qu'elle arrive. Un clip illisible, retiré entre-temps par exemple, cède sa place au suivant.
 
-**Les limites de la formule Hobby** (tarifs de Vercel, septembre 2026) : 1 Go de fichiers, 10 Go de trafic Blob par mois, 10 000 opérations simples (lectures hors cache) et 2 000 avancées (envois, listes). Elles valent pour tout le compte Vercel : le magasin `lennygotchi-media`, d'un autre projet, les partage. Chaque lecture d'une vidéo compte dans le trafic, cache ou pas : une vidéo de 4 Mo vue 2 500 fois fait 10 Go. Au-delà, Vercel Blob s'arrête jusqu'à 30 jours : seules les vidéos envoyées ne se chargent plus, le fond passe aux suivantes, le site et l'admin continuent. D'où les conseils de l'écran (640 px de large, moins de 10 Mo), et la formule Pro si le site grandit. L'usage se suit dans Vercel, Storage, `parabole-fond`.
+**Les limites de la formule Hobby** (tarifs de Vercel, septembre 2026) : 1 Go de fichiers, 10 Go de trafic Blob par mois, 10 000 opérations simples (lectures hors cache) et 2 000 avancées (envois, listes). Elles valent pour toute l'équipe Vercel : aujourd'hui, celle de la radio n'a que ce projet. Chaque lecture d'une vidéo compte dans le trafic, cache ou pas : une vidéo de 4 Mo vue 2 500 fois fait 10 Go. Au-delà, Vercel Blob s'arrête jusqu'à 30 jours : seules les vidéos envoyées ne se chargent plus, le fond passe aux suivantes, le site et l'admin continuent. D'où les conseils de l'écran (640 px de large, moins de 10 Mo), et la formule Pro si le site grandit. L'usage se suit dans Vercel, Storage, `parabole-fond`.
 
 **En local**, l'envoi a besoin du jeton : `vercel env pull` l'écrit dans `.env.local`, avec d'autres réglages, à ne jamais versionner. Les envois faits en local vont dans le vrai magasin : supprimer ensuite la vidéo d'essai depuis l'admin, ce qui efface ses fichiers.
 
@@ -964,7 +982,7 @@ L'émission devient un show **en brouillon**, sans date tant qu'elle attend son 
 
 **Mettre en place R2** (une fois) :
 
-1. Dans Cloudflare, activer R2 et créer le seau `parabole-sets`, privé (aucun accès public, aucun domaine).
+1. Dans Cloudflare (le compte de la radio), activer R2 et créer le seau `parabole-sets`, privé (aucun accès public, aucun domaine). Même pour l'offre gratuite, Cloudflare demande un moyen de paiement et une adresse de facturation à l'activation. Fait le 18 décembre 2026, avec un second seau privé, `parabole-sauvegardes`, pour les sauvegardes de la base ; les sets déjà reçus ont été recopiés depuis le seau du premier compte.
 2. Dans ses réglages, la règle CORS :
 
    ```json
