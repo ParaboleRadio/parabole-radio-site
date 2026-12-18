@@ -9,12 +9,9 @@
 // ⬇️ À CHANGER avant la mise en ligne.
 export const STAFF_PASSWORD = "PARABOLE2026";
 
-// Le lien du bouton contributeurs, pour TOUS les visiteurs : la page Candidater du site (cms/README.md, 9.17), qui
-// remplace le Google Form d'avant. Une page du site s'ouvre ici même, le direct continue ; une adresse d'ailleurs, dans
-// un autre onglet. Le staff peut le changer pour son seul navigateur. "" : seulement le lien choisi par le staff.
-export const DEFAULT_SUBTITLE_URL = "/candidater";
-
-// Les textes qui se relaient sur le bouton jaune des contributeurs (un toutes les 1,5 s).
+// Les phrases qui se relaient sur le bandeau jaune de la ligne du bas, sur l'accueil (une toutes les 1,5 s). Il ne se
+// clique plus (retours du 15 décembre). Elles se tiennent dans l'admin (Vidéos de fond) : celles-ci ne sont que le
+// secours, le temps que l'admin réponde, ou s'il ne répond pas (contributors.ts).
 export const phrases = [
   "RECHERCHE DE CONTRIBUTEURS RADIO",
   "LOOKING FOR RADIO CONTRIBUTORS",
@@ -24,7 +21,6 @@ export const phrases = [
   "MUSIC ENTHUSIASTS",
   "PARABOLE RADIO COMING SOON",
   "CA VA PETER !!",
-  "CLIQUER ICI",
 ];
 
 // La station passe par notre propre API (src/pages/api/), qui lit Radio Cult aujourd'hui et lira BUTTON (Radiocompas)
@@ -36,22 +32,17 @@ export const NOWPLAYING_URL = "/api/direct";
 export const SCHEDULE_URL = "/api/programme";
 export const HISTORY_URL = "/api/historique";
 export const STATION_TIMEZONE = "Europe/Paris"; // les panneaux donnent les heures de la station
-// Le chat. "antenne" : l'antenne libre (CHAT_EN_DIRECT.md) : les messages défilent dans le bandeau, on y écrit son pseudo
-// puis son message, et la conversation se lit sur la page 888 (src/scripts/antenne.ts) ; la régie modère dans l'admin.
-// "radiocult" : le chat de Radio Cult, dans le panneau CHAT (CHAT_URL), en secours. "" : pas de chat.
-// Éteint depuis la navbar de la maquette (2 novembre 2026) : le bandeau du haut, où vivait l'antenne, a disparu, et elle
-// n'a pas encore d'autre place à l'écran. Son code, sa base et la régie restent prêts : pour la rallumer, lui rendre une
-// place (antenne.ts cherche .bandeau, .bandeau-piste et #antenneCase), puis remettre "antenne".
-export const CHAT: "antenne" | "radiocult" | "" = "";
-// Les phrases de Parabole, qui défilent dans la ligne ON AIR de l'accueil, séparées d'un carré jaune : ce qui passe y est
-// déjà affiché en grand (src/scripts/nowplaying.ts). Ailleurs, la ligne fait défiler le titre.
-export const PHRASES_ACCUEIL = ["PARABOLE RADIO", "UNION DE LA JEUNESSE INTERNATIONALE COMMUNITY RADIO", "CA VA PETER !!!", "LIVE", "PARIS 18"];
+// Le chat. "antenne" : l'antenne libre (CHAT_EN_DIRECT.md), dans un panneau de l'accueil, à droite au-dessus de la
+// ligne du bas, à la place de l'ancien HISTORIQUE (retours du 15 décembre) : on y lit la conversation et on y écrit
+// son pseudo puis son message (src/scripts/antenne.ts) ; la régie modère dans l'admin. "radiocult" : le chat de Radio
+// Cult, dans le même coin (CHAT_URL), en secours. "" : pas de chat.
+export const CHAT: "antenne" | "radiocult" | "" = "antenne";
 // Le chat de Radio Cult (CHAT = "radiocult"), aux couleurs du site (theme=custom : bc le fond, ptc le texte, stc et
 // primaryColor les accents ; angles droits, layout=flat).
 export const CHAT_URL =
   "https://app.radiocult.fm/embed/chat/parabole-radio-b02d5385?theme=custom&bc=%23000000&ptc=%23ffffff&stc=%23fff039&primaryColor=%23fff039&corners=sharp&layout=flat&hideAppLink=1";
-// HISTORIQUE : un lien « Retrouver » sous chaque morceau que Hopper (hppr.fr) trouve mot pour mot sur les plateformes,
-// comme sur OutLive. Demandé à notre route src/pages/api/hopper.ts, qui garde chaque réponse 30 jours. "" : aucun lien.
+// JUSTE AVANT : les logos des plateformes où Hopper (hppr.fr) trouve chaque morceau mot pour mot, comme sur OutLive.
+// Demandé à notre route src/pages/api/hopper.ts, qui garde chaque réponse 30 jours. "" : aucun logo.
 export const HOPPER_URL = "/api/hopper";
 // Les vidéos de fond : la liste se tient dans l'admin (Vidéos de fond) et arrive par notre route src/pages/api/fond.ts.
 // "" : seulement la liste de secours ci-dessous.

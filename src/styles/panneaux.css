@@ -1,12 +1,13 @@
-/* Les panneaux PROGRAMMATION, HISTORIQUE et CHAT, remplis par les scripts (src/scripts/panels.ts, schedule.ts,
-   history.ts), écrits comme les titres télé (tele.css) : une plaque sombre où l'image passe encore, floutée (le texte
+/* Les panneaux PROGRAMMATION et CHAT (l'antenne libre, antenne.css), remplis par les scripts (src/scripts/panels.ts,
+   schedule.ts, antenne.ts), écrits comme les titres télé (tele.css) : une plaque sombre où l'image passe encore, floutée (le texte
    d'une rubrique dessous ne se mêle pas au leur), des lignes de balayage, un cadre jaune qui bave en rouge et cyan comme
    la touche ÉCOUTER, du texte jaune et blanc aux couleurs qui bavent. Comme le bandeau, ils restent d'une page à
-   l'autre. Sur l'accueil et sur ordinateur, PROGRAMMATION est toujours ouvert (html[data-page="accueil"]). */
+   l'autre. Sur l'accueil et sur ordinateur, PROGRAMMATION (en haut à gauche) et le chat (à droite, au-dessus de la ligne
+   du bas) sont toujours ouverts (html[data-page="accueil"]), et chacun se replie sur sa barre de titre. */
 .popup {
   position: fixed;
   right: var(--marge);
-  bottom: var(--bas);   /* HISTORIQUE et CHAT : juste au-dessus de la ligne du bas (socle.css) */
+  bottom: var(--bas);   /* CHAT : juste au-dessus de la ligne du bas (socle.css) */
   width: min(420px, calc(100vw - 2 * var(--marge)));
   border: 2px solid #fff039;
   background:
@@ -43,6 +44,33 @@
 }
 .popup-close:hover { background: #fff039; color: #000dff; text-shadow: none; }
 .popup-close:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+/* REPLIER (retours du 15 décembre) : la touche ▴ range le panneau sur sa barre de titre, ▾ le rouvre (panels.ts). Sur
+   ordinateur seulement : sur téléphone, un panneau se ferme. À côté de la croix quand elle est là. */
+.popup-replier {
+  position: absolute; top: 12px; right: 12px;
+  display: none; align-items: center; justify-content: center;
+  width: 28px; height: 28px; padding: 0;
+  background: rgba(0,0,0,0.35); color: #fff039;
+  border: 2px solid #fff039; border-radius: 0;
+  box-shadow: -2px 0 rgba(255,0,72,0.5), 2px 0 rgba(0,200,255,0.45);
+  cursor: pointer;
+}
+.popup-replier::before {
+  content: ''; width: 10px; height: 7px; background: currentColor;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);   /* ▴ : replier */
+  filter: drop-shadow(-1px 0 rgba(255,0,72,0.6)) drop-shadow(1px 0 rgba(0,200,255,0.55));
+}
+.popup.replie .popup-replier::before { clip-path: polygon(0 0, 100% 0, 50% 100%); }   /* ▾ : déplier */
+.popup-replier:hover { background: #fff039; color: #000dff; }
+.popup-replier:hover::before { filter: none; }
+.popup-replier:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+@media (min-width: 821px) {
+  .popup-replier { display: flex; }
+  html:not([data-page="accueil"]) .popup-schedule .popup-replier { right: 50px; }   /* ailleurs que sur l'accueil, la croix est là */
+  /* replié : la barre de titre seule */
+  .popup.replie > :not(.sched-head, .popup-head, .antenne-tete, .popup-replier, .popup-close) { display: none !important; }
+  .popup.replie :is(.sched-head, .popup-head, .antenne-tete) { border-bottom: 0; }
+}
 /* FENÊTRES : la barre de titre d'un panneau le déplace (souris et pavé tactile seulement) */
 .window-bar { cursor: grab; user-select: none; -webkit-user-select: none; }
 .popup.dragging .window-bar { cursor: grabbing; }
@@ -51,10 +79,10 @@
 .popup-chat { height: min(480px, 55vh); background: #000000; }
 .popup-chat iframe { display: block; width: 100%; height: 100%; border: 0; }
 /* ---------- PROGRAMMATION : un guide des programmes ----------
-   Un panneau en haut à droite, comme sur la maquette : sur la marge de l'écran, en haut de la place libre (--haut ; sur
-   l'accueil, sous le texte micrographique), et jusqu'au-dessus de la ligne du bas (--bas) au plus. Dedans, la journée comme une
-   ligne : les émissions en sont les arrêts, la musique en continu remplit les creux, l'émission à l'antenne est
-   ON AIR, avec son avancement en barre de segments. */
+   Un panneau en haut, sur la marge de l'écran : en haut de la place libre (--haut), et jusqu'au-dessus de la ligne du
+   bas (--bas) au plus. Sur l'accueil, en haut à gauche (retours du 15 décembre), où il s'arrête au-dessus du globe ;
+   ailleurs, à droite. Dedans, la journée comme une ligne : les émissions en sont les arrêts, la musique en continu
+   remplit les creux, l'émission à l'antenne est ON AIR, avec son avancement en barre de segments. */
 .popup-schedule {
   --free: calc(100vh - var(--haut) - var(--bas));
   top: var(--haut); bottom: auto;
@@ -66,21 +94,16 @@
 /* sur l'accueil et sur ordinateur, il est toujours là : la touche PROGRAMMATION et la croix n'existent alors que sur
    écran étroit, où le panneau cacherait la page */
 @media (min-width: 821px) {
-  /* sur l'accueil, sous le texte micrographique, en haut à droite (socle.css) */
   html[data-page="accueil"] .popup-schedule {
     display: flex;
-    top: calc(var(--haut) + var(--micro-h) + var(--ecart));
-    --free: calc(100vh - var(--haut) - var(--micro-h) - var(--ecart) - var(--bas));
+    left: var(--marge); right: auto;
+    --free: calc(100vh - var(--haut) - var(--globe-bas));
   }
   html[data-page="accueil"] .popup-schedule .popup-close, html[data-page="accueil"] #scheduleToggle { display: none; }
 }
-/* sur l'accueil, pas assez large pour les mettre côte à côte : il s'arrête au-dessus de ce qui passe (affiché comme
-   la chaîne, tele.css, environ 125 px de haut) */
-@media (min-width: 821px) and (max-width: 1100px) {
-  html[data-page="accueil"] .popup-schedule { --free: calc(100vh - var(--haut) - var(--micro-h) - var(--ecart) - var(--bas) - 125px - var(--ecart)); }
+@supports (height: 100dvh) {
+  @media (min-width: 821px) { html[data-page="accueil"] .popup-schedule { --free: calc(100dvh - var(--haut) - var(--globe-bas)); } }
 }
-/* assez large : HISTORIQUE et CHAT s'ouvrent à côté du panneau, pas dessus (la marge, 400 px, l'écart) */
-@media (min-width: 1100px) { .popup:not(.popup-schedule) { right: calc(var(--marge) + 400px + var(--ecart)); } }
 .sched-head { flex-shrink: 0; display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: 12px; padding: 16px 16px 13px; border-bottom: 1px dashed rgba(255,240,57,0.45); }
 .sched-head .sched-date { grid-column: 1 / -1; }
 /* le titre et l'heure de la station, en grand : le jaune des titres télé, un léger flou */
@@ -91,10 +114,15 @@
 .sched-clock { font-size: 22px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sched-clock::before { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 8px 4px 0; background: #fff039; animation: playerBlink 1.2s steps(2) infinite; }   /* en direct */
 .sched-date { margin-top: 8px; color: #ffffff; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; opacity: 0.85; }
-@media (max-width: 820px) { .sched-head { padding-right: 56px; } .sched-clock { display: none; } }
-/* hors de l'accueil, la croix est là aussi sur ordinateur : l'horloge lui laisse la place */
-html:not([data-page="accueil"]) .sched-head { padding-right: 56px; }
-.popup-schedule .popup-close { top: 14px; right: 14px; }
+/* la touche REPLIER (ordinateur) ou la croix (téléphone), en haut à droite : la première ligne leur laisse la place
+   (hors de l'accueil, sur ordinateur, aux deux) ; la date passe dessous */
+@media (max-width: 820px) { .sched-title { margin-right: 40px; } .sched-clock { display: none; } }
+@media (min-width: 821px) {
+  .sched-clock { margin-right: 40px; }
+  html:not([data-page="accueil"]) .sched-clock { margin-right: 76px; }
+}
+.popup-schedule :is(.popup-close, .popup-replier) { top: 14px; }
+.popup-schedule .popup-close { right: 14px; }
 /* les sept jours : celui qu'on regarde s'allume en jaune, comme la touche ÉCOUTER à l'écoute */
 .sched-days { flex-shrink: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 10px 12px; border-bottom: 1px dashed rgba(255,240,57,0.45); }
 .sched-day {
@@ -148,41 +176,6 @@ html:not([data-page="accueil"]) .sched-head { padding-right: 56px; }
 @media (prefers-reduced-motion: reduce) { .sched-clock::before, .sched-row.now .sched-live::before { animation: none; } }
 .sched-progress { height: 8px; margin-top: 10px; background: repeating-linear-gradient(90deg, rgba(255,255,255,0.22) 0 5px, transparent 5px 7px); }
 .sched-progress i { display: block; height: 100%; background: repeating-linear-gradient(90deg, #fff039 0 5px, transparent 5px 7px); filter: drop-shadow(-1.5px 0 rgba(255,0,72,0.6)) drop-shadow(1.5px 0 rgba(0,200,255,0.55)); }
-/* ---------- HISTORIQUE : le journal de diffusion ----------
-   Des rangées comme celles de PROGRAMMATION : l'heure en jaune, le morceau en blanc, son artiste en jaune ; celui à
-   l'antenne sur une bande jaune, son nom en jaune. */
-.popup-section {
-  padding: 12px 14px 6px;
-  color: #fff039; font-size: 10px; font-weight: 700; letter-spacing: 0.14em;
-}
-.popup-row {
-  display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px;
-  padding: 10px 14px; border-bottom: 1px dashed rgba(255,240,57,0.2);
-  font-size: 11px; line-height: 1.3;
-}
-.popup-row .when { color: #fff039; font-weight: 700; font-variant-numeric: tabular-nums; }
-.popup-row .what { color: #ffffff; font-weight: 700; letter-spacing: 0.04em; overflow-wrap: anywhere; }
-.popup-row .sub { display: block; margin-top: 3px; color: #fff039; font-weight: 700; font-size: 10px; letter-spacing: 0.06em; }
-.popup-row .foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-top: 6px; }
-.popup-row .foot .sig { margin-top: 0; }
-/* le lien Hopper : ouvre le morceau sur la plateforme de l'auditeur */
-.hppr {
-  display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px;
-  background: rgba(0,0,0,0.3); border: 1px solid #fff039; color: #fff039; text-decoration: none;
-  box-shadow: -1px 0 rgba(255,0,72,0.5), 1px 0 rgba(0,200,255,0.45);
-  font-size: 9px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap;
-}
-.hppr:hover { background: #fff039; color: #000dff; text-shadow: none; }
-.hppr:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
-.popup-row.now { background: linear-gradient(90deg, rgba(255,240,57,0.16), rgba(255,240,57,0.02) 80%); box-shadow: inset 3px 0 0 #fff039; }
-.popup-row.now .what { color: #fff039; text-shadow: -2px 0 rgba(255,0,72,0.6), 2px 0 rgba(0,200,255,0.55), 0 0 12px rgba(255,240,57,0.4), 0 2px 6px rgba(0,0,0,0.55); }
-/* chaque morceau a son petit code-barres, tiré de son titre ; celui à l'antenne bouge */
-.popup-row .sig { display: flex; align-items: flex-end; gap: 1px; height: 12px; margin-top: 6px; }
-.popup-row .sig i { width: 3px; background: rgba(255,240,57,0.45); }
-.popup-row.now .sig i { background: #fff039; animation: sigBar 0.7s ease-in-out infinite alternate; }
-.popup-row.now .sig i:nth-child(3n) { animation-duration: 0.5s; }
-.popup-row.now .sig i:nth-child(3n+1) { animation-duration: 0.9s; }
-@keyframes sigBar { to { height: 15%; } }
 .popup-empty {
   padding: 26px 16px 30px; text-align: center;
   color: #fff039; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; line-height: 1.6;
@@ -193,4 +186,3 @@ html:not([data-page="accueil"]) .sched-head { padding-right: 56px; }
   background: linear-gradient(90deg, #fff039 0 14.3%, #ffffff 0 28.6%, #000dff 0 42.9%, #000000 0 57.1%, #fff039 0 71.4%, #000dff 0 85.7%, #ffffff 0);
   border: 1px solid #333;
 }
-@media (prefers-reduced-motion: reduce) { .popup-row.now .sig i { animation: none !important; } }

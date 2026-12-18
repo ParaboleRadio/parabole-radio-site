@@ -9,13 +9,16 @@
  * l'inscrit. Un envoi continue quand on change d'écran : sa progression est gardée hors de l'écran (uploads), une
  * notification annonce la fin, et la liste se met à jour si on la regarde.
  *
- * Au-dessus de la liste, le filtre cathodique posé sur tout le site : une case l'allume ou l'éteint, un curseur règle son
- * intensité (100 % : l'effet d'origine). Le site le prend avec la liste des vidéos, en une minute environ.
+ * Au-dessus de la liste, deux réglages du site, qu'il prend avec la liste des vidéos, en une minute environ : le filtre
+ * cathodique posé sur tout le site (une case l'allume ou l'éteint, un curseur règle son intensité ; 100 % : l'effet
+ * d'origine), et les phrases du bandeau jaune de la ligne du bas, sur l'accueil (les ajouter, les modifier, les ranger,
+ * les retirer, puis enregistrer la liste).
  */
 import {
   ArrowDownIcon,
   ArrowUpIcon,
   DotsHorizontalIcon,
+  DragHandleDots2Icon,
   ExclamationTriangleIcon,
   InfoCircledIcon,
   Pencil1Icon,
@@ -25,16 +28,17 @@ import {
   TrashIcon,
   VideoIcon,
 } from "@radix-ui/react-icons";
-import { AlertDialog, Button, Callout, Card, Checkbox, Dialog, DropdownMenu, Flex, IconButton, Progress, Slider, Spinner, Switch, Text, TextField, Tooltip } from "@radix-ui/themes";
+import { AlertDialog, Badge, Button, Callout, Card, Checkbox, Dialog, DropdownMenu, Flex, IconButton, Progress, Slider, Spinner, Switch, Text, TextField, Tooltip } from "@radix-ui/themes";
 import { put } from "@vercel/blob/client";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import type { FieldErrors } from "@parabole/cms";
 import { PageHeader } from "./AdminShell";
-import { useRouter } from "./router";
+import { useBlocker, useRouter } from "./router";
 import { postForm } from "./sheet";
+import { useSortable } from "./sortable";
 import { counted } from "./text";
 import { useNotify } from "./toast";
-import type { ClipRow, ClipsData, ClipsResponse, CrtView, Flash } from "./types";
+import type { BannerView, ClipRow, ClipsData, ClipsResponse, CrtView, Flash } from "./types";
 
 const HREF = "/admin/videos";
 const TITLE = "Vidéos de fond";
@@ -299,6 +303,238 @@ function CrtFilter({ crt, router, notify }: { crt: CrtView; router: Router; noti
   );
 }
 
+/** Une phrase du bandeau à l'écran : son texte, et une clé qui la suit quand elle bouge (le champ où l'on tape reste en place). */
+type PhraseRow = { key: string; text: string };
+
+let phraseCounter = 0;
+const phraseRow = (text = ""): PhraseRow => ({ key: `p${++phraseCounter}`, text });
+/** Une phrase telle que le serveur la gardera : sur une ligne, sans espaces en trop. Vide, elle ne part pas. */
+const tidyPhrase = (text: string) => text.replace(/\s+/g, " ").trim();
+/** Le compte des caractères s'affiche quand une phrase approche de la limite. */
+const NEAR_LIMIT = 10;
+
+/**
+ * Le bandeau jaune de la ligne du bas, sur l'accueil : ses phrases, qui s'y relaient une toutes les 1,5 s, dans
+ * l'ordre de la liste. On les modifie sur place, on en ajoute (le bouton, ou Entrée au bout de la liste), on les range
+ * par leur poignée, leur menu ou Alt+↑ ↓, on les retire (leur menu, ou Retour arrière dans une phrase vide) ; puis
+ * « Enregistrer » envoie toute la liste, sans les phrases vides. Sans phrase, le bandeau est caché. Quitter l'écran
+ * avant d'enregistrer demande quoi faire, comme une fiche.
+ */
+function BannerPhrases({ banner, router, notify }: { banner: BannerView; router: Router; notify: Notify }) {
+  const fromServer = () => banner.phrases.map((text) => phraseRow(text));
+  const [rows, setRows] = useState(fromServer);
+  /** Les refus du serveur, par phrase (sa clé) : effacés quand on la modifie. */
+  const [invalid, setInvalid] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const sortable = useSortable(rows, setRows);
+  const nextFocus = useRef<number | null>(null);
+  const saved = banner.phrases.join("\n");
+  const kept = rows.map((row) => tidyPhrase(row.text)).filter(Boolean);
+  const dirty = kept.join("\n") !== saved;
+
+  // La liste enregistrée a changé (l'enregistrement qui vient de réussir) : l'écran repart d'elle, au propre.
+  const shown = useRef(saved);
+  useEffect(() => {
+    if (shown.current === saved) return;
+    shown.current = saved;
+    setRows(fromServer());
+    setInvalid({});
+  }, [saved]);
+  // Au clavier, la phrase qui vient d'arriver ou de bouger garde le focus, une fois à sa place.
+  const field = (index: number) => document.querySelector<HTMLInputElement>(`[data-phrase="${index}"]`);
+  useEffect(() => {
+    if (nextFocus.current === null) return;
+    const input = field(nextFocus.current);
+    nextFocus.current = null;
+    input?.focus();
+  });
+
+  const update = (index: number, text: string) => {
+    const key = rows[index]!.key;
+    setRows(rows.map((row, i) => (i === index ? { ...row, text } : row)));
+    if (invalid[key])
+      setInvalid((current) => {
+        const next = { ...current };
+        delete next[key];
+        return next;
+      });
+  };
+  const add = (at = rows.length) => {
+    if (rows.length >= banner.max) return;
+    setRows([...rows.slice(0, at), phraseRow(), ...rows.slice(at)]);
+    nextFocus.current = at;
+  };
+  const move = (from: number, to: number, keepFocus = false) => {
+    if (to < 0 || to >= rows.length) return;
+    sortable.move(from, to);
+    if (keepFocus) nextFocus.current = to;
+  };
+  const remove = (index: number, keepFocus = false) => {
+    setRows(rows.filter((_, i) => i !== index));
+    if (keepFocus) nextFocus.current = Math.max(0, index - 1);
+  };
+
+  // Entrée : la phrase suivante ; au bout de la liste, une phrase neuve. Retour arrière dans une phrase vide la retire.
+  const onKeyDown = (index: number) => (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+      event.preventDefault();
+      return move(index, index + (event.key === "ArrowUp" ? -1 : 1), true);
+    }
+    if (event.key === "Backspace" && rows[index]!.text === "" && rows.length > 1) {
+      event.preventDefault();
+      return remove(index, true);
+    }
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    if (index < rows.length - 1) field(index + 1)?.focus();
+    else if (tidyPhrase(rows[index]!.text)) add();
+  };
+
+  /** Envoie toute la liste ; vrai si elle est enregistrée. */
+  const save = async (): Promise<boolean> => {
+    if (busy) return false;
+    // Les phrases vides ne partent pas : les erreurs du serveur (« phrases.2 ») comptent celles qui restent.
+    const sent = rows.filter((row) => tidyPhrase(row.text));
+    const form = new FormData();
+    form.append("intent", "phrases");
+    for (const row of sent) form.append("phrase", row.text);
+    setBusy(true);
+    const result = await postForm<ClipsResponse>(HREF, form);
+    setBusy(false);
+    if (result.ok) {
+      showList(router, result.data);
+      if (result.message) notify({ kind: "success", title: result.message, description: "Le site suit d'ici une minute." });
+      return true;
+    }
+    const placed: Record<string, string> = {};
+    for (const [name, message] of Object.entries(result.errors)) {
+      const row = /^phrases\.\d+$/.test(name) ? sent[Number(name.slice("phrases.".length))] : undefined;
+      if (row) placed[row.key] = message;
+    }
+    setInvalid(placed);
+    notify({
+      kind: "error",
+      title: "Phrases non enregistrées",
+      description: Object.keys(placed).length ? "Une phrase est trop longue : elle est en rouge." : (result.errors.phrases ?? firstError(result.errors)),
+    });
+    return false;
+  };
+  const reset = () => {
+    setRows(fromServer());
+    setInvalid({});
+  };
+
+  useBlocker(dirty, save);
+
+  return (
+    <Card size="2" mb="5">
+      <Flex direction="column" gap="3">
+        <Flex justify="between" align="start" gap="3" wrap="wrap">
+          <Flex direction="column" gap="1" style={{ flex: "1 1 280px" }}>
+            <Flex align="center" gap="2">
+              <Text as="p" size="2" weight="medium" id="banner-phrases-title">
+                Le bandeau jaune
+              </Text>
+              {kept.length > 0 && (
+                <Badge color="gray" radius="full">
+                  {counted(kept.length, "phrase")}
+                </Badge>
+              )}
+            </Flex>
+            <Text as="p" size="1" color="gray">
+              Les phrases qui se relaient sur le bandeau jaune de la ligne du bas, sur l'accueil, une toutes les 1,5 s, dans l'ordre de la liste. Courtes de
+              préférence : {banner.length} caractères au plus, {banner.max} phrases au plus. Sans phrase, le bandeau est caché.
+            </Text>
+          </Flex>
+          <Button type="button" variant="soft" size="2" disabled={busy || rows.length >= banner.max} onClick={() => add()}>
+            <PlusIcon /> Ajouter une phrase
+          </Button>
+        </Flex>
+
+        {rows.length > 0 && (
+          <div className="admin-links" role="group" aria-labelledby="banner-phrases-title" ref={(element) => void (sortable.container.current = element)}>
+            {rows.map((row, index) => {
+              const length = [...tidyPhrase(row.text)].length;
+              const problem = invalid[row.key];
+              return (
+                <div key={row.key} className="admin-phrase" data-sort-index={index} data-dragging={sortable.dragging === index || undefined}>
+                  <span className="admin-grip" aria-hidden {...sortable.handle(index)}>
+                    <DragHandleDots2Icon />
+                  </span>
+                  <input
+                    className="admin-cell"
+                    value={row.text}
+                    maxLength={banner.length}
+                    readOnly={busy}
+                    placeholder="LOOKING FOR RADIO CONTRIBUTORS"
+                    aria-label={`Phrase ${index + 1}`}
+                    aria-invalid={problem ? true : undefined}
+                    data-phrase={index}
+                    autoComplete="off"
+                    onChange={(event) => update(index, event.target.value)}
+                    onKeyDown={onKeyDown(index)}
+                  />
+                  <Text size="1" color={length > banner.length ? "red" : "gray"} className="admin-phrase-count admin-tabular" aria-hidden>
+                    {length > banner.length - NEAR_LIMIT ? `${length}/${banner.length}` : ""}
+                  </Text>
+                  <DropdownMenu.Root>
+                    <DropdownMenu.Trigger>
+                      <IconButton type="button" size="1" variant="ghost" color="gray" aria-label={`Actions de la phrase ${index + 1}`}>
+                        <DotsHorizontalIcon />
+                      </IconButton>
+                    </DropdownMenu.Trigger>
+                    <DropdownMenu.Content align="end" size="1">
+                      <DropdownMenu.Item disabled={index === 0} onSelect={() => move(index, index - 1)}>
+                        <ArrowUpIcon /> Monter
+                      </DropdownMenu.Item>
+                      <DropdownMenu.Item disabled={index === rows.length - 1} onSelect={() => move(index, index + 1)}>
+                        <ArrowDownIcon /> Descendre
+                      </DropdownMenu.Item>
+                      <DropdownMenu.Separator />
+                      <DropdownMenu.Item color="red" onSelect={() => remove(index)}>
+                        <TrashIcon /> Retirer
+                      </DropdownMenu.Item>
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Root>
+                  {problem && (
+                    <Text size="1" color="red" className="admin-phrase-error">
+                      {problem}
+                    </Text>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {!kept.length && (
+          <Callout.Root color={banner.phrases.length ? "amber" : "gray"} variant="surface" size="1">
+            <Callout.Icon>
+              <InfoCircledIcon />
+            </Callout.Icon>
+            <Callout.Text>
+              {banner.phrases.length ? "Sans phrase, le bandeau jaune sera caché sur l'accueil." : "Aucune phrase : le bandeau jaune est caché sur l'accueil."}
+            </Callout.Text>
+          </Callout.Root>
+        )}
+
+        {dirty && (
+          <Flex gap="2" align="center" justify="end" wrap="wrap">
+            <Text size="1" color="gray" mr="auto">
+              Modifications pas encore enregistrées.
+            </Text>
+            <Button type="button" variant="soft" color="gray" disabled={busy} onClick={reset}>
+              Annuler
+            </Button>
+            <Button type="button" loading={busy} onClick={() => void save()}>
+              Enregistrer
+            </Button>
+          </Flex>
+        )}
+      </Flex>
+    </Card>
+  );
+}
+
 /** Lance l'envoi d'une vidéo choisie : il continue même si l'on quitte l'écran. */
 function startUpload(file: File, replacing: ClipRow | null, maxBytes: number, router: Router, notify: Notify) {
   const type = typeOf(file);
@@ -323,7 +559,7 @@ function startUpload(file: File, replacing: ClipRow | null, maxBytes: number, ro
 // L'écran
 // ---------------------------------------------------------------------------------------------------------------
 
-export function ClipsScreen({ clips, uploads: canUpload, maxBytes, crt }: ClipsData) {
+export function ClipsScreen({ clips, uploads: canUpload, maxBytes, crt, banner }: ClipsData) {
   const router = useRouter();
   const notify = useNotify();
   const running = useUploads();
@@ -410,6 +646,7 @@ export function ClipsScreen({ clips, uploads: canUpload, maxBytes, crt }: ClipsD
       </Flex>
 
       <CrtFilter crt={crt} router={router} notify={notify} />
+      <BannerPhrases banner={banner} router={router} notify={notify} />
 
       {running.length > 0 && (
         <div className="admin-clips admin-clips-uploads" aria-live="polite">

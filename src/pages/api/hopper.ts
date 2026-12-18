@@ -1,6 +1,6 @@
 /**
  * GET /api/hopper?artist=…&title=… : la page hppr.fr d'un morceau et les plateformes où Hopper le trouve, pour l'ouvrir
- * sur la plateforme de chaque auditeur (le lien « Retrouver » d'HISTORIQUE, les logos de l'accueil). Même contrat
+ * sur la plateforme de chaque auditeur (les logos des plateformes, dans JUSTE AVANT). Même contrat
  * qu'OutLive (README de Hopper, « OutLive (Radio Campus) ») :
  *   POST https://hppr.fr/api/resolve { track: { artist, title } }
  *   → 200 { id, url } quand une plateforme a le morceau mot pour mot, 422 quand aucune ne l'a.

@@ -46,22 +46,3 @@
   z-index: 45;
   font-family: monospace;
 }
-.admin-url-input {
-  background: white;
-  border: 1px solid #fff039;
-  color: #000dff;
-  font-size: 9px;
-  padding: 2px 4px;
-  height: 28px;
-  width: 130px;
-  outline: none;
-}
-.admin-url-button {
-  background: white;
-  border: none;
-  height: 28px;
-  padding: 0 6px;
-  font-weight: bold;
-  font-size: 9px;
-  cursor: pointer;
-}

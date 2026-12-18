@@ -668,6 +668,15 @@ input.admin-track-start { font-family: var(--code-font-family); font-variant-num
 .admin-link[data-columns="3"] { grid-template-columns: 18px minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.1fr) 28px 28px; }
 .admin-link-open { width: 28px; }
 .admin-link-error { grid-column: 2 / -1; padding: 0 8px 4px; }
+/* Les phrases du bandeau jaune (Vidéos de fond) : une case par ligne, le compte des caractères près de la limite (vide sinon), le menu */
+.admin-phrase { position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto 28px; gap: 4px; align-items: center; padding: 4px 8px 4px 6px; }
+.admin-phrase + .admin-phrase { box-shadow: inset 0 1px var(--gray-a3); }
+.admin-phrase:hover { background: var(--gray-a2); }
+.admin-phrase .admin-grip { opacity: 0; transition: opacity 0.1s; }
+.admin-phrase:is(:hover, :focus-within) .admin-grip { opacity: 1; }
+@media (hover: none) { .admin-phrase .admin-grip { opacity: 1; } }
+.admin-phrase[data-dragging] { z-index: 1; background: var(--accent-a3); box-shadow: 0 0 0 1px var(--accent-8); }
+.admin-phrase-error { grid-column: 2 / -1; padding: 0 8px 4px; }
 
 /* ---------- La page À propos : le film, son image fixe ---------- */
 .admin-film { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius-4); background: #000000; box-shadow: 0 0 0 1px var(--gray-a5); }

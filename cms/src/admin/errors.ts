@@ -28,6 +28,7 @@ const CONSTRAINTS: Record<string, [field: string, message: string]> = {
   background_clip_video_url_unique: ["video", "Cette vidéo est déjà dans la liste."],
   background_clip_video_url: ["video", "L'adresse de la vidéo n'est pas valable."],
   background_clip_poster_url: ["video", "L'adresse de l'image d'attente n'est pas valable."],
+  site_settings_banner_phrases: ["phrases", "20 phrases au plus, et aucune vide."],
   media_key_unique: ["image", "Ce fichier est déjà inscrit. Recommence l'envoi."],
   artist_photo_id_media_id_fk: ["image", "Cette image n'existe plus : envoie-la de nouveau."],
   show_cover_id_media_id_fk: ["image", "Cette image n'existe plus : envoie-la de nouveau."],

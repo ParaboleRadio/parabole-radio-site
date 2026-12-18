@@ -23,6 +23,15 @@ de la régie restent prêts. Pour la rallumer, lui trouver une autre place (`ant
 `.bandeau-piste` et `#antenneCase`), puis remettre `CHAT = "antenne"`. Ce document décrit l'antenne telle qu'elle était
 dans le bandeau.
 
+**Mis à jour le 15 décembre 2026** : l'antenne revient, **sur l'accueil seulement**, dans un panneau (`CHAT = "antenne"`,
+`src/components/Panels.astro`, `src/styles/antenne.css`). La page 888 prend la place de l'ancien panneau HISTORIQUE, à
+droite, juste au-dessus de la ligne du bas, moins haute (360 px au plus) ; PROGRAMMATION monte en haut à gauche. Sur
+ordinateur, elle est toujours là, et se replie sur sa barre de titre (la touche ▴, gardée d'une visite à l'autre) ; sur
+téléphone, la touche CHAT de la ligne du bas l'ouvre sur toute la place libre. On écrit en bas du panneau, en deux
+temps : le pseudo, puis le message et ENVOI. Plus de bandeau : les messages ne défilent nulle part ailleurs, et les
+touches de la page 888 se réduisent à RÈGLES et PSEUDO. Hors de l'accueil, l'antenne se met en veille. La modération, la
+base, la diffusion et la régie n'ont pas changé ; ce que la suite dit du bandeau et de sa case ne vaut plus.
+
 **Sommaire**
 
 1. [Ce qu'on veut](#1-ce-quon-veut)
@@ -505,9 +514,8 @@ tenir compte des retraits : l'historique passe donc par notre API.
 | `src/scripts/antenne.ts` | L'antenne à l'écran : la file du bandeau, l'écriture dans le bandeau, la page 888, les états, le texte des règles |
 | `src/scripts/antenne-source.ts` | Ce qui relie l'antenne à sa source : les messages, l'état, les réponses, les sept couleurs |
 | `src/scripts/antenne-supabase.ts` | La source : notre API pour l'historique et pour écrire, le canal Realtime pour ce qui passe, Turnstile au besoin |
-| `src/styles/antenne.css` | Ses styles : le bandeau en écriture, la page 888, le brouillage |
-| `src/components/TopBar.astro` | La case « ANTENNE LIBRE » au bout du bandeau, et la ligne d'écriture ; les phrases restent écrites ici |
-| `src/components/Panels.astro`, `src/scripts/panels.ts` | Le balisage de la page 888 ; elle prend la place de PROGRAMMATION sur écran moyen, et ferme HISTORIQUE. L'ancien panneau CHAT ne sert plus qu'au secours |
+| `src/styles/antenne.css` | Ses styles : la page 888, panneau de l'accueil, sa ligne d'écriture, le brouillage |
+| `src/components/Panels.astro`, `src/scripts/panels.ts` | Le balisage de la page 888 et de sa ligne d'écriture ; sur l'accueil, à droite au-dessus de la ligne du bas, repliable (la touche ▴). L'ancien panneau CHAT ne sert plus qu'au secours |
 | `src/scripts/settings.ts` | `CHAT` : `"antenne"`, `"radiocult"` (le panneau d'avant, en secours) ou `""` (pas de chat) |
 | `src/pages/admin/antenne.astro`, `src/components/admin/AntenneScreen.tsx` | L'écran de la régie, ajouté à `AdminShell.tsx` (rubrique Site), au routeur (hors du cache des écrans : il change sans cesse) et à ⌘K |
 

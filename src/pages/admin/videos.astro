@@ -9,7 +9,9 @@
  * l'inscrire. Les fichiers qu'une action rend inutiles (ancien fichier remplacé, vidéo supprimée, envoi abandonné)
  * sont effacés du magasin ; ceux livrés avec le site ne sont jamais touchés.
  *
- * Le même écran règle le filtre cathodique posé sur tout le site (action « look ») : allumé ou éteint, et sa force.
+ * Le même écran règle le filtre cathodique posé sur tout le site (action « look ») : allumé ou éteint, et sa force ; et
+ * les phrases du bandeau jaune de la ligne du bas, sur l'accueil (action « phrases ») : toute la liste, dans son ordre,
+ * un champ « phrase » par phrase. Aucune phrase : le bandeau est caché.
  */
 import { readClipFile, readClipTitle } from "@parabole/cms";
 import type { Screen } from "../../components/admin/types";
@@ -26,7 +28,7 @@ if (Astro.request.method === "POST") {
   const text = (name: string) => String(data.get(name) ?? "");
   const id = text("id");
   /** La liste à jour, après une action réussie. */
-  const done = async (message?: string) => json({ ok: true, data: clipsData(await admin.listClips(), await admin.siteLook()), message });
+  const done = async (message?: string) => json({ ok: true, data: clipsData(await admin.listClips(), await admin.siteLook(), await admin.bannerPhrases()), message });
   const refused = (errors: Record<string, string>, status = 422) => json({ ok: false, errors }, status);
 
   switch (text("intent")) {
@@ -124,11 +126,17 @@ if (Astro.request.method === "POST") {
             : `Intensité du filtre : ${saved.look.crtStrength} %`;
       return done(message);
     }
+
+    case "phrases": {
+      const saved = await admin.saveBannerPhrases(data.getAll("phrase").map(String));
+      if (!saved.ok) return refused(saved.errors);
+      return done(saved.phrases.length ? "Phrases du bandeau enregistrées" : "Bandeau jaune caché : aucune phrase");
+    }
   }
   return refused({ form: "Action inconnue." }, 400);
 }
 
-const screen: Screen = { name: "clips", title: "Vidéos de fond", data: clipsData(await admin.listClips(), await admin.siteLook()) };
+const screen: Screen = { name: "clips", title: "Vidéos de fond", data: clipsData(await admin.listClips(), await admin.siteLook(), await admin.bannerPhrases()) };
 if (wantsJson(Astro.request)) return json(screen);
 ---
 

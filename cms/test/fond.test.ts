@@ -2,16 +2,21 @@
  * Les vidéos de fond (drizzle/0004_fond.sql, 0005_fond_acces.sql) : les clips d'origine posés par la migration, la
  * liste que lit le site, les règles d'accès, et les écritures de l'admin (ajout, titre, rotation, ordre, remplacement
  * du fichier, suppression) ; puis le filtre cathodique posé sur tout le site (drizzle/0021_reglages_du_site.sql,
- * 0022_reglages_du_site_acces.sql), allumé ou non, et sa force.
+ * 0022_reglages_du_site_acces.sql), allumé ou non, et sa force ; enfin les phrases du bandeau jaune de l'accueil
+ * (drizzle/0025_bandeau_jaune.sql), réglées au même écran.
  */
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { withViewer } from "../src/access.ts";
-import { createAdmin, readClipFile, readClipTitle, type Admin, type ClipFileForm } from "../src/admin/index.ts";
-import type { Connection } from "../src/db.ts";
+import { BANNER_PHRASES, createAdmin, readBannerPhrases, readClipFile, readClipTitle, type Admin, type ClipFileForm } from "../src/admin/index.ts";
+import { MIGRATIONS_FOLDER, type Connection } from "../src/db.ts";
 import { createReader } from "../src/read/index.ts";
+import { DEFAULT_BANNER_PHRASES } from "../src/read/site.ts";
 import { backgroundClip, siteSettings } from "../src/schema.ts";
-import { createAccount, exampleDb, MEDIA_BASE, pgError } from "./helpers.ts";
+import { createAccount, exampleDb, freshDb, MEDIA_BASE, pgError } from "./helpers.ts";
 
 const ORIGIN = "/PARABOLE RADIO/VIDEO/BACKGROUND";
 const BLOB = "https://exemple.public.blob.vercel-storage.com/fond";
@@ -215,5 +220,99 @@ describe("le filtre cathodique", () => {
     const remove = await pgError(withViewer(connection.db, { role: "anon" }, (tx) => tx.delete(siteSettings)));
     expect(remove.code).toBe("42501");
     expect(await site().getSiteLook()).toEqual({ crtFilter: true, crtStrength: 100 });
+  });
+});
+
+describe("le bandeau jaune", () => {
+  /** Les phrases d'origine, à remettre après chaque test qui les change. */
+  const ORIGIN_PHRASES = [...DEFAULT_BANNER_PHRASES];
+
+  it("porte d'origine les phrases du site d'avant, sans « CLIQUER ICI », et le site les lit", async () => {
+    expect(ORIGIN_PHRASES).toEqual([
+      "RECHERCHE DE CONTRIBUTEURS RADIO",
+      "LOOKING FOR RADIO CONTRIBUTORS",
+      "DJ'S",
+      "PODCASTS",
+      "GENRES SPECIALISTS",
+      "MUSIC ENTHUSIASTS",
+      "PARABOLE RADIO COMING SOON",
+      "CA VA PETER !!",
+    ]);
+    expect(await site().getBannerPhrases()).toEqual(ORIGIN_PHRASES);
+    expect(await editor.bannerPhrases()).toEqual(ORIGIN_PHRASES);
+  });
+
+  it("se remplace depuis l'admin, dans l'ordre donné, sans toucher au filtre ; le site suit", async () => {
+    const tricky = 'A "B", {C} \\ NULL';
+    const saved = await editor.saveBannerPhrases(["  PARABOLE   RADIO ", "", "DJ'S", tricky, "   ", "DJ'S"]);
+    expect(saved).toEqual({ ok: true, phrases: ["PARABOLE RADIO", "DJ'S", tricky, "DJ'S"] });
+    expect(await site().getBannerPhrases()).toEqual(["PARABOLE RADIO", "DJ'S", tricky, "DJ'S"]);
+    expect(await editor.saveBannerPhrases([tricky, "PARABOLE RADIO"])).toEqual({ ok: true, phrases: [tricky, "PARABOLE RADIO"] });
+    expect(await site().getBannerPhrases()).toEqual([tricky, "PARABOLE RADIO"]);
+    expect(await site().getSiteLook()).toEqual({ crtFilter: true, crtStrength: 100 });
+    expect(await editor.saveBannerPhrases(ORIGIN_PHRASES)).toMatchObject({ ok: true });
+  });
+
+  it("se vide : le bandeau est caché, et rien ne revient tout seul", async () => {
+    expect(await editor.saveBannerPhrases([])).toEqual({ ok: true, phrases: [] });
+    expect(await site().getBannerPhrases()).toEqual([]);
+    expect(await editor.saveBannerPhrases(["", "  "])).toEqual({ ok: true, phrases: [] });
+    expect(await editor.bannerPhrases()).toEqual([]);
+    await editor.saveBannerPhrases(ORIGIN_PHRASES);
+  });
+
+  it("garde chaque phrase sur une ligne, oublie les vides, et compte les caractères comme la base", () => {
+    expect(readBannerPhrases([" ÇA\tVA\nPETER\u0007 !! ", "", null, 42])).toEqual({ phrases: ["ÇA VA PETER !!", "42"], errors: {} });
+    const longest = "x".repeat(BANNER_PHRASES.length);
+    expect(readBannerPhrases([longest, "🛰".repeat(BANNER_PHRASES.length)]).errors).toEqual({});
+    // L'erreur porte la place de la phrase dans la liste gardée, sans les vides : celle que l'écran envoie.
+    expect(readBannerPhrases(["", "OK", `${longest}y`]).errors).toEqual({ "phrases.1": `${BANNER_PHRASES.length + 1} caractères : ${BANNER_PHRASES.length} au plus.` });
+    const many = Array.from({ length: BANNER_PHRASES.max + 1 }, (_, index) => `PHRASE ${index + 1}`);
+    expect(readBannerPhrases(many).errors).toEqual({ phrases: `${BANNER_PHRASES.max} phrases au plus : il y en a ${BANNER_PHRASES.max + 1}.` });
+    expect(readBannerPhrases(many.slice(1)).errors).toEqual({});
+  });
+
+  it("refuse une phrase trop longue ou une de trop, à l'écran comme dans la base", async () => {
+    expect(await editor.saveBannerPhrases(["OK", "x".repeat(61)])).toEqual({ ok: false, errors: { "phrases.1": expect.any(String) } });
+    const many = Array.from({ length: 21 }, (_, index) => `PHRASE ${index + 1}`);
+    expect(await editor.saveBannerPhrases(many)).toEqual({ ok: false, errors: { phrases: expect.any(String) } });
+    for (const phrases of [many, ["OK", ""], sql`array['OK', null]`]) {
+      const refused = await pgError(connection.db.update(siteSettings).set({ bannerPhrases: phrases }));
+      expect(refused.code).toBe("23514");
+    }
+    expect(await site().getBannerPhrases()).toEqual(ORIGIN_PHRASES);
+  });
+
+  it("ne change ni pour le public ni pour un compte hors de l'équipe", async () => {
+    expect(await stranger.saveBannerPhrases(["PIRATÉ"])).toEqual({ ok: false, errors: { form: expect.any(String) } });
+    const update = await pgError(withViewer(connection.db, { role: "anon" }, (tx) => tx.update(siteSettings).set({ bannerPhrases: ["PIRATÉ"] })));
+    expect(update.code).toBe("42501");
+    expect(await site().getBannerPhrases()).toEqual(ORIGIN_PHRASES);
+  });
+
+  it("garde les phrases d'origine tant que la migration manque, puis la migration les pose sans toucher au filtre", async () => {
+    // Une base arrêtée juste avant le bandeau (0024 appliquée, pas 0025), au filtre déjà réglé.
+    const folder = mkdtempSync(join(tmpdir(), "parabole-cms-avant-bandeau-"));
+    cpSync(MIGRATIONS_FOLDER, folder, { recursive: true });
+    const journalFile = join(folder, "meta", "_journal.json");
+    const journal = JSON.parse(readFileSync(journalFile, "utf8")) as { entries: { tag: string }[] };
+    journal.entries = journal.entries.filter((entry) => entry.tag < "0025");
+    writeFileSync(journalFile, JSON.stringify(journal));
+    const before = await freshDb({ migrationsFolder: folder });
+    try {
+      await before.db.execute(sql`update site_settings set crt_strength = 150`);
+      const old = createReader(before.db, { mediaBaseUrl: MEDIA_BASE });
+      expect(await old.getBannerPhrases()).toEqual(ORIGIN_PHRASES);
+      expect(await old.getSiteLook()).toEqual({ crtFilter: true, crtStrength: 150 });
+
+      await before.migrate(MIGRATIONS_FOLDER);
+      expect(await old.getBannerPhrases()).toEqual(ORIGIN_PHRASES);
+      expect(await old.getSiteLook()).toEqual({ crtFilter: true, crtStrength: 150 });
+      const [row] = await before.db.select({ phrases: siteSettings.bannerPhrases }).from(siteSettings);
+      expect(row?.phrases).toEqual(ORIGIN_PHRASES);
+    } finally {
+      await before.close();
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 });

@@ -27,7 +27,7 @@ d'un **contenu**, le seul qui change :
 - la coque (`src/layouts/Base.astro`) : la vidéo de fond (et la neige du zapping) et le globe, l'en-tête (la navbar de
   la maquette du 2 novembre : le logo, la loupe et le menu sur une ligne, puis la ligne ON AIR : la touche d'écoute, ce
   qui passe qui défile, JUSTE AVANT, le volume, la touche RADIO / VIDÉO), la ligne du bas, sur l'accueil seulement
-  (réseaux, contributeurs, touches des panneaux), les panneaux PROGRAMMATION et HISTORIQUE, la page 888 de l'antenne libre, et le mode staff ;
+  (réseaux, bandeau jaune, touches des panneaux), les panneaux PROGRAMMATION et l'antenne libre (le chat), et le mode staff ;
 - le contenu : `<main id="page">`, rempli par chaque page de `src/pages/`.
 
 Le `ClientRouter` d'Astro charge les pages sans recharger l'onglet. Une fonction de remplacement maison
@@ -47,8 +47,8 @@ Pour une nouvelle page :
 
 | Chemin | Rôle |
 |---|---|
-| `src/scripts/settings.ts` | **Les réglages** : mot de passe staff, lien et textes du bouton contributeurs, adresses de l'API, chat, Hopper, liste de secours des clips |
-| `src/scripts/` | Les modules de la coque : `audio` (flux, volume, Web Audio), `beat`, `globe`, `background` (playlist et zapping, et le mode photo des pages d'artiste), `neige` (la neige entre deux clips), `panels` (panneaux et fenêtres), `schedule`, `history`, `hopper` (le lien « Retrouver » d'HISTORIQUE et les logos des plateformes), `nowplaying` (ce qui passe : la ligne ON AIR et l'accueil), `juste-avant` (le morceau d'avant, dans la ligne ON AIR), `recherche` (la loupe), `sommaire` (le menu des téléphones), `teletexte` (l'heure des pages de télétexte), `residents` (la grille des résidents : filtres, index A–Z), `artiste` (la page d'un artiste : bio, rangées, zapping), `emissions` (la liste des émissions : les filtres sur place, TRIER PAR, le rail des mois), `archive` (la ligne ARCHIVE : réécouter une émission avec le lecteur de SoundCloud, d'une page à l'autre), `a-propos` (le film de À propos, et la page qui s'efface devant lui), `contributors`, `staff`, `router` (et le retour au même endroit), et `antenne` (l'antenne libre, éteinte à l'écran pour l'instant ; sa source, `antenne-supabase`) |
+| `src/scripts/settings.ts` | **Les réglages** : mot de passe staff, phrases de secours du bandeau jaune, adresses de l'API, chat, Hopper, liste de secours des clips |
+| `src/scripts/` | Les modules de la coque : `audio` (flux, volume, Web Audio), `beat`, `globe`, `background` (playlist et zapping, et le mode photo des pages d'artiste), `neige` (la neige entre deux clips, et son bruit avec le son des vidéos), `panels` (panneaux et fenêtres), `schedule`, `history` (les morceaux déjà diffusés), `hopper` (les logos des plateformes, dans JUSTE AVANT), `nowplaying` (ce qui passe : le titre, l'artiste et l'album, dans la ligne ON AIR), `juste-avant` (ce qui passe et ce qui est passé, déplié sous la ligne ON AIR), `recherche` (la loupe), `sommaire` (le menu des téléphones), `teletexte` (l'heure des pages de télétexte), `residents` (la grille des résidents : filtres, index A–Z), `artiste` (la page d'un artiste : bio, rangées, zapping), `emissions` (la liste des émissions : les filtres sur place, TRIER PAR, le rail des mois), `archive` (la ligne ARCHIVE : réécouter une émission avec le lecteur de SoundCloud, d'une page à l'autre), `a-propos` (le film de À propos, et la page qui s'efface devant lui), `contributors` (les phrases du bandeau jaune), `staff`, `router` (et le retour au même endroit), et `antenne` (l'antenne libre, le chat de l'accueil ; sa source, `antenne-supabase`) |
 | `CHAT_EN_DIRECT.md` | **L'antenne libre**, le chat du site : le cahier des charges, et comment elle marche |
 | `src/components/` | Les morceaux de la coque (`TopBar`, l'en-tête, `BottomBar`, `Panels`, `Background`, `Staff`, `Icons`) et des pages (`Sheet`, `ComingSoon`, `Interruption`, `residents/` : `Portrait`, `Liens`, `Rangee`, et `emissions/` : `Carte`) |
 | `src/styles/` | Les styles, globaux : une bonne part du balisage est écrite par les scripts ; `tele.css` pour l'univers télé (neige, chaîne affichée, allumage), `tete.css` pour l'en-tête, `ligne-du-bas.css` pour la ligne du bas, `emissions.css` pour les émissions, `archive.css` pour la ligne ARCHIVE, `a-propos.css` pour À propos |
@@ -107,7 +107,7 @@ La page ne parle qu'à notre propre API, au format « Radiocompas » (`src/lib/s
 | `GET /api/programme` | la programmation, de la veille à J+7 | 60 s |
 | `GET /api/historique[?limit=N]` | les 20 derniers morceaux | 15 s |
 | `GET /api/hopper?artist=…&title=…` | le lien hppr.fr d'un morceau et ses plateformes | 30 jours (une heure si sa page n'a pas pu être lue ; rien si Hopper est occupé) |
-| `GET /api/fond` | les vidéos de fond de la rotation, dans l'ordre de l'admin (lues dans le CMS, pas à la station) | 30 s sur Vercel ; le navigateur redemande à chaque visite |
+| `GET /api/fond` | les vidéos de fond de la rotation, dans l'ordre de l'admin (lues dans le CMS, pas à la station), avec le filtre cathodique et les phrases du bandeau jaune réglés au même écran | 30 s sur Vercel ; le navigateur redemande à chaque visite |
 | `GET /api/chat`, `POST /api/chat/messages`, `GET /api/chat/moi`, `POST /api/chat/signalements` | l'antenne libre : son état et ses derniers messages, l'envoi d'un message (le pseudo, puis le message), ce qu'un auditeur sait de lui-même, un signalement (`CHAT_EN_DIRECT.md`, section 9) | aucun |
 
 Les routes lisent la station par son adaptateur, avec un petit cache en mémoire, et le cache de Vercel
@@ -126,41 +126,43 @@ la route répond 503 et la page redemande 2 minutes plus tard. Pour donner à Pa
 `parabole:<clé>` à `HOPPER_PARTNER_KEYS` dans le `.env` de Hopper, et la même `<clé>` en `HOPPER_KEY` dans les
 variables d'environnement du projet Vercel.
 
-Sur l'accueil, à droite du titre qui passe, les logos (d'avant, redessinés d'une couleur dans `Icons.astro`) des
-plateformes où Hopper trouve le morceau ; chacun mène à `hppr.fr/<id>/go/<plateforme>`. Hopper ne donne pas encore
+Dans JUSTE AVANT, sous ce qui passe et sous chaque morceau déjà diffusé, les logos (d'avant, redessinés d'une
+couleur dans `Icons.astro`) des plateformes où Hopper trouve le morceau ; chacun mène à `hppr.fr/<id>/go/<plateforme>`. Hopper ne donne pas encore
 ces plateformes dans sa réponse : la route les lit sur la page hppr.fr du morceau (ses pages sur chaque plateforme,
 `sameAs`), en se présentant comme un robot pour que Hopper ne compte ni visite ni recherche YouTube. Le jour où sa
 réponse porte `platforms`, la route s'en sert directement.
 
 ## Les panneaux
 
-La ligne du bas (réseaux, contributeurs, touches des panneaux) n'est que sur l'accueil. PROGRAMMATION y est toujours
-ouvert sur ordinateur ; sur téléphone, il s'ouvre par sa touche. HISTORIQUE s'ouvre au-dessus de la ligne du bas, et sur
-toutes les pages depuis JUSTE AVANT, dans l'en-tête (TOUT L'HISTORIQUE). Sur ordinateur, on déplace un panneau par sa
-barre de titre : sa place est gardée dans le navigateur, d'une page et d'une visite à l'autre ; un double-clic sur la
-barre le remet en place.
+La ligne du bas (réseaux, bandeau jaune, touches des panneaux) n'est que sur l'accueil. Le bandeau jaune fait se
+relayer des phrases, réglées dans l'admin (écran Vidéos de fond) ; ce n'est pas un lien. Sur ordinateur, l'accueil
+garde deux panneaux ouverts : PROGRAMMATION en haut à gauche, et l'antenne libre, le chat (`CHAT_EN_DIRECT.md`), à
+droite, juste au-dessus de la ligne du bas ; le globe tourne en bas à gauche. Chacun se replie sur sa barre de titre
+(la touche ▴), et le reste d'une visite à l'autre. Sur téléphone, ils s'ouvrent par leur touche de la ligne du bas.
+Sur ordinateur, on déplace PROGRAMMATION par sa barre de titre : sa place est gardée dans le navigateur, d'une page
+et d'une visite à l'autre ; un double-clic sur la barre la remet en place. Le chat n'est que sur l'accueil.
 
-L'antenne libre, le chat (`CHAT_EN_DIRECT.md`), vivait dans le bandeau du haut, que la navbar de la maquette a
-remplacé : elle est éteinte à l'écran (`CHAT = ""` dans `settings.ts`) en attendant une autre place. Son code, sa base
-et l'écran de la régie restent prêts. Le même réglage peut remettre le chat de Radio Cult, dans son ancien panneau, en
-secours.
+L'historique n'a plus de panneau : JUSTE AVANT, dans l'en-tête, déplie ce qui passe (titre, artiste, album, et les
+plateformes) et les morceaux déjà diffusés, sur toutes les pages.
+
+`CHAT` dans `settings.ts` choisit le chat : `"antenne"` (l'antenne libre), `"radiocult"` (le chat de Radio Cult, dans
+son panneau, en secours) ou `""` (aucun).
 
 ## Avant la mise en ligne
 
 1. **Changer le mot de passe staff** : `STAFF_PASSWORD` dans `src/scripts/settings.ts`.
 2. **L'aperçu de partage** : il manque une image de 1200 × 630, à mettre dans `public/` et dans `og:image`
    (`src/layouts/Base.astro`). L'adresse du site est `site` dans `astro.config.mjs`.
-3. **Le formulaire contributeurs** : l'ouvrir en navigation privée. S'il demande une connexion, retirer dans Google
-   Forms ce qui exige un compte (« Limiter à 1 réponse », collecte d'e-mails vérifiés, restriction à une
-   organisation).
-4. **Rien de privé dans `public/`** : tout ce qui y est est publié tel quel.
+3. **Rien de privé dans `public/`** : tout ce qui y est est publié tel quel.
 
 ## Les vidéos de fond
 
 Elles se gèrent dans l'admin, écran **Vidéos de fond** (`/admin/videos`) : ajouter une vidéo (MP4 ou WebM, 40 Mo au
 plus), la remplacer, la renommer, la mettre de côté, la supprimer, changer l'ordre. Une vidéo ajoutée part
 directement du navigateur vers Vercel Blob (le magasin `parabole-fond`), avec sa première image comme image
-d'attente. Le site prend chaque changement en une minute environ (`/api/fond`). Le détail, et les quotas :
+d'attente. Le même écran règle le filtre cathodique posé sur tout le site, et les phrases qui se relaient sur le bandeau
+jaune de la ligne du bas, sur l'accueil : en ajouter, les modifier, les ranger, les retirer (aucune : le bandeau est
+caché). Le site prend chaque changement en une minute environ (`/api/fond`). Le détail, et les quotas :
 `cms/README.md`, « Les vidéos de fond ».
 
 Les 15 clips d'origine restent livrés avec le site, dans `public/PARABOLE RADIO/VIDEO/BACKGROUND/` : servis par
@@ -168,7 +170,7 @@ Vercel comme le reste du site, ils ne comptent pas dans le quota de Vercel Blob.
 `src/scripts/settings.ts` n'est plus qu'un secours, quand la liste de l'admin ne répond pas.
 
 Les clips passent au hasard, jamais deux fois le même de suite. Un clic sur le fond en lance un autre. Entre deux, on
-zappe : de la neige (`src/scripts/neige.ts`). Le numéro de la chaîne (la place du clip dans la liste) et son titre
+zappe : de la neige (`src/scripts/neige.ts`), qui s'entend quand on écoute le son des vidéos (touche VIDÉO). Le numéro de la chaîne (la place du clip dans la liste) et son titre
 peuvent s'afficher quelques secondes : `CHAINE_AU_ZAPPING` dans `settings.ts`, éteint pour le moment. Au chargement de l'onglet, le téléviseur s'allume : une ligne blanche, la neige, puis
 l'image (`src/styles/tele.css`). D'après « CRT TV Effect » de Karl Saunders (https://codepen.io/Mobius1/pen/zZpoXj).
 Avec « réduire les animations », ni allumage ni neige. Le filtre cathodique (lignes de balayage, vignettage) est posé
@@ -177,7 +179,7 @@ sur tout le site, en-tête et panneaux compris (`src/styles/socle.css`).
 ## Le mode staff
 
 Double-clic sur le petit logo de la barre du haut, puis le mot de passe. Le staff peut changer la vidéo de fond,
-ajouter une vidéo en surimpression, changer le lien du bouton contributeurs et le logo. Ces changements restent
+ajouter une vidéo en surimpression et changer le logo. Ces changements restent
 **dans ce navigateur seulement** : utile pour un écran au studio. Le futur CMS (`/admin`) le remplacera.
 
 ## En ligne : Vercel, depuis GitHub

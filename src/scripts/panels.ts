@@ -1,20 +1,22 @@
-// ---------- LES PANNEAUX : PROGRAMMATION, HISTORIQUE, CHAT et la page 888 ----------
-// Une touche ouvre son panneau juste au-dessus de la ligne du bas ; un seul à la fois sur écran étroit. Sur ordinateur,
-// PROGRAMMATION est une fenêtre à part : toujours ouverte sur l'accueil (styles, html[data-page="accueil"]), ouverte à la
-// demande ailleurs, sans fermer HISTORIQUE ni CHAT. Les panneaux sont dans la coque : ils restent ouverts, à leur place,
-// d'une page à l'autre. La page 888 de l'antenne libre (antenne.ts) en est un aussi, qui s'ouvre depuis le bandeau.
-import { loadHistory } from "./history";
+// ---------- LES PANNEAUX : PROGRAMMATION et l'antenne libre (le chat) ----------
+// Sur ordinateur et sur l'accueil, les deux sont toujours là (styles, html[data-page="accueil"]) : PROGRAMMATION en
+// haut à gauche, le chat à droite, au-dessus de la ligne du bas, à la place de l'ancien HISTORIQUE (retours du
+// 15 décembre ; son détail est dans JUSTE AVANT). Chacun se replie sur sa barre de titre (data-replier), et le reste
+// d'une visite à l'autre. Ailleurs, PROGRAMMATION s'ouvre à la demande, sans fermer le reste. Sur écran étroit, une
+// touche de la ligne du bas ouvre son panneau juste au-dessus d'elle, un seul à la fois. Les panneaux sont dans la
+// coque : ils restent ouverts, à leur place, d'une page à l'autre. Le chat de Radio Cult (CHAT = "radiocult") en est
+// un aussi, en secours de l'antenne libre.
 import { loadSchedule } from "./schedule";
 import { CHAT, CHAT_URL } from "./settings";
 import { finePointer } from "./util";
 
 export const popups = {
   schedule: document.getElementById("schedulePopup")!,
-  lastplayed: document.getElementById("lastPlayedPopup")!,
-  chat: document.getElementById("chatPopup")!,
-  antenne: document.getElementById("antennePage")!,
+  chat: document.getElementById("chatPopup"),
+  antenne: document.getElementById("antennePage"),
 };
 type Which = keyof typeof popups;
+const panneaux = () => Object.values(popups).filter((p): p is HTMLElement => !!p);
 
 const wide = () => !!window.matchMedia && window.matchMedia("(min-width: 821px)").matches;
 /** PROGRAMMATION est-il épinglé (ordinateur, sur l'accueil) ? */
@@ -22,8 +24,8 @@ const schedulePinned = () => wide() && document.documentElement.dataset.page ===
 
 /**
  * La hauteur de la ligne du bas (--band-h ; celle de l'en-tête, --barre-h, est fixe), d'où --bas (socle.css) :
- * PROGRAMMATION s'arrête au-dessus, les autres panneaux s'ouvrent dessus, et le contenu des rubriques s'arrête là.
- * Elle change quand la ligne passe à la ligne sur un écran étroit : suivie.
+ * PROGRAMMATION s'arrête au-dessus, le chat s'y pose, et le contenu des rubriques s'arrête là. Elle change quand la
+ * ligne passe à la ligne sur un écran étroit : suivie.
  */
 function setBandHeight() {
   const band = document.getElementById("floatBottom");
@@ -38,36 +40,34 @@ export function togglePopup(which: Which) {
   const willOpen = !target.classList.contains("open");
   (Object.keys(popups) as Which[]).forEach((k) => {
     if (wide() && (k === "schedule") !== (which === "schedule")) return; // sur ordinateur, PROGRAMMATION va seule
-    popups[k].classList.remove("open");
+    popups[k]?.classList.remove("open");
   });
   if (willOpen) {
     setBandHeight(); // les autres s'ouvrent au-dessus de la ligne du bas (--bas, panneaux.css), s'ils n'ont pas été déplacés
     target.classList.add("open");
     restoreWindow(target);
-    ({ schedule: loadSchedule, lastplayed: loadHistory, chat: loadChat, antenne: () => {} })[which]();
+    if (which === "schedule") loadSchedule();
+    else if (which === "chat") loadChat();
   }
 }
 document.getElementById("scheduleToggle")?.addEventListener("click", (e) => {
   e.stopPropagation();
   togglePopup("schedule");
 });
-document.getElementById("lastPlayedToggle")?.addEventListener("click", (e) => {
-  e.stopPropagation();
-  togglePopup("lastplayed");
-});
 document.getElementById("scheduleClose")?.addEventListener("click", () => popups.schedule.classList.remove("open"));
-document.getElementById("lastPlayedClose")?.addEventListener("click", () => popups.lastplayed.classList.remove("open"));
-document.getElementById("chatClose")?.addEventListener("click", () => popups.chat.classList.remove("open"));
+document.getElementById("chatClose")?.addEventListener("click", () => popups.chat?.classList.remove("open"));
+document.getElementById("antenneFermer")?.addEventListener("click", () => popups.antenne?.classList.remove("open"));
 
-// CHAT : le chat de Radio Cult (CHAT = "radiocult"), dans un cadre créé à la première ouverture (rien de Radio Cult ne
-// se charge avant), puis gardé, pour que la conversation reste telle quelle. Le panneau ne quitte jamais la page : le
-// cadre ne se recharge pas. L'antenne libre, elle, n'a pas de touche en bas : elle s'ouvre depuis le bandeau.
+// La touche CHAT de la ligne du bas (sur téléphone : sur ordinateur, le chat est toujours là sur l'accueil) : l'antenne
+// libre (CHAT = "antenne", antenne.ts), ou le chat de Radio Cult (CHAT = "radiocult"), dans un cadre créé à la
+// première ouverture (rien de Radio Cult ne se charge avant), puis gardé, pour que la conversation reste telle quelle.
 const chatToggle = document.getElementById("chatToggle");
-if (chatToggle && CHAT === "radiocult" && CHAT_URL) {
+const chatPanel: Which | null = CHAT === "antenne" && popups.antenne ? "antenne" : CHAT === "radiocult" && CHAT_URL && popups.chat ? "chat" : null;
+if (chatToggle && chatPanel) {
   chatToggle.hidden = false;
   chatToggle.addEventListener("click", (e) => {
     e.stopPropagation();
-    togglePopup("chat");
+    togglePopup(chatPanel);
   });
 }
 function loadChat() {
@@ -78,6 +78,38 @@ function loadChat() {
   frame.title = "Chat de Parabole Radio";
   body.appendChild(frame);
 }
+
+// ---------- REPLIER : un panneau se range sur sa barre de titre (retours du 15 décembre) ----------
+// La touche ▴ de sa barre de titre le replie, ▾ le déplie ; l'état est gardé dans ce navigateur, panneau par panneau.
+const REPLIES = "parabole_replies";
+let replies: Record<string, boolean> = {};
+try {
+  replies = JSON.parse(localStorage.getItem(REPLIES) || "{}") || {};
+} catch (e) {}
+function montrerReplie(panel: HTMLElement) {
+  const replie = !!replies[panel.id];
+  panel.classList.toggle("replie", replie);
+  const touche = panel.querySelector<HTMLElement>("[data-replier]");
+  if (!touche) return;
+  touche.setAttribute("aria-expanded", String(!replie));
+  const nom = touche.querySelector(".sr-only");
+  if (nom) nom.textContent = `${replie ? "Déplier" : "Replier"} ${touche.dataset.replier}`;
+  touche.title = replie ? "Déplier" : "Replier";
+}
+panneaux().forEach((panel) => {
+  const touche = panel.querySelector<HTMLElement>("[data-replier]");
+  if (!touche) return;
+  montrerReplie(panel);
+  touche.addEventListener("click", (e) => {
+    e.stopPropagation();
+    replies[panel.id] = !replies[panel.id];
+    try {
+      localStorage.setItem(REPLIES, JSON.stringify(replies));
+    } catch (e) {}
+    montrerReplie(panel);
+    if (!replies[panel.id] && panel === popups.schedule) loadSchedule();
+  });
+});
 
 // ---------- FENÊTRES : les panneaux se déplacent comme des fenêtres d'ordinateur ----------
 // On en déplace un par sa barre de titre ; celui qu'on touche passe devant ; il ne peut pas quitter la fenêtre (un bout
@@ -121,7 +153,7 @@ function resetWindow(panel: HTMLElement) {
 
 if (windowsOn) {
   let front = 40;
-  Object.values(popups).forEach((panel) => {
+  panneaux().forEach((panel) => {
     const bar = panel.querySelector<HTMLElement>(".popup-head, .sched-head");
     if (!bar) return;
     bar.classList.add("window-bar");
@@ -177,11 +209,11 @@ export function pageChanged() {
   setBandHeight();
   wasPinned = schedulePinned();
   if (wasPinned) loadSchedule();
-  Object.values(popups).forEach(restoreWindow);
+  panneaux().forEach(restoreWindow);
 }
 window.addEventListener("resize", () => {
   setBandHeight();
   if (schedulePinned() && !wasPinned) loadSchedule(); // la fenêtre s'élargit : PROGRAMMATION apparaît, rempli
   wasPinned = schedulePinned();
-  if (windowsOn) Object.values(popups).forEach((panel) => panel.offsetWidth && restoreWindow(panel));
+  if (windowsOn) panneaux().forEach((panel) => panel.offsetWidth && restoreWindow(panel));
 });

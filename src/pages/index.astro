@@ -1,49 +1,14 @@
 ---
 /**
- * L'accueil : le direct. Tout ce qui le fait (vidéo, globe, en-tête et son volume, PROGRAMMATION toujours ouvert sur
- * ordinateur, HISTORIQUE) est dans la coque (src/layouts/Base.astro), sans le chat : l'antenne libre n'est pas sur
- * l'accueil (src/styles/antenne.css). La page y ajoute ce qui passe, affiché
- * comme la chaîne au zapping, avec la touche ÉCOUTER et les logos des plateformes où Hopper trouve le morceau (en bas
- * à gauche, src/styles/tele.css), et son texte micrographique (en haut à droite, sous l'en-tête). Les deux sont
- * remplis par src/scripts/nowplaying.ts ; la touche passe par src/scripts/audio.ts. Ici, la ligne ON AIR de l'en-tête
- * ne refait donc pas défiler le titre : elle fait défiler les phrases de Parabole (PHRASES_ACCUEIL, settings.ts).
+ * L'accueil : le direct. Tout ce qui le fait est dans la coque (src/layouts/Base.astro) : la vidéo et le globe (en bas
+ * à gauche), l'en-tête, dont la ligne ON AIR fait défiler ce qui passe (le titre, l'artiste et l'album,
+ * src/scripts/nowplaying.ts) et dont JUSTE AVANT déplie l'historique, PROGRAMMATION en haut à gauche (rétractable) et
+ * l'antenne libre, le chat, à droite, au-dessus de la ligne du bas. Depuis les retours du 15 décembre, la page
+ * n'ajoute plus rien à l'écran : ni l'affichage de ce qui passe en bas à gauche, ni le texte micrographique.
  */
 import Base from "../layouts/Base.astro";
 ---
 
 <Base page="accueil">
   <h1 class="sr-only">Parabole Radio, union de la jeunesse internationale community radio : le direct de Paris 18</h1>
-  <!-- Ce qui passe, affiché comme la chaîne : l'état de l'antenne, le titre, le sous-titre, puis la touche ÉCOUTER -->
-  <section class="direct" aria-label="À l'antenne">
-    <p class="direct-ligne">
-      <span id="directEtat" class="direct-etat">On air</span>
-      <span class="direct-lieu">Paris 18 · 24/7</span>
-    </p>
-    <!-- le titre, et à sa droite les plateformes où Hopper trouve le morceau (src/scripts/hopper.ts) -->
-    <div class="direct-titre-ligne">
-      <p id="directTitre" class="direct-titre">Parabole Radio</p>
-      <span id="directPlateformes" class="direct-plateformes hppr-logos" hidden></span>
-    </div>
-    <p id="directSousTitre" class="direct-sous-titre">Union de la jeunesse internationale community radio</p>
-    <button class="direct-ecouter" type="button" data-ecouter>
-      <svg class="icon direct-icone-lire" aria-hidden="true"><use href="#icon-play"></use></svg>
-      <svg class="icon direct-icone-pause" aria-hidden="true"><use href="#icon-pause"></use></svg>
-      <span class="direct-mot-lire">Écouter</span><span class="direct-mot-pause">Arrêter</span>
-    </button>
-  </section>
-  <!-- Texte micrographique (en haut à droite, sous l'en-tête) -->
-  <div class="micro-spec">
-    <div>PARABOLE RADIO</div>
-    <div>ONDES HERTZIENNES &amp; FLUX NUMÉRIQUES</div>
-    <div>CONTINUOUS AUDIO SPECTRUM</div>
-    <div>24/7 BROADCAST PATTERN</div>
-    <div class="micro-gap"></div>
-    <div class="micro-row"><span>AUDIO SAMPLING</span><span>96KHZ / 24-BIT</span></div>
-    <div>SIGNAL</div>
-    <div class="micro-gap"></div>
-    <div>NOW PLAYING</div>
-    <div id="nowPlaying">—</div>
-    <div class="micro-gap"></div>
-    <div>UNION DE LA JEUNESSE INTERNATIONALE COMMUNITY RADIO</div>
-  </div>
 </Base>

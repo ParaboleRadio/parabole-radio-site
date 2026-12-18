@@ -5,6 +5,7 @@
  * dates partent déjà écrites à l'heure de Paris.
  */
 import {
+  BANNER_PHRASES,
   compteSoundCloud,
   CRT_STRENGTH,
   dayLabel,
@@ -290,13 +291,17 @@ export function tagsData(taxonomy: Taxonomy, wanted: string | null, rubrique: st
   return { ...taxonomy, current: taxonomy.facets[0]?.slug ?? UNPLACED };
 }
 
-/** Les vidéos de fond, dans l'ordre (le numéro de chaîne compte celles de la rotation), et le filtre cathodique. */
-export function clipsData(clips: AdminClip[], look: SiteLook): ClipsData {
+/**
+ * Les vidéos de fond, dans l'ordre (le numéro de chaîne compte celles de la rotation), le filtre cathodique et les
+ * phrases du bandeau jaune.
+ */
+export function clipsData(clips: AdminClip[], look: SiteLook, phrases: string[]): ClipsData {
   let channel = 0;
   return {
     uploads: blobReady(),
     maxBytes: MAX_VIDEO_BYTES,
     crt: { on: look.crtFilter, strength: look.crtStrength, ...CRT_STRENGTH },
+    banner: { phrases, ...BANNER_PHRASES },
     clips: clips.map((clip) => ({
       id: clip.id,
       title: clip.title,

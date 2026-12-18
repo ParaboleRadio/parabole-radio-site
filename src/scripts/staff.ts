@@ -1,10 +1,9 @@
 // ---------- LE MODE STAFF (caché : double-clic sur le logo de la barre du haut, mot de passe dans settings.ts) ----------
 // Pour un écran en studio : changer la vidéo de fond (elle ne passe qu'une fois, puis la playlist reprend), poser une
-// vidéo en surimpression (opacité, taille, position), changer le lien du bouton contributeurs et le logo de la barre.
-// Tout reste dans le navigateur de la personne connectée : le lien et le logo dans localStorage, la vidéo et la
-// surimpression jusqu'au rechargement. Aucun autre visiteur ne voit ces changements. Le futur CMS (/admin) remplacera ce
-// mode. Les clés localStorage gardent leur ancien nom (vibetune_*) : les renommer effacerait les réglages du staff.
-import { getSubtitleUrl, setSubtitleUrl } from "./contributors";
+// vidéo en surimpression (opacité, taille, position) et changer le logo de la barre (le bandeau jaune de la ligne du
+// bas ne se clique plus : il n'a plus de lien à changer). Tout reste dans le navigateur de la personne connectée : le
+// logo dans localStorage, la vidéo et la surimpression jusqu'au rechargement. Aucun autre visiteur ne voit ces
+// changements. Le futur CMS (/admin) remplacera ce mode. Les clés localStorage gardent leur ancien nom (vibetune_*) : les renommer effacerait les réglages du staff.
 import { STAFF_PASSWORD } from "./settings";
 import { showToast } from "./util";
 
@@ -197,21 +196,8 @@ function renderAdmin() {
   };
   const vidBtn = button('<svg class="icon" aria-hidden="true"><use href="#icon-video"/></svg> VIDEO', () => videoUp.click());
   const ovBtn = button('<svg class="icon" aria-hidden="true"><use href="#icon-layer-group"/></svg> OVERLAY', () => overlayUpload.click());
-  const urlInput = document.createElement("input");
-  urlInput.type = "text";
-  urlInput.placeholder = "Subtitle URL";
-  urlInput.value = getSubtitleUrl();
-  urlInput.className = "admin-url-input";
-  const setUrlBtn = document.createElement("button");
-  setUrlBtn.innerText = "SET";
-  setUrlBtn.className = "admin-url-button";
-  setUrlBtn.onclick = () => setSubtitleUrl(urlInput.value);
-  const urlWrapper = document.createElement("div");
-  urlWrapper.className = "flex items-center gap-1";
-  urlWrapper.appendChild(urlInput);
-  urlWrapper.appendChild(setUrlBtn);
   const logoutBtn = button("EXIT", adminLogout);
-  adminDiv.append(vidBtn, ovBtn, urlWrapper, logoutBtn);
+  adminDiv.append(vidBtn, ovBtn, logoutBtn);
 }
 // Connexion cachée : double-clic sur le logo de la barre du haut.
 logoSquare.addEventListener("dblclick", () => {

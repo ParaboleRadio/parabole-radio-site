@@ -1,4 +1,8 @@
-/** Les réglages du site public : le filtre cathodique posé sur tout le site, allumé ou non, et sa force. */
+/**
+ * Les réglages du site public : le filtre cathodique posé sur tout le site, allumé ou non, et sa force ; les phrases
+ * du bandeau jaune de la ligne du bas, sur l'accueil.
+ */
+import { sql } from "drizzle-orm";
 import type { Tx } from "../access.ts";
 import { siteSettings } from "../schema.ts";
 
@@ -11,4 +15,33 @@ export const DEFAULT_SITE_LOOK: SiteLook = { crtFilter: true, crtStrength: 100 }
 export async function getSiteLook(tx: Tx): Promise<SiteLook> {
   const [row] = await tx.select({ crtFilter: siteSettings.crtFilter, crtStrength: siteSettings.crtStrength }).from(siteSettings).limit(1);
   return row ?? DEFAULT_SITE_LOOK;
+}
+
+/**
+ * Les phrases d'origine du bandeau jaune, celles que pose la migration 0025_bandeau_jaune.sql : les phrases du site
+ * d'avant (src/scripts/settings.ts), sans « CLIQUER ICI », le bandeau ne se cliquant plus.
+ */
+export const DEFAULT_BANNER_PHRASES: readonly string[] = Object.freeze([
+  "RECHERCHE DE CONTRIBUTEURS RADIO",
+  "LOOKING FOR RADIO CONTRIBUTORS",
+  "DJ'S",
+  "PODCASTS",
+  "GENRES SPECIALISTS",
+  "MUSIC ENTHUSIASTS",
+  "PARABOLE RADIO COMING SOON",
+  "CA VA PETER !!",
+]);
+
+/**
+ * Les phrases du bandeau jaune, dans leur ordre ; aucune : le bandeau est caché. Elles sont lues dans la ligne entière
+ * (to_jsonb) plutôt que par leur colonne : tant que la migration 0025 n'est pas appliquée, la colonne manque, et l'on
+ * rend les phrases d'origine au lieu d'une erreur. De même si la ligne manque.
+ */
+export async function getBannerPhrases(tx: Tx): Promise<string[]> {
+  const [row] = await tx
+    .select({ phrases: sql<unknown>`to_jsonb(${siteSettings}) -> 'banner_phrases'` })
+    .from(siteSettings)
+    .limit(1);
+  const phrases = row?.phrases;
+  return Array.isArray(phrases) && phrases.every((phrase) => typeof phrase === "string") ? phrases : [...DEFAULT_BANNER_PHRASES];
 }
