@@ -182,11 +182,30 @@ ajouter une vidéo en surimpression, changer le lien du bouton contributeurs et 
 
 ## En ligne : Vercel, depuis GitHub
 
-Le dépôt GitHub `lazbutton/parabole-radio-site` est relié au projet Vercel `parabole-radio-site`. Vercel lance
-`npm run build`, et l'adaptateur `@astrojs/vercel` produit les pages statiques et la fonction de l'API.
+Le dépôt GitHub `ParaboleRadio/parabole-radio-site` est relié au projet Vercel `parabole-radio-site`, dans l'équipe
+Vercel de la radio. Vercel lance `npm run build`, et l'adaptateur `@astrojs/vercel` produit les pages statiques et la
+fonction de l'API. Les fonctions tournent à Londres (`lhr1`), près de la base.
 
 - Un push sur `main` part **en production**, sur https://parabole-radio-site.vercel.app.
-- Un push sur une autre branche donne un aperçu à sa propre adresse.
+- Un push sur une autre branche donne un aperçu à sa propre adresse
+  (`parabole-radio-site-<…>-camille-5067.vercel.app`).
+
+### Les comptes de la radio
+
+Depuis le 18 décembre 2026, tout est sur des comptes au nom de Parabole Radio. Avant, le site vivait sur des comptes
+personnels : le dépôt a été transféré depuis `lazbutton/parabole-radio-site` (les anciennes adresses redirigent), le
+reste a été recréé puis recopié.
+
+| Service | Compte | Ce qu'il porte |
+|---|---|---|
+| GitHub | `ParaboleRadio` | Le dépôt, ses PR et son historique ; l'appli Vercel y est installée pour ce seul dépôt. |
+| Vercel | l'équipe de la radio (offre Hobby) | Le projet `parabole-radio-site`, ses réglages (`cms/README.md`, section 5), ses deux tâches de nuit, le magasin Blob `parabole-fond`. |
+| Supabase | l'organisation `ParaboleRadio` | Le projet `parabole-radio`, à Londres : la base, les comptes de l'admin, les images (`cms/README.md`, section 4). |
+| Cloudflare | le compte de la radio | R2 : les seaux `parabole-sets` (les émissions envoyées) et `parabole-sauvegardes` ; le widget Turnstile « Parabole Radio ». |
+| SoundCloud | pas encore | L'appli SoundCloud de la radio reste à créer (`cms/README.md`, 9.14) ; d'ici là, rien ne part sur SoundCloud. |
+
+Les mots de passe et les clés ne vont jamais dans le dépôt : ils sont dans Vercel, et en local dans des fichiers
+`.env*`, que git ignore.
 
 Pour brancher le domaine : Vercel › Settings › Domains › Add, puis ajouter chez Squarespace (Domains › DNS) les
 enregistrements que Vercel indique. Le HTTPS s'active tout seul.
