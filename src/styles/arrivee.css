@@ -1,0 +1,64 @@
+/* L'accueil réservé (src/layouts/Arrivee.astro) : le fond du site, et le globe en grand au milieu, qui bat avec la radio
+   (src/scripts/arrivee.ts). Pas d'en-tête : la place du haut (--barre-h) est nulle, la chaîne du zapping s'affiche dans
+   le coin, sur la marge. Toute l'image se clique (un clic zappe) : la main partout. */
+
+html[data-page="arrivee"] {
+  --barre-h: 0px;
+  /* la largeur de l'image du globe (240 × 300, le globe en occupe 155 × 115 au milieu) : grande, quitte à déborder de
+     l'écran, puisque son pourtour est transparent */
+  --globe-grand: min(130vw, 105vh);
+}
+html[data-page="arrivee"] body { overflow: hidden; cursor: pointer; }
+
+/* Le globe du fond (l'image, et le canevas que globe.ts pose dessus), au milieu de l'écran ; arrivee.ts règle son
+   échelle avec la musique */
+html[data-page="arrivee"] .logo-overlay {
+  top: 50%;
+  bottom: auto;
+  left: 50%;
+  width: var(--globe-grand);
+  transform: translate(-50%, -50%) scale(var(--globe-echelle, 1));
+  will-change: transform;
+}
+
+/* La lueur bleue derrière le globe, au-dessus de la vidéo : son éclat suit la musique (arrivee.ts) */
+.arrivee-halo {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(0, 13, 255, 0.55) 0,
+    rgba(0, 13, 255, 0.2) calc(var(--globe-grand) * 0.22),
+    rgba(0, 13, 255, 0) calc(var(--globe-grand) * 0.45)
+  );
+  mix-blend-mode: screen;
+  opacity: 0.15;
+  will-change: opacity;
+}
+
+/* La touche du globe : transparente, juste sur le globe (155 × 115 sur 240 de large) */
+.arrivee-ecouter {
+  position: fixed;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--globe-grand) * 155 / 240);
+  height: calc(var(--globe-grand) * 115 / 240);
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.arrivee-ecouter:focus { outline: none; }
+.arrivee-ecouter:focus-visible { outline: 3px solid var(--jaune); outline-offset: 8px; }
+
+/* La chaîne affichée au zapping, dans le coin en haut à droite, sur la marge */
+html[data-page="arrivee"] .osd { top: var(--marge); }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-page="arrivee"] .logo-overlay { transform: translate(-50%, -50%); }
+}

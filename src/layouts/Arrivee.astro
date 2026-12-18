@@ -1,0 +1,64 @@
+---
+/**
+ * L'accueil réservé (réglage de l'admin, Vidéos de fond ; src/pages/index.astro le choisit) : rien que le fond du site
+ * et le globe. Les vidéos passent l'une après l'autre ; un clic sur l'image, ou une flèche du clavier, zappe
+ * (src/scripts/background.ts). Le globe, en grand au milieu, bat avec la radio : un clic dessus la lance ou l'arrête,
+ * et le premier clic ou la première touche, n'importe où, la lance déjà (src/scripts/audio.ts). Ni en-tête, ni menu,
+ * ni panneaux, ni chat : aucun lien vers le reste du site, qui reste ouvert à qui connaît ses adresses.
+ *
+ * Une page à part, sans le ClientRouter : venue d'une autre rubrique, la navigation la charge en entier (router.ts ne
+ * trouve pas de <main id="page"> où la greffer).
+ */
+import Background from "../components/Background.astro";
+import { stream } from "../lib/station";
+import "../styles/socle.css";
+import "../styles/tele.css";
+import "../styles/arrivee.css";
+
+const title = "Parabole Radio — Live Community Radio • Paris";
+const description = "Parabole Radio — Union de la Jeunesse Internationale community radio. Live stream from Paris.";
+const url = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="fr" data-page="arrivee">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- L'allumage du téléviseur (src/styles/tele.css), comme dans Base.astro ; background.ts l'enlève une fois l'image arrivée. -->
+    <script is:inline>
+      if (!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) document.documentElement.classList.add("allumage");
+    </script>
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content="Union de la Jeunesse Internationale community radio. Live stream from Paris. Ça va péter !!!" />
+    <meta property="og:url" content={url} />
+    <meta name="twitter:card" content="summary" />
+    <!-- La chaîne affichée au zapping est en Monument Grotesk -->
+    <link rel="preload" href="/PARABOLE%20RADIO/FONTS/MonumentGrotesk-Bold.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- Les classes utilitaires du fond (fixed, inset-0…), comme dans Base.astro -->
+    <link rel="stylesheet" href="/PARABOLE%20RADIO/CSS/tailwind.css" />
+  </head>
+  <body class="antialiased">
+    <h1 class="sr-only">Parabole Radio, union de la jeunesse internationale community radio : le direct de Paris 18</h1>
+    <Background />
+    <!-- La lueur du globe, qui monte avec la musique (arrivee.ts) -->
+    <div class="arrivee-halo" aria-hidden="true"></div>
+    <!-- Le globe lui-même est dans le fond (Background.astro) ; cette touche transparente, posée dessus, lance ou arrête
+         la radio (data-ecouter, audio.ts) -->
+    <button id="ecouterGlobe" class="arrivee-ecouter" type="button" data-ecouter aria-pressed="false" aria-label="Écouter Parabole Radio en direct"
+    ></button>
+    <!-- Le lecteur, sans rien à montrer : son état (data-state) et le flux de la station, comme dans TopBar.astro -->
+    <div id="player" hidden data-state="off" data-air="off" data-flux={stream}></div>
+    <audio id="radioStream" preload="none"></audio>
+    <script>
+      import "../scripts/arrivee";
+    </script>
+  </body>
+</html>

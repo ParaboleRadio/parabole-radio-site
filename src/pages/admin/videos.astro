@@ -9,9 +9,10 @@
  * l'inscrire. Les fichiers qu'une action rend inutiles (ancien fichier remplacé, vidéo supprimée, envoi abandonné)
  * sont effacés du magasin ; ceux livrés avec le site ne sont jamais touchés.
  *
- * Le même écran règle le filtre cathodique posé sur tout le site (action « look ») : allumé ou éteint, et sa force ; et
- * les phrases du bandeau jaune de la ligne du bas, sur l'accueil (action « phrases ») : toute la liste, dans son ordre,
- * un champ « phrase » par phrase. Aucune phrase : le bandeau est caché.
+ * Le même écran règle l'accueil réservé (action « home », teaser=on|off) : allumé, l'accueil du site ne montre que
+ * les vidéos de fond et le globe ; le filtre cathodique posé sur tout le site (action « look ») : allumé ou éteint, et
+ * sa force ; et les phrases du bandeau jaune de la ligne du bas, sur l'accueil (action « phrases ») : toute la liste,
+ * dans son ordre, un champ « phrase » par phrase. Aucune phrase : le bandeau est caché.
  */
 import { readClipFile, readClipTitle } from "@parabole/cms";
 import type { Screen } from "../../components/admin/types";
@@ -28,7 +29,7 @@ if (Astro.request.method === "POST") {
   const text = (name: string) => String(data.get(name) ?? "");
   const id = text("id");
   /** La liste à jour, après une action réussie. */
-  const done = async (message?: string) => json({ ok: true, data: clipsData(await admin.listClips(), await admin.siteLook(), await admin.bannerPhrases()), message });
+  const done = async (message?: string) => json({ ok: true, data: clipsData(await admin.listClips(), await admin.siteLook(), await admin.bannerPhrases(), await admin.homeTeaser()), message });
   const refused = (errors: Record<string, string>, status = 422) => json({ ok: false, errors }, status);
 
   switch (text("intent")) {
@@ -112,6 +113,12 @@ if (Astro.request.method === "POST") {
       return done(`« ${removed.title || "Sans titre"} » supprimée`);
     }
 
+    case "home": {
+      const saved = await admin.saveHomeTeaser(text("teaser") === "on");
+      if (!saved.ok) return refused(saved.errors);
+      return done(saved.teaser ? "Accueil réservé : seulement les vidéos et le globe" : "Accueil complet rétabli");
+    }
+
     case "look": {
       const change: { crtFilter?: boolean; crtStrength?: number } = {};
       if (data.has("crtFilter")) change.crtFilter = text("crtFilter") === "on";
@@ -136,7 +143,7 @@ if (Astro.request.method === "POST") {
   return refused({ form: "Action inconnue." }, 400);
 }
 
-const screen: Screen = { name: "clips", title: "Vidéos de fond", data: clipsData(await admin.listClips(), await admin.siteLook(), await admin.bannerPhrases()) };
+const screen: Screen = { name: "clips", title: "Vidéos de fond", data: clipsData(await admin.listClips(), await admin.siteLook(), await admin.bannerPhrases(), await admin.homeTeaser()) };
 if (wantsJson(Astro.request)) return json(screen);
 ---
 

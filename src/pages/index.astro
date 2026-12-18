@@ -5,10 +5,35 @@
  * src/scripts/nowplaying.ts) et dont JUSTE AVANT déplie l'historique, PROGRAMMATION en haut à gauche (rétractable) et
  * l'antenne libre, le chat, à droite, au-dessus de la ligne du bas. Depuis les retours du 15 décembre, la page
  * n'ajoute plus rien à l'écran : ni l'affichage de ce qui passe en bas à gauche, ni le texte micrographique.
+ *
+ * L'accueil réservé (réglage de l'admin, Vidéos de fond) le remplace par une page à part (src/layouts/Arrivee.astro) :
+ * rien que les vidéos, qu'on zappe, et le globe en grand au milieu, qui bat avec la radio ; les autres pages restent
+ * ouvertes par leur adresse. Rendue à la demande pour lire ce réglage, gardée 30 secondes par le cache de Vercel : un
+ * changement dans l'admin arrive en une minute environ. Base injoignable (ou pas encore migrée) : l'accueil complet.
  */
+import Arrivee from "../layouts/Arrivee.astro";
 import Base from "../layouts/Base.astro";
+import { reader } from "../lib/cms";
+
+export const prerender = false;
+
+let reserve = false;
+try {
+  reserve = await (await reader()).getHomeTeaser();
+  Astro.response.headers.set("Cache-Control", "public, max-age=0, must-revalidate");
+  Astro.response.headers.set("Vercel-CDN-Cache-Control", "max-age=30, stale-while-revalidate=300");
+} catch (erreur) {
+  console.error("accueil : le réglage de l'accueil réservé est illisible, l'accueil complet", erreur);
+  Astro.response.headers.set("Cache-Control", "no-store");
+}
 ---
 
-<Base page="accueil">
-  <h1 class="sr-only">Parabole Radio, union de la jeunesse internationale community radio : le direct de Paris 18</h1>
-</Base>
+{
+  reserve ? (
+    <Arrivee />
+  ) : (
+    <Base page="accueil">
+      <h1 class="sr-only">Parabole Radio, union de la jeunesse internationale community radio : le direct de Paris 18</h1>
+    </Base>
+  )
+}

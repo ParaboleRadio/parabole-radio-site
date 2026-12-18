@@ -1,6 +1,6 @@
 /**
  * Les réglages du site public : le filtre cathodique posé sur tout le site, allumé ou non, et sa force ; les phrases
- * du bandeau jaune de la ligne du bas, sur l'accueil.
+ * du bandeau jaune de la ligne du bas, sur l'accueil ; l'accueil réservé (seulement les vidéos et le globe).
  */
 import { sql } from "drizzle-orm";
 import type { Tx } from "../access.ts";
@@ -44,4 +44,17 @@ export async function getBannerPhrases(tx: Tx): Promise<string[]> {
     .limit(1);
   const phrases = row?.phrases;
   return Array.isArray(phrases) && phrases.every((phrase) => typeof phrase === "string") ? phrases : [...DEFAULT_BANNER_PHRASES];
+}
+
+/**
+ * L'accueil réservé : allumé, l'accueil ne montre que les vidéos de fond et le globe (src/pages/index.astro). Lu dans
+ * la ligne entière (to_jsonb), comme les phrases : tant que la migration 0026 n'est pas appliquée, la colonne manque,
+ * et l'accueil reste complet au lieu d'une erreur. De même si la ligne manque.
+ */
+export async function getHomeTeaser(tx: Tx): Promise<boolean> {
+  const [row] = await tx
+    .select({ teaser: sql<unknown>`to_jsonb(${siteSettings}) -> 'home_teaser'` })
+    .from(siteSettings)
+    .limit(1);
+  return row?.teaser === true;
 }

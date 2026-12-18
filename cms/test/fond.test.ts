@@ -2,8 +2,8 @@
  * Les vidéos de fond (drizzle/0004_fond.sql, 0005_fond_acces.sql) : les clips d'origine posés par la migration, la
  * liste que lit le site, les règles d'accès, et les écritures de l'admin (ajout, titre, rotation, ordre, remplacement
  * du fichier, suppression) ; puis le filtre cathodique posé sur tout le site (drizzle/0021_reglages_du_site.sql,
- * 0022_reglages_du_site_acces.sql), allumé ou non, et sa force ; enfin les phrases du bandeau jaune de l'accueil
- * (drizzle/0025_bandeau_jaune.sql), réglées au même écran.
+ * 0022_reglages_du_site_acces.sql), allumé ou non, et sa force ; les phrases du bandeau jaune de l'accueil
+ * (drizzle/0025_bandeau_jaune.sql), réglées au même écran ; enfin l'accueil réservé (drizzle/0026_accueil_reserve.sql).
  */
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -310,6 +310,56 @@ describe("le bandeau jaune", () => {
       expect(await old.getSiteLook()).toEqual({ crtFilter: true, crtStrength: 150 });
       const [row] = await before.db.select({ phrases: siteSettings.bannerPhrases }).from(siteSettings);
       expect(row?.phrases).toEqual(ORIGIN_PHRASES);
+    } finally {
+      await before.close();
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("l'accueil réservé", () => {
+  it("est éteint d'origine : l'accueil complet, pour le site comme pour l'admin", async () => {
+    expect(await site().getHomeTeaser()).toBe(false);
+    expect(await editor.homeTeaser()).toBe(false);
+  });
+
+  it("s'allume et s'éteint depuis l'admin, sans toucher au filtre ni au bandeau ; le site suit", async () => {
+    expect(await editor.saveHomeTeaser(true)).toEqual({ ok: true, teaser: true });
+    expect(await site().getHomeTeaser()).toBe(true);
+    expect(await editor.homeTeaser()).toBe(true);
+    expect(await site().getSiteLook()).toEqual({ crtFilter: true, crtStrength: 100 });
+    expect(await site().getBannerPhrases()).toEqual([...DEFAULT_BANNER_PHRASES]);
+    expect(await editor.saveHomeTeaser(false)).toEqual({ ok: true, teaser: false });
+    expect(await site().getHomeTeaser()).toBe(false);
+  });
+
+  it("ne change ni pour le public ni pour un compte hors de l'équipe", async () => {
+    expect(await stranger.saveHomeTeaser(true)).toEqual({ ok: false, errors: { form: expect.any(String) } });
+    const update = await pgError(withViewer(connection.db, { role: "anon" }, (tx) => tx.update(siteSettings).set({ homeTeaser: true })));
+    expect(update.code).toBe("42501");
+    expect(await site().getHomeTeaser()).toBe(false);
+  });
+
+  it("reste éteint tant que la migration manque, puis la migration le pose éteint sans toucher aux autres réglages", async () => {
+    // Une base arrêtée juste avant l'accueil réservé (0025 appliquée, pas 0026), au filtre et au bandeau déjà réglés.
+    const folder = mkdtempSync(join(tmpdir(), "parabole-cms-avant-accueil-"));
+    cpSync(MIGRATIONS_FOLDER, folder, { recursive: true });
+    const journalFile = join(folder, "meta", "_journal.json");
+    const journal = JSON.parse(readFileSync(journalFile, "utf8")) as { entries: { tag: string }[] };
+    journal.entries = journal.entries.filter((entry) => entry.tag < "0026");
+    writeFileSync(journalFile, JSON.stringify(journal));
+    const before = await freshDb({ migrationsFolder: folder });
+    try {
+      await before.db.execute(sql`update site_settings set crt_strength = 150, banner_phrases = array['PARABOLE']`);
+      const old = createReader(before.db, { mediaBaseUrl: MEDIA_BASE });
+      expect(await old.getHomeTeaser()).toBe(false);
+
+      await before.migrate(MIGRATIONS_FOLDER);
+      expect(await old.getHomeTeaser()).toBe(false);
+      expect(await old.getSiteLook()).toEqual({ crtFilter: true, crtStrength: 150 });
+      expect(await old.getBannerPhrases()).toEqual(["PARABOLE"]);
+      const [row] = await before.db.select({ teaser: siteSettings.homeTeaser }).from(siteSettings);
+      expect(row?.teaser).toBe(false);
     } finally {
       await before.close();
       rmSync(folder, { recursive: true, force: true });

@@ -35,7 +35,7 @@ import {
   type ChatSettingsChange,
 } from "./chat.ts";
 import { addClip, deleteClip, getClip, listClips, moveClip, replaceClipFile, updateClip, type ClipAdd, type ClipChange } from "./clips.ts";
-import { getBannerPhrases, getSiteLook, saveBannerPhrases, saveSiteLook } from "./site.ts";
+import { getBannerPhrases, getHomeTeaser, getSiteLook, saveBannerPhrases, saveHomeTeaser, saveSiteLook } from "./site.ts";
 import type { SiteLook } from "../read/site.ts";
 import { addEventPhotos, captionEventPhoto, deleteEvent, eventChoices, getEvent, listEvents, orderEventPhotos, removeEventPhoto, saveEvent, type AdminEventFilters, type EventSave } from "./events.ts";
 import type { NotSaved } from "./common.ts";
@@ -207,6 +207,10 @@ export function createAdmin(db: Db, userId: string) {
     bannerPhrases: () => as((tx) => getBannerPhrases(tx)),
     /** Remplace les phrases du bandeau jaune (20 au plus, de 60 caractères au plus) ; une liste vide cache le bandeau. */
     saveBannerPhrases: (phrases: readonly string[]) => saving(() => as((tx) => saveBannerPhrases(tx, phrases))),
+    /** L'accueil réservé : seulement les vidéos de fond et le globe au milieu. */
+    homeTeaser: () => as((tx) => getHomeTeaser(tx)),
+    /** Allume ou éteint l'accueil réservé. */
+    saveHomeTeaser: (on: boolean) => saving(() => as((tx) => saveHomeTeaser(tx, on))),
     /** La page À propos et le corps des mentions légales, ou null si sa ligne manque dans la base. */
     about: () => as((tx) => getAbout(tx)),
     /** Enregistre les textes de la page À propos, et les mentions légales. */

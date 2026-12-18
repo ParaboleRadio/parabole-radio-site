@@ -1081,6 +1081,10 @@ export const applicationSettings = pgTable(
  * Les phrases d'origine sont celles du site d'avant, sans « CLIQUER ICI » : le bandeau ne se clique plus
  * (DEFAULT_BANNER_PHRASES, src/read/site.ts, les mêmes). La base n'en garde que 20, ni vides ni nulles ; leur longueur
  * (60 caractères au plus), c'est l'admin qui la vérifie (src/admin/site.ts).
+ *
+ * L'accueil réservé (home_teaser) : allumé, l'accueil du site ne montre que les vidéos de fond, qu'on zappe, et le
+ * globe en grand au milieu, qui bat avec la radio ; les autres pages restent ouvertes à qui connaît leur adresse.
+ * Éteint d'origine : l'accueil complet.
  */
 export const siteSettings = pgTable(
   "site_settings",
@@ -1094,6 +1098,7 @@ export const siteSettings = pgTable(
       .default(
         sql`ARRAY['RECHERCHE DE CONTRIBUTEURS RADIO', 'LOOKING FOR RADIO CONTRIBUTORS', 'DJ''S', 'PODCASTS', 'GENRES SPECIALISTS', 'MUSIC ENTHUSIASTS', 'PARABOLE RADIO COMING SOON', 'CA VA PETER !!']::text[]`,
       ),
+    homeTeaser: boolean("home_teaser").notNull().default(false),
     updatedAt: updatedAt(),
   },
   (t) => [

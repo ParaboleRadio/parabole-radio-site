@@ -30,8 +30,9 @@ export const radioControl: RadioControl | null = (function audioControl() {
   const radio = document.getElementById("radioStream") as HTMLAudioElement | null;
   const btn = document.getElementById("soundToggle");
   const player = playerEl;
-  const volume = document.getElementById("playerVolume") as HTMLInputElement;
-  const status = document.getElementById("playerStatus")!;
+  // Le volume, la touche muet et le témoin ON AIR sont dans l'en-tête ; l'accueil réservé (Arrivee.astro) n'en a pas.
+  const volume = document.getElementById("playerVolume") as HTMLInputElement | null;
+  const status = document.getElementById("playerStatus");
   if (!v || !radio || !player) return null;
   v.muted = true; // les vidéos muettes par défaut
   v.volume = 0.7;
@@ -94,7 +95,7 @@ export const radioControl: RadioControl | null = (function audioControl() {
 
   function setState(state: string) {
     player!.dataset.state = state;
-    status.textContent = onAir; // la connexion se voit au témoin qui clignote et à la touche ÉCOUTER, pas ici
+    if (status) status.textContent = onAir; // la connexion se voit au témoin qui clignote et à la touche ÉCOUTER, pas ici
   }
   const restState = () => setState(STREAM_URL ? "idle" : "off");
   // la touche RADIO / VIDÉO montre la source qui joue (allumée) ; un clic passe à l'autre
@@ -195,39 +196,46 @@ export const radioControl: RadioControl | null = (function audioControl() {
   // Le volume, gardé dans ce navigateur, et une touche muet. Avec l'analyse, les deux sont un gain placé à côté de la
   // prise de BEAT : il lit le son à plein niveau. Un iPhone ne laisse pas une page régler le volume (ce sont les
   // boutons du téléphone) : là, seule la touche muet reste.
-  const volumeWrap = document.getElementById("playerVolumeWrap")!;
-  const mute = document.getElementById("playerMute")!;
+  const volumeWrap = document.getElementById("playerVolumeWrap");
+  const mute = document.getElementById("playerMute");
+  /** Sans curseur (l'accueil réservé) : le volume gardé dans ce navigateur, sinon celui de départ du curseur. */
+  let level = 90;
   let muted = false;
   const probe = document.createElement("audio");
   probe.volume = 0.5;
   if (probe.volume !== 0.5) player.dataset.novolume = "";
   function applyVolume() {
-    const level = Number(volume.value) / 100;
+    if (volume) level = Number(volume.value);
+    const gain = level / 100;
     if (analysis.gain) {
       radio!.volume = 1;
       radio!.muted = false;
-      analysis.gain.gain.value = muted ? 0 : level;
+      analysis.gain.gain.value = muted ? 0 : gain;
     } else {
-      radio!.volume = level;
+      radio!.volume = gain;
       radio!.muted = muted;
     }
-    volumeWrap.style.setProperty("--v", volume.value + "%"); // la partie allumée de la rampe
-    volumeWrap.classList.toggle("muted", muted);
-    mute.setAttribute("aria-pressed", String(muted));
+    volumeWrap?.style.setProperty("--v", level + "%"); // la partie allumée de la rampe
+    volumeWrap?.classList.toggle("muted", muted);
+    mute?.setAttribute("aria-pressed", String(muted));
   }
   try {
     const saved = localStorage.getItem("parabole_volume");
-    if (saved !== null) volume.value = saved;
+    if (saved !== null && Number.isFinite(Number(saved))) {
+      level = Math.min(100, Math.max(0, Number(saved)));
+      if (volume) volume.value = saved;
+    }
   } catch (e) {}
   applyVolume();
-  volume.addEventListener("input", () => {
-    muted = false; // bouger le volume remet le son
-    applyVolume();
-    try {
-      localStorage.setItem("parabole_volume", volume.value);
-    } catch (e) {}
-  });
-  mute.addEventListener("click", () => {
+  if (volume)
+    volume.addEventListener("input", () => {
+      muted = false; // bouger le volume remet le son
+      applyVolume();
+      try {
+        localStorage.setItem("parabole_volume", volume.value);
+      } catch (e) {}
+    });
+  mute?.addEventListener("click", () => {
     muted = !muted;
     applyVolume();
   });
@@ -297,7 +305,7 @@ export const radioControl: RadioControl | null = (function audioControl() {
     setOnAir(on) {
       onAir = on ? "ON AIR" : "OFF AIR";
       player.dataset.air = on ? "on" : "off";
-      status.textContent = onAir;
+      if (status) status.textContent = onAir;
     },
     setMeta(d) {
       if (!("mediaSession" in navigator) || typeof MediaMetadata === "undefined") return;

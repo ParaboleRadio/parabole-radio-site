@@ -1,10 +1,11 @@
 /**
- * Les réglages du site public dans l'admin (écran Vidéos de fond) : le filtre cathodique posé sur tout le site,
- * allumé ou éteint, et sa force ; les phrases du bandeau jaune de la ligne du bas, sur l'accueil. Une seule ligne,
- * posée par la migration ; l'équipe la change (la base refuse les autres sans erreur, d'où la vérification du retour).
+ * Les réglages du site public dans l'admin (écran Vidéos de fond) : l'accueil réservé (seulement les vidéos et le
+ * globe) ; le filtre cathodique posé sur tout le site, allumé ou éteint, et sa force ; les phrases du bandeau jaune de
+ * la ligne du bas, sur l'accueil. Une seule ligne, posée par la migration ; l'équipe la change (la base refuse les
+ * autres sans erreur, d'où la vérification du retour).
  */
 import type { Tx } from "../access.ts";
-import { getBannerPhrases, getSiteLook, type SiteLook } from "../read/site.ts";
+import { getBannerPhrases, getHomeTeaser, getSiteLook, type SiteLook } from "../read/site.ts";
 import { siteSettings } from "../schema.ts";
 import type { NotSaved } from "./common.ts";
 import type { FieldErrors } from "./input.ts";
@@ -21,7 +22,7 @@ export const BANNER_PHRASES = { max: 20, length: 60 } as const;
 /** Le message d'un compte qui n'a pas le droit de changer les réglages (la base n'a rien écrit). */
 const NOT_ALLOWED = "Les réglages du site n'ont pas été enregistrés : ton compte n'a pas le droit de les changer.";
 
-export { getBannerPhrases, getSiteLook };
+export { getBannerPhrases, getHomeTeaser, getSiteLook };
 
 /** Change le filtre cathodique : allumé ou non, et sa force (arrondie, entre 10 et 200 %). */
 export async function saveSiteLook(tx: Tx, change: Partial<SiteLook>): Promise<{ ok: true; look: SiteLook } | NotSaved> {
@@ -66,4 +67,13 @@ export async function saveBannerPhrases(tx: Tx, input: readonly unknown[]): Prom
   if (Object.keys(errors).length) return { ok: false, errors };
   const [saved] = await tx.update(siteSettings).set({ bannerPhrases: phrases }).returning({ phrases: siteSettings.bannerPhrases });
   return saved ? { ok: true, phrases: saved.phrases } : { ok: false, errors: { form: NOT_ALLOWED } };
+}
+
+/**
+ * Allume ou éteint l'accueil réservé : allumé, l'accueil ne montre que les vidéos de fond, qu'on zappe, et le globe au
+ * milieu ; les autres pages restent ouvertes par leur adresse. Rend l'état enregistré.
+ */
+export async function saveHomeTeaser(tx: Tx, on: boolean): Promise<{ ok: true; teaser: boolean } | NotSaved> {
+  const [saved] = await tx.update(siteSettings).set({ homeTeaser: on === true }).returning({ teaser: siteSettings.homeTeaser });
+  return saved ? { ok: true, teaser: saved.teaser } : { ok: false, errors: { form: NOT_ALLOWED } };
 }
