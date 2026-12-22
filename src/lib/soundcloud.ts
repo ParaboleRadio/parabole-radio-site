@@ -24,7 +24,7 @@ export function soundcloudApp(origin = SITE_ORIGIN): SoundCloudApp | null {
 }
 
 /** Le MP3 d'une émission, en flux depuis le seau, avec sa taille exacte. */
-async function readAudio(key: string): Promise<{ body: ReadableStream<Uint8Array>; size: number }> {
+export async function readAudio(key: string): Promise<{ body: ReadableStream<Uint8Array>; size: number }> {
   const answer = await fetch(await readUrl(key, "son.mp3"));
   if (!answer.ok || !answer.body) throw new Error(`le seau ne rend pas le son (${answer.status})`);
   const size = Number(answer.headers.get("content-length")) || (await headSize(key));

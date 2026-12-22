@@ -8,6 +8,10 @@
     {
       "path": "/api/cron/soundcloud",
       "schedule": "30 6 * * *"
+    },
+    {
+      "path": "/api/cron/drive",
+      "schedule": "30 7 * * *"
     }
   ],
   "fluid": true

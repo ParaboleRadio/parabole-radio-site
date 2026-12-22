@@ -21,6 +21,7 @@ import {
   DownloadIcon,
   EnvelopeClosedIcon,
   ExclamationTriangleIcon,
+  ExternalLinkIcon,
   InstagramLogoIcon,
   Link2Icon,
   ResetIcon,
@@ -411,7 +412,7 @@ function Line({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   );
 }
 
-/** Le son : le MP3 à écouter ici (le lecteur ne charge rien avant le clic) ou à télécharger, ou le lien d'une playlist. */
+/** Le son : le MP3 à écouter ici (le lecteur ne charge rien avant le clic) ou à télécharger, sa copie dans Google Drive une fois archivé (9.19), ou le lien d'une playlist. */
 function Sound({ sheet }: { sheet: ApplicationSheet }) {
   if (sheet.sound) {
     const listen = `/admin/api/son/${sheet.sound.id}`;
@@ -427,16 +428,26 @@ function Sound({ sheet }: { sheet: ApplicationSheet }) {
             </Text>
           )}
         </Flex>
-        <audio controls preload="none" src={listen} className="admin-audio">
-          <a href={`${listen}?telecharger`} download>
-            Télécharger le son
-          </a>
-        </audio>
-        <Button variant="soft" size="2" asChild className="admin-align-start">
-          <a href={`${listen}?telecharger`} download>
-            <DownloadIcon /> Télécharger le MP3
-          </a>
-        </Button>
+        {sheet.sound.archived ? (
+          <Button variant="soft" size="2" asChild className="admin-align-start">
+            <a href={listen} target="_blank" rel="noopener noreferrer">
+              <ExternalLinkIcon /> Ouvrir dans Google Drive
+            </a>
+          </Button>
+        ) : (
+          <>
+            <audio controls preload="none" src={listen} className="admin-audio">
+              <a href={`${listen}?telecharger`} download>
+                Télécharger le son
+              </a>
+            </audio>
+            <Button variant="soft" size="2" asChild className="admin-align-start">
+              <a href={`${listen}?telecharger`} download>
+                <DownloadIcon /> Télécharger le MP3
+              </a>
+            </Button>
+          </>
+        )}
       </Flex>
     );
   }

@@ -13,6 +13,8 @@
  *     (@parabole/cms/envois) ;
  *   - la publication sur SoundCloud : le compte relié (OAuth 2.1 avec PKCE) et l'envoi des émissions diffusées
  *     (aPublier, publier, pour la tâche du matin ; prendre puis envoyer, pour « Publier maintenant ») ;
+ *   - les archives dans Google Drive : le compte relié, la copie des MP3 publiés et le ménage du seau R2
+ *     (archiverSuivante, viderSeau, pour la tâche qui suit SoundCloud) ;
  *   - les candidatures (createCandidatures, pour la page /candidater et la tâche de nuit) et leurs règles, aussi dans le
  *     navigateur (@parabole/cms/candidatures).
  */
@@ -79,6 +81,21 @@ export {
   type PublishDeps,
   type SoundCloudApp,
 } from "./soundcloud/index.ts";
+export {
+  archiverSuivante,
+  compteDrive,
+  delierDrive,
+  driveAuthorizeUrl,
+  DriveError,
+  driveFolderUrl,
+  etatArchives,
+  relierDrive,
+  resteAArchiver,
+  viderSeau,
+  type ArchiveDeps,
+  type Archived,
+  type DriveApp,
+} from "./drive/index.ts";
 export * from "./envois/navigateur.ts";
 export {
   createReader,

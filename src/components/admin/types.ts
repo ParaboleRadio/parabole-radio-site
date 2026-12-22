@@ -86,6 +86,8 @@ export type DashboardData = {
   cycle: { group1Start: string; blockDays: number; deadlineDays: number } | null;
   /** La publication sur SoundCloud (9.14) : l'appli réglée, et le compte relié (son nom, son adresse, depuis quand). */
   soundcloud: { ready: boolean; account: { username: string; url: string | null; since: string } | null };
+  /** Les archives dans Google Drive (9.19) : l'appli réglée, le compte relié (son dossier, ce qui le bloque), les copies faites, à faire, en échec. */
+  drive: { ready: boolean; account: { email: string; folder: string | null; error: string | null; since: string } | null; archived: number; waiting: number; failed: number };
   drafts: { href: string; title: string; kind: "show" | "artist"; since: string }[];
   radiocult: RadioCultPanel;
 };
@@ -213,6 +215,9 @@ export type AudioView = {
   title: string;
   duration: string;
   seconds: number | null;
+  /** Sa copie dans Google Drive (9.19), s'il y en a une ; `archived` : il ne reste qu'elle, le seau ne l'a plus. */
+  drive: string | null;
+  archived: boolean;
 };
 
 /** L'envoi d'un show : qui, quand, pour quel bloc, son mot ; ses fichiers ; les créneaux où il peut aller. */
@@ -531,7 +536,7 @@ export type ApplicationSheet = {
   bio: string | null;
   photo: MediaView | null;
   /** Le MP3 envoyé (puis celui de l'émission, une fois validée) : à écouter par /admin/api/son/<id>. */
-  sound: { id: string; fileName: string; size: string | null } | null;
+  sound: { id: string; fileName: string; size: string | null; archived: boolean } | null;
   /** Le lien d'une playlist envoyée sans MP3. */
   listenUrl: string | null;
   /** Sa tracklist, morceau par morceau (une candidature d'avant les cases : lue comme une tracklist collée). */

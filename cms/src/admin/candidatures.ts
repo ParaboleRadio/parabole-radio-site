@@ -85,7 +85,7 @@ export type AdminApplication = AdminApplicationRow & {
   note: string | null;
   styles: { slug: string; name: string }[];
   /** Le son, à écouter et télécharger (/admin/api/son/<id>). */
-  sound: { id: string; fileName: string; sizeBytes: number | null; status: string } | null;
+  sound: { id: string; fileName: string; sizeBytes: number | null; status: string; archived: boolean } | null;
   /** La fiche et l'émission nées de la validation. */
   artist: { id: string; name: string; status: ContentStatus } | null;
   show: { id: string; title: string; status: ContentStatus } | null;
@@ -171,7 +171,7 @@ export async function getApplication(tx: Tx, id: string): Promise<AdminApplicati
     .orderBy(asc(tag.name));
   // Le son : celui de la candidature, ou, une fois validée, celui de son émission.
   const [sound] = await tx
-    .select({ id: audioFile.id, fileName: audioFile.fileName, sizeBytes: audioFile.sizeBytes, status: audioFile.status })
+    .select({ id: audioFile.id, fileName: audioFile.fileName, sizeBytes: audioFile.sizeBytes, status: audioFile.status, archived: sql<boolean>`${audioFile.bucketClearedAt} is not null` })
     .from(audioFile)
     .where(and(row.showId ? or(eq(audioFile.applicationId, id), and(eq(audioFile.showId, row.showId), eq(audioFile.role, "main"))) : eq(audioFile.applicationId, id), sql`${audioFile.status} <> 'uploading'`))
     .limit(1);
