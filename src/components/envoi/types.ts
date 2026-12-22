@@ -28,7 +28,7 @@ export type EnvoiRow = {
 
 export type EnvoiPageData = {
   jeton: string;
-  artist: { name: string; pronouns: string; group: 1 | 2 | null; bio: string; photo: MediaView | null };
+  artist: { name: string; pronouns: string; bio: string; photo: MediaView | null };
   blocks: EnvoiBlock[];
   rows: EnvoiRow[];
   facets: FacetChoice[];

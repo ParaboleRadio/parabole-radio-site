@@ -630,6 +630,8 @@ button.admin-image-tile:focus-visible { outline: 2px solid var(--focus-8); outli
   position: relative; display: grid; grid-template-columns: 18px 24px 84px minmax(0, 1fr) minmax(0, 1.25fr) 28px 28px;
   gap: 4px; align-items: center; min-height: 40px; padding: 3px 8px 3px 6px;
 }
+/* Sans la colonne des minutages (la page d'envoi d'un résident) : l'artiste et le titre prennent sa place. */
+.admin-tracks[data-untimed] .admin-track { grid-template-columns: 18px 24px minmax(0, 1fr) minmax(0, 1.25fr) 28px 28px; }
 .admin-track + .admin-track, .admin-link + .admin-link { box-shadow: inset 0 1px var(--gray-a3); }
 .admin-track:hover, .admin-link:hover { background: var(--gray-a2); }
 .admin-track-head { min-height: 32px; color: var(--gray-10); font-size: var(--font-size-1); font-weight: 500; }
@@ -771,7 +773,7 @@ input.admin-track-start { font-family: var(--code-font-family); font-variant-num
   .admin-props-error { margin-left: 0; }
   .admin-section { margin-top: 32px; }
 
-  /* La tracklist sur deux lignes : minutage et artiste, puis le titre. */
+  /* La tracklist sur deux lignes : minutage et artiste, puis le titre (sans minutage : l'artiste, puis le titre). */
   .admin-track-head { display: none; }
   /* Pas de survol au doigt : la poignée et le menu restent visibles. */
   .admin-track :is(.admin-grip, .admin-track-menu, button.admin-track-hopper:not([data-filled])), .admin-link :is(.admin-grip) { opacity: 1; }
@@ -780,6 +782,7 @@ input.admin-track-start { font-family: var(--code-font-family); font-variant-num
     grid-template-areas: "grip start artist hopper menu" "grip title title title title";
     row-gap: 2px; padding: 6px 6px 6px 4px;
   }
+  .admin-tracks[data-untimed] .admin-track { grid-template-columns: 18px minmax(0, 1fr) 30px 30px; grid-template-areas: "grip artist hopper menu" "grip title title title"; }
   .admin-track-head + .admin-track { box-shadow: none; }
   .admin-track > .admin-grip { grid-area: grip; align-self: stretch; height: auto; }
   .admin-track-number { display: none; }

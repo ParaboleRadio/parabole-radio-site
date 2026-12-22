@@ -38,7 +38,8 @@ export function pageData(jeton: string, page: EnvoiPage, now = new Date()): Envo
   };
   return {
     jeton,
-    artist: { name: page.artist.name, pronouns: page.artist.pronouns ?? "", group: page.artist.group, bio: page.artist.bio ?? "", photo: mediaView(page.artist.photo) },
+    // Le numéro de son groupe ne part pas vers la page : il sert ici à calculer ses blocs, la personne n'a pas à le lire.
+    artist: { name: page.artist.name, pronouns: page.artist.pronouns ?? "", bio: page.artist.bio ?? "", photo: mediaView(page.artist.photo) },
     blocks: page.blocks.map(({ block, late }) => ({
       start: block.start,
       label: `du ${dayLabel(block.start)} au ${dayLabel(block.end)}`,

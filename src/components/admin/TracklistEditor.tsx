@@ -5,6 +5,10 @@
  * la poignée ; le menu « … » de chaque ligne fait le reste. « Coller une tracklist » lit un texte collé et montre ce
  * qui sera ajouté, avant de l'ajouter.
  *
+ * La page d'envoi d'un résident reprend ce tableau sans la colonne des minutages (`timing`), comme elle le reprend
+ * sans celle des liens Hopper (`hopper`) : on n'y demande que l'artiste et le titre. Ce qu'une ligne porte déjà dans
+ * une colonne cachée (un minutage ou un lien posé par l'équipe, ou venu d'un envoi plus ancien) reste sur sa ligne.
+ *
  * Radix Themes n'a pas de tableau éditable : les cases sont des champs simples, aux couleurs du thème.
  */
 import { parseTracklist, type TrackLine } from "@parabole/cms/tracklist";
@@ -31,12 +35,16 @@ const LABELS: Record<(typeof FIELDS)[number], string> = { start: "Minutage", art
 
 const morceaux = (n: number) => counted(n, "morceau", "morceaux");
 
-/** `hopper` : la colonne des liens Hopper ; la page d'envoi d'un résident s'en passe (l'équipe les ajoute). */
+/**
+ * `hopper` : la colonne des liens Hopper ; la page d'envoi d'un résident s'en passe (l'équipe les ajoute).
+ * `timing` : la colonne des minutages ; la page d'envoi s'en passe aussi, et un minutage collé y est laissé de côté.
+ */
 export function TracklistEditor({
   rows,
   onChange,
   errors,
   hopper = true,
+  timing = true,
   title = "Tracklist",
   empty = "Pas encore de morceau. Colle toute la tracklist d'un coup, telle que l'artiste l'a envoyée, ou ajoute les morceaux un par un.",
 }: {
@@ -44,6 +52,7 @@ export function TracklistEditor({
   onChange(rows: TrackRow[]): void;
   errors: FieldErrors;
   hopper?: boolean;
+  timing?: boolean;
   /** Le titre du bloc : la page d'envoi y met le numéro de son étape. */
   title?: ReactNode;
   /** Ce qu'on lit quand elle est vide : la page d'envoi s'adresse à l'artiste lui-même. */
@@ -54,6 +63,9 @@ export function TracklistEditor({
   const list = useRef<HTMLDivElement | null>(null);
   // La case où aller une fois la ligne ajoutée ou déplacée : posée après le rendu, quand elle existe.
   const nextFocus = useRef<{ index: number; field: Cell } | null>(null);
+  // Les cases montrées, et les champs qu'on voit : une ligne vide à l'œil est une ligne vide.
+  const cells = timing ? CELLS : CELLS.filter((field) => field !== "start");
+  const shown = FIELDS.filter((field) => (field === "start" ? timing : field === "hopperUrl" ? hopper : true));
 
   const update = (index: number, field: (typeof FIELDS)[number], value: string) => onChange(rows.map((row, i) => (i === index ? { ...row, [field]: value } : row)));
   const remove = (index: number) => onChange(rows.filter((_, i) => i !== index));
@@ -68,7 +80,7 @@ export function TracklistEditor({
   });
   const add = (at = rows.length) => {
     onChange([...rows.slice(0, at), trackRow(), ...rows.slice(at)]);
-    focusAfter(at, "start");
+    focusAfter(at, cells[0]!);
   };
   const move = (from: number, to: number, field?: Cell) => {
     if (to < 0 || to >= rows.length) return;
@@ -135,6 +147,7 @@ export function TracklistEditor({
       ) : (
         <div
           className="admin-tracks"
+          data-untimed={!timing || undefined}
           ref={(element) => {
             list.current = element;
             sortable.container.current = element;
@@ -143,7 +156,7 @@ export function TracklistEditor({
           <div className="admin-track admin-track-head" aria-hidden>
             <span />
             <span>#</span>
-            {CELLS.map((field) => (
+            {cells.map((field) => (
               <span key={field} className={`admin-track-${field}`}>
                 {LABELS[field]}
               </span>
@@ -165,7 +178,7 @@ export function TracklistEditor({
                   <DragHandleDots2Icon />
                 </span>
                 <span className="admin-track-number">{index + 1}</span>
-                {CELLS.map((field) => (
+                {cells.map((field) => (
                   <input
                     key={field}
                     className={`admin-cell admin-track-${field}`}
@@ -231,9 +244,10 @@ export function TracklistEditor({
         open={pasting}
         onOpenChange={setPasting}
         hopper={hopper}
+        timing={timing}
         hasRows={rows.length > 0}
         onAdd={(lines, replace) => {
-          const kept = replace ? [] : rows.filter((row) => FIELDS.some((field) => row[field].trim()));
+          const kept = replace ? [] : rows.filter((row) => shown.some((field) => row[field].trim()));
           onChange([...kept, ...lines.map((line) => trackRow(line))]);
           setPasting(false);
         }}
@@ -314,9 +328,24 @@ function HopperLink({ index, value, error, onChange }: { index: number; value: s
 }
 
 /** Le dialogue « Coller une tracklist » : le texte, ce qui en est lu, puis Ajouter (à la fin) ou Remplacer. */
-function PasteDialog({ open, onOpenChange, hasRows, onAdd, hopper }: { open: boolean; onOpenChange(open: boolean): void; hasRows: boolean; onAdd(lines: TrackLine[], replace: boolean): void; hopper: boolean }) {
+function PasteDialog({
+  open,
+  onOpenChange,
+  hasRows,
+  onAdd,
+  hopper,
+  timing,
+}: {
+  open: boolean;
+  onOpenChange(open: boolean): void;
+  hasRows: boolean;
+  onAdd(lines: TrackLine[], replace: boolean): void;
+  hopper: boolean;
+  timing: boolean;
+}) {
   const [text, setText] = useState("");
-  const lines = parseTracklist(text);
+  // Sans la colonne des minutages, celui d'une ligne collée est lu (l'artiste et le titre se rangent) puis laissé.
+  const lines = parseTracklist(text, { timecodes: timing });
   const incomplete = lines.filter((line) => !line.artist || !line.title).length;
   const finish = (replace: boolean) => {
     onAdd(lines, replace);
@@ -327,7 +356,8 @@ function PasteDialog({ open, onOpenChange, hasRows, onAdd, hopper }: { open: boo
       <Dialog.Content maxWidth="760px">
         <Dialog.Title>Coller une tracklist</Dialog.Title>
         <Dialog.Description size="2" color="gray" mb="3">
-          Une ligne par morceau : le minutage (m:ss ou h:mm:ss, facultatif), l'artiste, un tiret, le titre. Les numéros, les crochets
+          Une ligne par morceau : {timing ? "le minutage (m:ss ou h:mm:ss, facultatif), " : ""}l'artiste, un tiret, le titre. Les numéros
+          {timing ? ", les crochets" : ""}
           {hopper ? ", les liens Hopper" : ""} et les colonnes copiées d'un tableur sont reconnus.
         </Dialog.Description>
         <TextArea
@@ -335,7 +365,7 @@ function PasteDialog({ open, onOpenChange, hasRows, onAdd, hopper }: { open: boo
           onChange={(event) => setText(event.target.value)}
           rows={8}
           autoFocus
-          placeholder={"0:00 Artiste – Titre\n12:30 Artiste – Titre\n1:02:15 Artiste – Titre"}
+          placeholder={timing ? "0:00 Artiste – Titre\n12:30 Artiste – Titre\n1:02:15 Artiste – Titre" : "Artiste – Titre\nArtiste – Titre\nArtiste – Titre"}
           className="admin-mono"
           aria-label="Tracklist en texte"
         />
@@ -358,7 +388,7 @@ function PasteDialog({ open, onOpenChange, hasRows, onAdd, hopper }: { open: boo
               <Table.Root size="1" variant="surface">
                 <Table.Header>
                   <Table.Row>
-                    <Table.ColumnHeaderCell>Minutage</Table.ColumnHeaderCell>
+                    {timing && <Table.ColumnHeaderCell>Minutage</Table.ColumnHeaderCell>}
                     <Table.ColumnHeaderCell>Artiste</Table.ColumnHeaderCell>
                     <Table.ColumnHeaderCell>Titre</Table.ColumnHeaderCell>
                     {hopper && <Table.ColumnHeaderCell>Hopper</Table.ColumnHeaderCell>}
@@ -367,7 +397,7 @@ function PasteDialog({ open, onOpenChange, hasRows, onAdd, hopper }: { open: boo
                 <Table.Body>
                   {lines.map((line, index) => (
                     <Table.Row key={index}>
-                      <Table.Cell className="admin-mono">{line.start || "—"}</Table.Cell>
+                      {timing && <Table.Cell className="admin-mono">{line.start || "—"}</Table.Cell>}
                       <Table.Cell>{line.artist || <Text color="amber">manque</Text>}</Table.Cell>
                       <Table.Cell>{line.title || <Text color="amber">manque</Text>}</Table.Cell>
                       {hopper && <Table.Cell>{line.hopperUrl ? "✓" : ""}</Table.Cell>}
