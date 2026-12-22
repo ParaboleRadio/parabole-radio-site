@@ -105,19 +105,20 @@ export async function showSheet(admin: Admin, show: AdminShow | null): Promise<S
     artists: choices.artists,
     tags: [...choices.tags, ...others],
     facets: choices.facets,
-    envoi: show ? await envoiView(admin, show.id) : { submission: null, main: null, parts: [], candidates: [], ready: r2Ready(), soundcloud: soundcloudReady() ? "unlinked" : "off" },
+    envoi: show ? await envoiView(admin, show.id) : { submission: null, main: null, parts: [], slots: [], ready: r2Ready(), soundcloud: soundcloudReady() ? "unlinked" : "off" },
   };
 }
 
 /**
  * Ce qu'un show a reçu d'un résident (cms/README.md, 9.12) : l'envoi, son son et ses morceaux, à écouter et à
- * télécharger par l'admin, et les créneaux où il peut aller s'il attend le sien.
+ * télécharger par l'admin, et la grille où le rattacher s'il attend son créneau.
  */
 export async function envoiView(admin: Admin, showId: string): Promise<EnvoiView> {
   const [sent, files] = await Promise.all([admin.submissionOf(showId), admin.audioFilesOf(showId)]);
   const main = files.find((file) => file.role === "main");
-  const [candidates, account] = await Promise.all([
+  const [candidates, grid, account] = await Promise.all([
     sent?.waiting ? admin.attachCandidates(showId) : [],
+    sent?.waiting ? admin.gridSlots() : [],
     // Le compte SoundCloud ne compte que pour un son à publier.
     main && soundcloudReady() ? database().then(compteSoundCloud).catch(() => null) : null,
   ]);
@@ -155,7 +156,15 @@ export async function envoiView(admin: Admin, showId: string): Promise<EnvoiView
       : null,
     main: main ? audio(main) : null,
     parts: files.filter((file) => file.role === "part").map(audio),
-    candidates: candidates.map((slot) => ({ id: slot.id, title: slot.title, when: parisDateTime(slot.broadcastAt) })),
+    slots: grid.map((slot) => ({
+      id: slot.id,
+      title: slot.title,
+      when: parisDateTime(slot.broadcastAt),
+      artists: slot.artists.join(", "),
+      past: slot.broadcastAt.getTime() < now,
+      suggested: candidates.some((one) => one.id === slot.id),
+      taken: slot.taken,
+    })),
     ready: r2Ready(),
     soundcloud: !soundcloudReady() ? "off" : account ? "linked" : "unlinked",
   };

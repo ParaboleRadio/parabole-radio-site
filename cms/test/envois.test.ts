@@ -352,6 +352,29 @@ describe("les envois des résidents", () => {
       expect(await editor.attachSubmission((c as { showId: string }).showId, free)).toMatchObject({ ok: true, id: free });
     });
 
+    it("se fait aussi à la main sur un créneau d'un autre artiste, hors du bloc, choisi dans toute la grille", async () => {
+      const d = await envois().deposer(token, form({ title: "Épisode D", main: (await uploadFor("D")).id }), arrivedLast);
+      const from = (d as { showId: string }).showId;
+      const elsewhere = await slot("Carte blanche", "2027-02-20T19:00:00Z", other.id);
+      const published = await slot("Déjà en ligne", "2027-02-21T19:00:00Z", other.id);
+      await db.update(show).set({ status: "published" }).where(eq(show.id, published));
+      const old = await slot("Trop ancien", "2026-09-01T19:00:00Z", other.id);
+      // Rien de proposé d'office : le créneau n'est ni à cet artiste, ni dans son bloc.
+      expect((await editor.attachCandidates(from, { now: DEC1 })).map((one) => one.id)).not.toContain(elsewhere);
+      const grid = await editor.gridSlots({ now: DEC1 });
+      expect(grid.find((one) => one.id === elsewhere)).toEqual({ id: elsewhere, title: "Carte blanche", broadcastAt: at("2027-02-20T19:00:00Z"), artists: ["Autre"], taken: null });
+      expect(grid.find((one) => one.id === published)?.taken).toBe("published");
+      expect(grid.find((one) => one.title === "Épisode A")?.taken).toBe("filled");
+      expect(grid.some((one) => one.id === old || one.id === from)).toBe(false);
+      expect(grid.map((one) => one.broadcastAt.getTime())).toEqual(grid.map((one) => one.broadcastAt.getTime()).sort((a, b) => a - b));
+      expect(await editor.attachSubmission(from, published)).toMatchObject({ ok: false, errors: { form: expect.stringMatching(/déjà publié/) } });
+      expect(await editor.attachSubmission(from, elsewhere)).toMatchObject({ ok: true, id: elsewhere });
+      const [row] = await db.select({ title: show.title, broadcastAt: show.broadcastAt }).from(show).where(eq(show.id, elsewhere));
+      expect(row).toEqual({ title: "Épisode D", broadcastAt: at("2027-02-20T19:00:00Z") });
+      const names = await db.select({ name: artist.name }).from(showArtist).innerJoin(artist, eq(artist.id, showArtist.artistId)).where(eq(showArtist.showId, elsewhere)).orderBy(showArtist.position);
+      expect(names.map((one) => one.name)).toEqual(["Autre", "Secri"]);
+    });
+
     let arrivedLast = new Map<string, number>();
     async function uploadFor(name: string) {
       const file = await upload("main", `${name}.mp3`);

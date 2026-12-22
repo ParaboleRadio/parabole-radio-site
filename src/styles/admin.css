@@ -378,6 +378,8 @@ html .radix-themes {
 
 /* ---------- La recherche de partout (⌘K) ---------- */
 .rt-DialogContent.admin-palette { padding: 0; overflow: hidden; }
+/* Sur téléphone, un libellé long se coupe (…) au lieu d'élargir la fenêtre au-delà de l'écran. */
+.rt-DialogScrollPadding:has(> .admin-palette) { min-width: 0; }
 .admin-palette-search { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--gray-a5); color: var(--gray-10); }
 .admin-palette-search input {
   flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent;
@@ -401,6 +403,13 @@ html .radix-themes {
   display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 8px 14px;
   border-top: 1px solid var(--gray-a4); background: var(--gray-a2); color: var(--gray-10); font-size: var(--font-size-1);
 }
+/* Le choix d'un créneau (SlotPicker.tsx) : la même liste, en boutons. */
+.rt-DialogContent.admin-palette .admin-slot-title { padding: 14px 16px 0; }
+.admin-slot { width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; }
+.admin-slot:hover:not(:disabled) { background: var(--accent-a3); }
+.admin-slot:focus-visible { outline: 2px solid var(--focus-8); outline-offset: -2px; }
+.admin-slot:disabled { cursor: not-allowed; }
+.admin-slot:disabled .admin-palette-text { opacity: 0.55; }
 .admin-palette-footer-end { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
 
 /* ---------- Les fiches ---------- */

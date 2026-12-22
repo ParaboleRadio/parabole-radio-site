@@ -6,7 +6,8 @@
  *
  * Chaque nuit, après l'import, rattacherSeul rattache ce qui ne fait aucun doute : un envoi qui n'a qu'un créneau
  * possible (même artiste, même bloc, même semaine s'il l'a précisée), et dont ce créneau n'est réclamé par aucun autre
- * envoi. Le reste attend l'équipe (« Envois sans créneau » au tableau de bord), qui choisit parmi les créneaux proposés.
+ * envoi. Le reste attend l'équipe (« Envois sans créneau » au tableau de bord), qui choisit parmi les créneaux proposés,
+ * ou n'importe quel autre créneau libre de la grille (gridSlots).
  */
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Tx } from "../access.ts";
@@ -14,7 +15,8 @@ import type { Db } from "../db.ts";
 import type { NotSaved } from "../admin/common.ts";
 import { isUuid } from "../admin/input.ts";
 import { releaseMedia } from "../admin/media.ts";
-import { audioFile, show, showArtist, showTag, submission, track } from "../schema.ts";
+import { outer } from "../read/common.ts";
+import { artist, audioFile, show, showArtist, showTag, submission, track } from "../schema.ts";
 import { blockRange, addDays } from "./calendrier.ts";
 import { readCycle } from "./index.ts";
 
@@ -55,6 +57,32 @@ export async function attachCandidates(tx: Tx, showId: string, { now = new Date(
     .where(and(freeSlot(sent.artistId), sql`${show.broadcastAt} >= ${range.from.toISOString()}::timestamptz`, sql`${show.broadcastAt} < ${range.to.toISOString()}::timestamptz`))
     .orderBy(asc(show.broadcastAt));
   return rows.map((row) => ({ ...row, broadcastAt: row.broadcastAt as Date }));
+}
+
+/** Un créneau de la grille, à choisir à la main ; `taken` dit pourquoi il ne peut pas recevoir d'envoi, ou null. */
+export type GridSlot = { id: string; title: string; broadcastAt: Date; artists: string[]; taken: "published" | "filled" | null };
+
+/**
+ * Toute la grille importée de Radio Cult, pour rattacher un envoi à la main : quel que soit l'artiste ou le bloc, des 60
+ * derniers jours au dernier créneau connu, dans l'ordre. Ceux qu'attachSubmission refuserait y sont aussi, avec leur
+ * raison : on comprend pourquoi le créneau cherché ne se choisit pas.
+ */
+export async function gridSlots(tx: Tx, { now = new Date() }: { now?: Date } = {}): Promise<GridSlot[]> {
+  const from = new Date(now.getTime() - 60 * 86_400_000);
+  const rows = await tx
+    .select({
+      id: show.id,
+      title: show.title,
+      broadcastAt: show.broadcastAt,
+      status: show.status,
+      artists: sql<string[]>`array(select a.name from ${showArtist} sa join ${artist} a on a.id = sa.artist_id where sa.show_id = ${outer(show.id)} order by sa.position)`,
+      filled: sql<boolean>`(exists (select 1 from ${submission} su where su.show_id = ${outer(show.id)})
+        or exists (select 1 from ${audioFile} af where af.show_id = ${outer(show.id)} and af.role = 'main' and af.status <> 'uploading'))`,
+    })
+    .from(show)
+    .where(and(isNotNull(show.radiocultEventId), sql`${show.broadcastAt} >= ${from.toISOString()}::timestamptz`))
+    .orderBy(asc(show.broadcastAt), asc(show.title));
+  return rows.map(({ status, filled, ...row }) => ({ ...row, broadcastAt: row.broadcastAt as Date, taken: filled ? "filled" : status !== "draft" ? "published" : null }));
 }
 
 /**

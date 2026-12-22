@@ -489,7 +489,7 @@ function Validated({ sheet, show, artist }: { sheet: ApplicationSheet; show: Non
           <Link href={`/admin/artistes/${artist.id}`} data-astro-prefetch="false" weight="medium">
             {artist.name}
           </Link>{" "}
-          <StatusBadge status={artist.status} />. Elle attend son créneau : donne-lui une date depuis sa fiche.
+          <StatusBadge status={artist.status} />. Elle attend son créneau : choisis-le depuis la fiche de l'émission.
         </Callout.Text>
       </Callout.Root>
       <Message sheet={sheet} text={messageValidee(sheet.name, sheet.title)} subject="Ton émission sur Parabole Radio : c'est validé !" />

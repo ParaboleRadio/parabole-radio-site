@@ -220,6 +220,20 @@ export type AudioView = {
   archived: boolean;
 };
 
+/** Un créneau de la grille où rattacher un envoi. */
+export type SlotView = {
+  id: string;
+  title: string;
+  when: string;
+  /** « Secri, Autre » */
+  artists: string;
+  past: boolean;
+  /** Le même artiste, dans le bloc de l'envoi. */
+  suggested: boolean;
+  /** Pourquoi il ne peut pas recevoir d'envoi : il a déjà le sien, ou il est publié. */
+  taken: "filled" | "published" | null;
+};
+
 /** L'envoi d'un show : qui, quand, pour quel bloc, son mot ; ses fichiers ; les créneaux où il peut aller. */
 export type EnvoiView = {
   submission: {
@@ -238,7 +252,8 @@ export type EnvoiView = {
   } | null;
   main: AudioView | null;
   parts: AudioView[];
-  candidates: { id: string; title: string; when: string }[];
+  /** Toute la grille où le rattacher à la main, s'il attend son créneau ; vide sinon. */
+  slots: SlotView[];
   /** Le seau des fichiers son est branché. */
   ready: boolean;
   /** La publication sur SoundCloud (9.14) : pas branchée (l'appli manque), pas reliée (aucun compte), ou prête. */
