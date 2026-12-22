@@ -206,6 +206,24 @@ describe("les envois des résidents", () => {
       expect(refused).toMatchObject({ ok: false, errors: { blockStart: expect.any(String), tags: expect.any(String), main: expect.stringMatching(/pas arrivé/) } });
     });
 
+    it("garde, à la correction, le minutage et le lien Hopper qu'une ligne portait : la page les renvoie sans les montrer", async () => {
+      // L'équipe a complété la tracklist dans l'admin : un autre minutage, un lien Hopper.
+      await db.update(track).set({ startSeconds: 750, hopperUrl: "https://hppr.fr/rain" }).where(eq(track.showId, showId));
+      const fiche = await envois().fiche(token, showId);
+      expect(fiche?.tracks).toEqual([{ start: "12:30", artist: "Kerri Chandler", title: "Rain", hopperUrl: "https://hppr.fr/rain" }]);
+      // La personne corrige un titre et ajoute un morceau, sans minutage : sa page n'en demande pas.
+      const tracks = [
+        { start: "", artist: "Moodymann", title: "Shades of Jae", hopperUrl: "" },
+        { ...fiche!.tracks[0]!, title: "Rain (Atmospheric Beats)" },
+      ];
+      expect(await envois().deposer(token, form({ showId, version: fiche!.version, tags: fiche!.tags, note: "Merci !", tracks }), new Map())).toMatchObject({ ok: true });
+      const saved = await db.select({ position: track.position, title: track.title, startSeconds: track.startSeconds, hopperUrl: track.hopperUrl }).from(track).where(eq(track.showId, showId)).orderBy(track.position);
+      expect(saved).toEqual([
+        { position: 1, title: "Shades of Jae", startSeconds: null, hopperUrl: null },
+        { position: 2, title: "Rain (Atmospheric Beats)", startSeconds: 750, hopperUrl: "https://hppr.fr/rain" },
+      ]);
+    });
+
     it("remplace le son, et rend la clé de l'ancien", async () => {
       const fiche = await envois().fiche(token, showId);
       expect(fiche).toMatchObject({ title: "Nuit club", tags: [house.id], note: "Merci !", main: { fileName: "Nuit club.mp3" } });

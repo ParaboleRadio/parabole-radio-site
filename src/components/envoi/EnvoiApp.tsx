@@ -116,7 +116,7 @@ function EnvoiPage({ initial, api }: { initial: EnvoiPageData; api: ImageApi }) 
         </span>
         <div>
           <Text as="p" size="2" color="gray">
-            Parabole Radio{data.artist.group ? ` · groupe ${data.artist.group}` : ""}
+            Parabole Radio
           </Text>
           <Heading as="h1" size="6">
             {data.artist.name}
@@ -326,8 +326,11 @@ type Draft = {
   cover: MediaView | null;
 };
 
-/** Une ligne de tracklist remplie ; les vides ne partent pas au serveur. */
-const filled = (line: TrackRow) => Boolean(line.artist.trim() || line.title.trim() || line.start.trim() || line.hopperUrl.trim());
+/**
+ * Une ligne de tracklist remplie ; les vides ne partent pas au serveur. On ne voit ici que l'artiste et le titre : une
+ * ligne dont on a vidé les deux est vide, même si elle gardait un minutage ou un lien Hopper (cachés sur cette page).
+ */
+const filled = (line: TrackRow) => Boolean(line.artist.trim() || line.title.trim());
 
 function draftOf(sheet: EnvoiSheet | null, blocks: EnvoiBlock[]): Draft {
   if (!sheet)
@@ -510,7 +513,8 @@ function EnvoiForm({ data, sheet, api, onClose, onSent }: { data: EnvoiPageData;
         description: draft.description,
         energy: type === "podcast" ? "" : draft.energy,
         tags: draft.tags,
-        // La tracklist d'une playlist vient de ses morceaux : celle que l'équipe a pu poser reste.
+        // La tracklist d'une playlist vient de ses morceaux : celle que l'équipe a pu poser reste. Ailleurs, chaque
+        // ligne repart avec ce qu'elle portait sans le montrer : son minutage et son lien Hopper, s'il y en avait.
         tracks: playlist ? (sheet?.tracks ?? []) : draft.tracks.filter(filled).map(({ key: _key, ...line }) => line),
         pasted: "",
         note: draft.note,
@@ -734,7 +738,8 @@ function EnvoiForm({ data, sheet, api, onClose, onSent }: { data: EnvoiPageData;
           onChange={(tracks) => set("tracks", tracks)}
           errors={errors}
           hopper={false}
-          empty="Pas encore de morceau. Colle ta tracklist d'un coup (une ligne par morceau : « 12:30 Artiste – Titre »), ou ajoute les morceaux un par un."
+          timing={false}
+          empty="Pas encore de morceau. Colle ta tracklist d'un coup (une ligne par morceau : « Artiste – Titre »), ou ajoute les morceaux un par un."
         />
       )}
 
