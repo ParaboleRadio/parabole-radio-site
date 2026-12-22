@@ -273,7 +273,7 @@ function soundHint(main: AudioView, scheduled: boolean): string {
       : "Le MP3 à charger dans Radio Cult. Sans date de diffusion, il ne part pas tout seul sur SoundCloud.";
   if (main.status === "sending")
     return main.stalled ? "L'envoi vers SoundCloud s'est interrompu : relance-le." : "En route vers SoundCloud : la fiche se met à jour toute seule. Tu peux la quitter, l'envoi continue.";
-  if (main.status === "sent") return "Publié sur SoundCloud : sa piste est ci-dessous.";
+  if (main.status === "sent") return main.archived ? "Publié sur SoundCloud : sa piste est ci-dessous. Le MP3 d'origine est rangé dans Google Drive." : "Publié sur SoundCloud : sa piste est ci-dessous.";
   if (main.status === "failed") return "Règle ce qui bloque, puis « Publier maintenant » le renvoie.";
   return "Le MP3 à charger dans Radio Cult pour la diffusion.";
 }
@@ -443,7 +443,7 @@ export function ReceivedSound({
           {main.size}
         </Text>
       )}
-      {envoi.ready ? (
+      {main.archived ? null : envoi.ready ? (
         <audio controls preload="none" src={main.listen} className="admin-audio">
           <a href={main.download} download>
             Télécharger le son
@@ -465,12 +465,20 @@ export function ReceivedSound({
             <CheckIcon /> Valider
           </Button>
         )}
-        {envoi.ready && (
+        {main.archived && main.drive ? (
           <Button type="button" size="2" variant="soft" asChild>
-            <a href={main.download} download>
-              <DownloadIcon /> Télécharger
+            <a href={main.drive} target="_blank" rel="noopener noreferrer">
+              <ExternalLinkIcon /> Ouvrir dans Google Drive
             </a>
           </Button>
+        ) : (
+          envoi.ready && (
+            <Button type="button" size="2" variant="soft" asChild>
+              <a href={main.download} download>
+                <DownloadIcon /> Télécharger
+              </a>
+            </Button>
+          )
         )}
         {publishable && (
           <Button type="button" size="2" variant={main.status === "approved" ? "soft" : "solid"} disabled={blocked !== null} onClick={() => setPublishing("ask")}>
@@ -493,7 +501,9 @@ export function ReceivedSound({
         onConfirm={() => void run("delete-audio", main).then((done) => done && setAsking(false))}
         onClose={() => setAsking(false)}
       >
-        « {main.fileName} » sera effacé pour de bon. L'artiste pourra en renvoyer un depuis son lien.
+        {main.drive
+          ? `« ${main.fileName} » sera retiré de la fiche. Sa copie reste dans Google Drive : pour l'effacer aussi, supprime-la là-bas.`
+          : `« ${main.fileName} » sera effacé pour de bon. L'artiste pourra en renvoyer un depuis son lien.`}
       </Confirm>
     </Flex>
   );

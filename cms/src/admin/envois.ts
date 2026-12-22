@@ -86,6 +86,9 @@ export type AdminAudioFile = {
   status: AudioStatus;
   error: string | null;
   sentAt: Date | null;
+  /** Sa copie dans Google Drive (9.19), et quand il a été effacé du seau : il ne reste alors qu'elle. */
+  driveUrl: string | null;
+  bucketClearedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -144,6 +147,8 @@ export async function audioFilesOf(tx: Tx, showId: string): Promise<AdminAudioFi
       status: audioFile.status,
       error: audioFile.error,
       sentAt: audioFile.sentAt,
+      driveUrl: audioFile.driveUrl,
+      bucketClearedAt: audioFile.bucketClearedAt,
       createdAt: audioFile.createdAt,
       updatedAt: audioFile.updatedAt,
     })
@@ -152,11 +157,14 @@ export async function audioFilesOf(tx: Tx, showId: string): Promise<AdminAudioFi
     .orderBy(sql`${audioFile.role} = 'part'`, asc(audioFile.position));
 }
 
-/** Un fichier son arrivé, pour l'écouter ou le télécharger depuis l'admin : sa clé dans le seau et son nom d'envoi. */
-export async function audioFileById(tx: Tx, id: string): Promise<{ key: string; fileName: string; showId: string | null } | null> {
+/**
+ * Un fichier son arrivé, pour l'écouter ou le télécharger depuis l'admin : sa clé dans le seau et son nom d'envoi ; ou
+ * l'adresse de sa copie dans Google Drive (9.19), s'il n'est plus dans le seau.
+ */
+export async function audioFileById(tx: Tx, id: string): Promise<{ key: string; fileName: string; showId: string | null; archiveUrl: string | null } | null> {
   if (!isUuid(id)) return null;
   const [row] = await tx
-    .select({ key: audioFile.key, fileName: audioFile.fileName, showId: audioFile.showId })
+    .select({ key: audioFile.key, fileName: audioFile.fileName, showId: audioFile.showId, archiveUrl: sql<string | null>`case when ${audioFile.bucketClearedAt} is not null then ${audioFile.driveUrl} end` })
     .from(audioFile)
     .where(and(eq(audioFile.id, id), ne(audioFile.status, "uploading")))
     .limit(1);

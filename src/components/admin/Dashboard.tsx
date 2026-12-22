@@ -4,7 +4,8 @@
  * les retours du 11 novembre 2026, puisque l'import crée ces émissions. Puis les envois des résidents pour la prochaine
  * deadline (combien ont envoyé, qui relancer, le bouton vers les résidents ; cms/README.md, 9.12) ; puis ce qui reste à
  * compléter, en un seul bloc : ce qui manque et ce qui attend (chaque ligne mène à la liste filtrée, avec le même
- * nombre), et les derniers brouillons à reprendre. À droite, le compte SoundCloud où partent les émissions (9.14) et les
+ * nombre), et les derniers brouillons à reprendre. À droite, le compte SoundCloud où partent les émissions (9.14), le
+ * Google Drive où vont leurs MP3 ensuite (9.19), et les
  * chiffres des rubriques. Créer une fiche se fait depuis sa rubrique, ou la recherche (⌘K).
  */
 import { LABELS } from "@parabole/cms/labels";
@@ -18,6 +19,7 @@ import {
   DownloadIcon,
   EnvelopeClosedIcon,
   ExclamationTriangleIcon,
+  ExternalLinkIcon,
   FileTextIcon,
   ImageIcon,
   LayersIcon,
@@ -51,18 +53,27 @@ const SOUNDCLOUD_RETURNS: Record<string, Flash> = {
   reglages: { kind: "error", title: "SoundCloud n'est pas branché", description: "Il manque SOUNDCLOUD_CLIENT_ID et SOUNDCLOUD_CLIENT_SECRET dans Vercel." },
 };
 
-export function Dashboard({ viewer, today, stats, steps, upcoming, missing, envois, applications, deadlines, cycle, drafts, radiocult, soundcloud }: DashboardData & { viewer: Viewer }) {
+/** Le retour de « Relier Google Drive » (/admin/drive/retour) : /admin?drive=… */
+const DRIVE_RETURNS: Record<string, Flash> = {
+  relie: { kind: "success", title: "Google Drive relié", description: "Les MP3 des émissions publiées y seront rangés chaque matin." },
+  refus: { kind: "error", title: "Google Drive n'est pas relié", description: "La connexion a été refusée chez Google." },
+  echec: { kind: "error", title: "Google Drive n'est pas relié", description: "La connexion n'a pas abouti : recommence, en acceptant le droit de ranger des fichiers dans Drive." },
+  reglages: { kind: "error", title: "Google Drive n'est pas branché", description: "Il manque GOOGLE_CLIENT_ID et GOOGLE_CLIENT_SECRET dans Vercel." },
+};
+
+export function Dashboard({ viewer, today, stats, steps, upcoming, missing, envois, applications, deadlines, cycle, drafts, radiocult, soundcloud, drive }: DashboardData & { viewer: Viewer }) {
   const firstName = viewer.name.split(" ")[0];
   const openCommand = useCommand();
   const mod = useModKey();
   const router = useRouter();
   const notify = useNotify();
 
-  // De retour de SoundCloud : on dit comment ça s'est passé, puis l'adresse redevient /admin.
+  // De retour de SoundCloud ou de Google : on dit comment ça s'est passé, puis l'adresse redevient /admin.
   useEffect(() => {
-    const said = new URLSearchParams(location.search).get("soundcloud");
-    if (said === null) return;
-    const notice = SOUNDCLOUD_RETURNS[said];
+    const query = new URLSearchParams(location.search);
+    const [soundcloudSaid, driveSaid] = [query.get("soundcloud"), query.get("drive")];
+    if (soundcloudSaid === null && driveSaid === null) return;
+    const notice = soundcloudSaid !== null ? SOUNDCLOUD_RETURNS[soundcloudSaid] : DRIVE_RETURNS[driveSaid!];
     if (notice) notify(notice);
     router.replace("/admin", router.screen);
   }, []);
@@ -157,6 +168,8 @@ export function Dashboard({ viewer, today, stats, steps, upcoming, missing, envo
 
         <Flex direction="column" gap="5" minWidth="0">
           <SoundCloud panel={soundcloud} admin={viewer.role === "admin"} />
+
+          <Drive panel={drive} admin={viewer.role === "admin"} />
 
           <Panel title="En chiffres">
             <div className="admin-stats">
@@ -524,32 +537,131 @@ function Upcoming({ upcoming, panel }: { upcoming: DashboardData["upcoming"]; pa
   );
 }
 
-/**
- * Le compte SoundCloud de Parabole (cms/README.md, 9.14) : relié, chaque émission validée y part toute seule le
- * lendemain matin de sa diffusion, puis sa page est publiée sur le site. Un admin le relie (OAuth, chez SoundCloud) ou
- * le délie.
- */
-function SoundCloud({ panel, admin }: { panel: DashboardData["soundcloud"]; admin: boolean }) {
+/** Délier un compte (SoundCloud, Google Drive), après confirmation : l'accueil revient à jour. */
+function Unlink({ name, intent, children }: { name: string; intent: "soundcloud-unlink" | "drive-unlink"; children: ReactNode }) {
   const router = useRouter();
   const notify = useNotify();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const { account } = panel;
 
   async function unlink() {
     setBusy(true);
     const body = new FormData();
-    body.set("intent", "soundcloud-unlink");
+    body.set("intent", intent);
     const result = await postForm<CycleResponse>("/admin", body);
     setBusy(false);
     if (!result.ok) {
-      notify({ kind: "error", title: "SoundCloud n'est pas délié", description: result.errors.form });
+      notify({ kind: "error", title: `${name} n'est pas délié`, description: result.errors.form });
       return;
     }
     setAsking(false);
     router.replace("/admin", { name: "dashboard", title: "Accueil", data: result.data });
     notify({ kind: "success", title: result.message });
   }
+
+  return (
+    <Flex>
+      <Button size="1" variant="soft" color="gray" onClick={() => setAsking(true)}>
+        Délier
+      </Button>
+      <AlertDialog.Root open={asking} onOpenChange={(next) => !next && setAsking(false)}>
+        <AlertDialog.Content maxWidth="440px">
+          <AlertDialog.Title>Délier {name} ?</AlertDialog.Title>
+          <AlertDialog.Description size="2">{children}</AlertDialog.Description>
+          <Flex gap="3" mt="4" justify="end">
+            <AlertDialog.Cancel>
+              <Button variant="soft" color="gray" disabled={busy}>
+                Annuler
+              </Button>
+            </AlertDialog.Cancel>
+            <Button color="red" loading={busy} onClick={() => void unlink()}>
+              Délier
+            </Button>
+          </Flex>
+        </AlertDialog.Content>
+      </AlertDialog.Root>
+    </Flex>
+  );
+}
+
+/**
+ * Le Google Drive des archives (cms/README.md, 9.19) : relié, le MP3 de chaque émission diffusée et publiée y est rangé
+ * tout seul, puis effacé du seau R2. Le panneau dit combien le sont, combien attendent, et ce qui bloque.
+ */
+function Drive({ panel, admin }: { panel: DashboardData["drive"]; admin: boolean }) {
+  const { account, archived, waiting, failed } = panel;
+  if (!panel.ready)
+    return (
+      <Panel title="Google Drive">
+        <Text as="p" size="2" color="gray">
+          Pas encore branché : il manque l'appli Google de Parabole (GOOGLE_CLIENT_ID et GOOGLE_CLIENT_SECRET dans Vercel). D'ici là, les MP3 restent dans R2.
+        </Text>
+      </Panel>
+    );
+  return (
+    <Panel title="Google Drive">
+      <Text as="p" size="2" color="gray" mb="2">
+        {account ? (
+          <>
+            Relié à <Text weight="medium">{account.email}</Text> depuis le {account.since}. Le MP3 de chaque émission diffusée et publiée sur SoundCloud y est rangé
+            chaque matin, puis effacé de R2.
+          </>
+        ) : (
+          "Pas encore relié. Une fois relié, le MP3 de chaque émission diffusée et publiée sur SoundCloud y est rangé chaque matin, puis effacé de R2."
+        )}
+      </Text>
+      {(account || archived > 0) && (
+        <Text as="p" size="2" mb="2">
+          {counted(archived, "MP3 rangé", "MP3 rangés")}
+          {waiting > 0 && ` · ${waiting} en attente`}
+          {failed > 0 && ` (dont ${failed} en échec, à retenter demain)`}
+        </Text>
+      )}
+      {account?.error && (
+        <Callout.Root color="red" size="1" mb="2">
+          <Callout.Icon>
+            <ExclamationTriangleIcon />
+          </Callout.Icon>
+          <Callout.Text>{account.error}</Callout.Text>
+        </Callout.Root>
+      )}
+      <Flex gap="2" wrap="wrap" align="center">
+        {account?.folder && (
+          <Button size="1" variant="soft" asChild>
+            <a href={account.folder} target="_blank" rel="noopener noreferrer">
+              <ExternalLinkIcon /> Ouvrir le dossier
+            </a>
+          </Button>
+        )}
+        {admin && (!account || account.error) && (
+          <Button size="1" variant="soft" asChild>
+            <a href="/admin/drive/relier" target="_self" data-astro-prefetch="false">
+              <Link2Icon /> {account ? "Relier de nouveau" : "Relier Google Drive"}
+            </a>
+          </Button>
+        )}
+        {admin && account && (
+          <Unlink name="Google Drive" intent="drive-unlink">
+            Plus aucun MP3 n'y sera rangé jusqu'à ce qu'un admin le relie : ils resteront dans R2. Ceux qui y sont déjà ne bougent pas.
+          </Unlink>
+        )}
+      </Flex>
+      {!admin && !account && (
+        <Text as="p" size="1" color="gray">
+          Un admin le relie, une fois pour toutes.
+        </Text>
+      )}
+    </Panel>
+  );
+}
+
+/**
+ * Le compte SoundCloud de Parabole (cms/README.md, 9.14) : relié, chaque émission validée y part toute seule le
+ * lendemain matin de sa diffusion, puis sa page est publiée sur le site. Un admin le relie (OAuth, chez SoundCloud) ou
+ * le délie.
+ */
+function SoundCloud({ panel, admin }: { panel: DashboardData["soundcloud"]; admin: boolean }) {
+  const { account } = panel;
 
   if (!panel.ready)
     return (
@@ -596,31 +708,11 @@ function SoundCloud({ panel, admin }: { panel: DashboardData["soundcloud"]; admi
         </Text>
       )}
       {admin && account && (
-        <Flex>
-          <Button size="1" variant="soft" color="gray" onClick={() => setAsking(true)}>
-            Délier
-          </Button>
-        </Flex>
+        <Unlink name="SoundCloud" intent="soundcloud-unlink">
+          Plus rien ne partira sur SoundCloud, ni le matin ni avec « Publier maintenant », jusqu'à ce qu'un admin le relie. Les pistes déjà publiées restent en
+          ligne.
+        </Unlink>
       )}
-      <AlertDialog.Root open={asking} onOpenChange={(next) => !next && setAsking(false)}>
-        <AlertDialog.Content maxWidth="440px">
-          <AlertDialog.Title>Délier SoundCloud ?</AlertDialog.Title>
-          <AlertDialog.Description size="2">
-            Plus rien ne partira sur SoundCloud, ni le matin ni avec « Publier maintenant », jusqu'à ce qu'un admin le relie. Les pistes déjà publiées restent en
-            ligne.
-          </AlertDialog.Description>
-          <Flex gap="3" mt="4" justify="end">
-            <AlertDialog.Cancel>
-              <Button variant="soft" color="gray" disabled={busy}>
-                Annuler
-              </Button>
-            </AlertDialog.Cancel>
-            <Button color="red" loading={busy} onClick={() => void unlink()}>
-              Délier
-            </Button>
-          </Flex>
-        </AlertDialog.Content>
-      </AlertDialog.Root>
     </Panel>
   );
 }

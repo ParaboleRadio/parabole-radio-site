@@ -923,10 +923,22 @@ export const audioFile = pgTable(
     /** Pourquoi SoundCloud l'a refusé. */
     error: text("error"),
     sentAt: timestamp("sent_at", { withTimezone: true }),
+    /** Sa copie dans Google Drive (cms/README.md, 9.19) : l'identifiant du fichier et son adresse. */
+    driveId: text("drive_id"),
+    driveUrl: text("drive_url"),
+    /** La dernière fois que la copie a été tentée, et pourquoi elle n'a pas abouti. */
+    driveTriedAt: timestamp("drive_tried_at", { withTimezone: true }),
+    driveError: text("drive_error"),
+    /** La copie est entière dans Drive (taille et empreinte vérifiées). */
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    /** Le fichier est effacé du seau : il ne reste que sa copie dans Drive. */
+    bucketClearedAt: timestamp("bucket_cleared_at", { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
+    check("audio_file_archived", sql`${t.archivedAt} is null or (${t.driveId} is not null and ${t.driveUrl} is not null)`),
+    check("audio_file_cleared", sql`${t.bucketClearedAt} is null or ${t.archivedAt} is not null`),
     check("audio_file_show", sql`${t.status} = 'uploading' or ${t.showId} is not null or ${t.applicationId} is not null`),
     check("audio_file_part_status", sql`${t.role} = 'main' or ${t.status} in ('uploading', 'received')`),
     check("audio_file_part_position", sql`${t.role} = 'main' or ${t.status} = 'uploading' or ${t.position} >= 1`),

@@ -60,18 +60,22 @@ export async function headSize(key: string): Promise<number | null> {
   }
 }
 
+/** Efface un fichier du seau. Vrai seulement si le seau le confirme (ou s'il n'y était déjà plus). */
+export async function removeFile(key: string): Promise<boolean> {
+  if (!AUDIO_KEY.test(key) || !r2Ready()) return false;
+  try {
+    const answer = await aws().fetch(objectUrl(key), { method: "DELETE" });
+    if (answer.ok || answer.status === 404) return true;
+    console.error("R2 : effacement refusé", key, answer.status);
+  } catch (failure) {
+    console.error("R2 : effacement impossible", key, failure);
+  }
+  return false;
+}
+
 /** Efface des fichiers du seau. Les autres adresses sont laissées ; un échec n'empêche rien, il est noté. */
 export async function removeFiles(keys: (string | null | undefined)[]): Promise<void> {
   const ours = [...new Set(keys.filter((key): key is string => typeof key === "string" && AUDIO_KEY.test(key)))];
   if (!ours.length || !r2Ready()) return;
-  await Promise.all(
-    ours.map(async (key) => {
-      try {
-        const answer = await aws().fetch(objectUrl(key), { method: "DELETE" });
-        if (!answer.ok && answer.status !== 404) console.error("R2 : effacement refusé", key, answer.status);
-      } catch (failure) {
-        console.error("R2 : effacement impossible", key, failure);
-      }
-    }),
-  );
+  await Promise.all(ours.map(removeFile));
 }

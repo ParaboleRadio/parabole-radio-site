@@ -6,15 +6,18 @@
  */
 import {
   BANNER_PHRASES,
+  compteDrive,
   compteSoundCloud,
   CRT_STRENGTH,
   dayLabel,
   DELAY_CHOICES,
+  driveFolderUrl,
   emptyArtistForm,
   lireMorceaux,
   linkLabel,
   emptyEventForm,
   emptyShowForm,
+  etatArchives,
   formatTimecode,
   mediaUrl,
   MUTE_CHOICES,
@@ -60,6 +63,7 @@ import {
 } from "../../components/admin/types";
 import { isRubrique, MOOD_TAB, SCOPE_OF_RUBRIQUE } from "../../components/admin/rubriques";
 import { database, mediaBaseUrl } from "../cms";
+import { driveReady } from "../drive";
 import { soundcloudReady } from "../soundcloud";
 import { blobReady, MAX_FILM_BYTES, MAX_VIDEO_BYTES } from "./blob";
 import { aboutFormOf, artistFormOf, eventFormOf, showFormOf } from "./forms";
@@ -131,6 +135,8 @@ export async function envoiView(admin: Admin, showId: string): Promise<EnvoiView
     title: file.trackTitle ?? "",
     duration: file.durationSeconds ? formatTimecode(file.durationSeconds) : "",
     seconds: file.durationSeconds,
+    drive: file.driveUrl,
+    archived: file.bucketClearedAt !== null,
   });
   return {
     submission: sent
@@ -229,12 +235,14 @@ async function importStatusOf(admin: Admin) {
 
 /** L'accueil : les prochaines diffusions, ce qui reste à compléter, les brouillons, les chiffres et l'import Radio Cult. */
 export async function dashboardData(admin: Admin, now = new Date()): Promise<DashboardData> {
-  const [overview, imports, cycle, account, applications] = await Promise.all([
+  const [overview, imports, cycle, account, applications, drive, archives] = await Promise.all([
     admin.overview({ now }),
     importStatusOf(admin),
     admin.cycle(),
     database().then(compteSoundCloud).catch(() => null),
     admin.applicationCounts(),
+    database().then(compteDrive).catch(() => null),
+    database().then((db) => etatArchives(db, now)).catch(() => null),
   ]);
   return {
     today: parisLongDay(now),
@@ -266,6 +274,13 @@ export async function dashboardData(admin: Admin, now = new Date()): Promise<Das
     })),
     cycle: cycle ? { group1Start: cycle.group1Start, blockDays: cycle.blockDays, deadlineDays: cycle.deadlineDays } : null,
     soundcloud: { ready: soundcloudReady(), account: account ? { username: account.username, url: account.permalinkUrl, since: parisDay(account.linkedAt) } : null },
+    drive: {
+      ready: driveReady(),
+      account: drive ? { email: drive.email, folder: drive.folderId ? driveFolderUrl(drive.folderId) : null, error: drive.error, since: parisDay(drive.linkedAt) } : null,
+      archived: archives?.archived ?? 0,
+      waiting: archives?.waiting ?? 0,
+      failed: archives?.failed ?? 0,
+    },
     drafts: overview.drafts.map((draft) => ({
       href: `/admin/${draft.kind === "show" ? "shows" : "artistes"}/${draft.id}`,
       title: draft.title,
@@ -441,7 +456,7 @@ export function applicationSheet(application: AdminApplication, now = new Date()
     profile: application.profileUrl ? { url: application.profileUrl, label: linkLabel(application.profileUrl) || "Son lien" } : null,
     bio: application.bio,
     photo: mediaView(application.photo),
-    sound: application.sound ? { id: application.sound.id, fileName: application.sound.fileName, size: application.sound.sizeBytes ? megabytes(application.sound.sizeBytes) : null } : null,
+    sound: application.sound ? { id: application.sound.id, fileName: application.sound.fileName, size: application.sound.sizeBytes ? megabytes(application.sound.sizeBytes) : null, archived: application.sound.archived } : null,
     listenUrl: application.listenUrl,
     tracklist: application.tracklist ? lireMorceaux(application.tracklist) : [],
     message: application.message,

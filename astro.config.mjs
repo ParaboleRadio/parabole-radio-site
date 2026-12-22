@@ -73,6 +73,10 @@ export default defineConfig({
       // (cms/README.md, 9.14) : un admin relie le compte une fois, depuis l'accueil de l'admin. Sans elles, rien ne part.
       SOUNDCLOUD_CLIENT_ID: envField.string({ context: "server", access: "secret", optional: true }),
       SOUNDCLOUD_CLIENT_SECRET: envField.string({ context: "server", access: "secret", optional: true }),
+      // L'appli Google de Parabole (console Google Cloud), pour ranger dans Google Drive les MP3 des émissions publiées et
+      // libérer le seau R2 (cms/README.md, 9.19) : un admin relie le compte une fois. Sans elles, tout reste dans R2.
+      GOOGLE_CLIENT_ID: envField.string({ context: "server", access: "secret", optional: true }),
+      GOOGLE_CLIENT_SECRET: envField.string({ context: "server", access: "secret", optional: true }),
     },
   },
 });
