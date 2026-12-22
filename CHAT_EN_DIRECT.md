@@ -32,6 +32,22 @@ temps : le pseudo, puis le message et ENVOI. Plus de bandeau : les messages ne d
 touches de la page 888 se réduisent à RÈGLES et PSEUDO. Hors de l'accueil, l'antenne se met en veille. La modération, la
 base, la diffusion et la régie n'ont pas changé ; ce que la suite dit du bandeau et de sa case ne vaut plus.
 
+**Mis à jour le 23 décembre 2026** (retours de l'équipe) : le panneau s'appelle **CHAT** (plus de « P888 » ni
+d'« Antenne libre » à l'écran) et devient **petit** : en bas à droite, posé sur le bandeau jaune de la ligne du bas, à sa
+largeur (325 × 340 px au plus sur ordinateur, où il reste repliable ; sur téléphone, la touche CHAT l'ouvre au même
+endroit, sur la largeur de l'écran, 400 px de haut au plus). **Écrire ne se fait plus en étapes** : le pseudo (écrit
+dans sa couleur), les sept pastilles de couleur, le message et ENVOI sont tous à l'écran ; Entrée envoie. Le pseudo et
+la couleur restent gardés dans le navigateur (`parabole_antenne`). Les touches RÈGLES et PSEUDO, l'étiquette du pseudo,
+OK, l'horloge et le rappel de l'envoi sur la ligne d'écriture ont disparu ; les règles s'ouvrent par le lien « les
+règles », sous l'écriture. **Les messages passent de nouveau dans un bandeau** : le bandeau jaune de la ligne du bas
+(`src/scripts/contributors.ts`), entre les phrases tenues dans l'admin, un message toutes les deux phrases, pris au
+hasard, sous la forme « pseudo : message », le temps d'être lu (2,5 à 6,5 s). N'y passent que les messages qui tiennent
+en entier dans le bandeau, mesurés à sa largeur du moment (ils rétrécissent jusqu'à 80 % au plus ; ni coupure, ni points
+de suspension) et sans lien ; jamais un message en différé avant son heure, en attente, brouillé ou d'un pseudo masqué
+dans ce navigateur ; aucun si la régie a fermé le chat, retiré les messages du bandeau (`chat_settings.ticker`) ou vidé
+l'antenne, ni sans signal. Un message brouillé pendant qu'il passe cède aussitôt sa place à une phrase. Sans phrase dans
+l'admin, le bandeau est caché, messages compris. Le serveur, la modération, la base et la régie n'ont pas changé.
+
 **Sommaire**
 
 1. [Ce qu'on veut](#1-ce-quon-veut)

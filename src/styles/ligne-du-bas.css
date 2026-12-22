@@ -65,8 +65,12 @@ button.donate-btn:hover { transform: scale(0.97); }
 .donate-btn[hidden] { display: none; }
 
 /* Le bandeau jaune : même forme que les touches, plus large pour ses phrases qui clignotent en se relayant
-   (contributors.ts, tenues dans l'admin), et allumé en jaune. Il ne se clique pas (retours du 15 décembre). */
+   (contributors.ts, tenues dans l'admin), et allumé en jaune. Il ne se clique pas (retours du 15 décembre). Des
+   messages courts du chat y passent entre les phrases, « pseudo : message » (retours du 23 décembre) : seulement ceux
+   qui tiennent en entier. Un texte un peu large rétrécit (contributors.ts règle sa taille) ; .bandeau-mesure, hors de
+   vue, sert à le mesurer avec la police et l'espacement du bandeau. */
 .donate-btn.cycle-subtitle {
+  position: relative;
   background: #fff039;
   color: #000dff;
   text-shadow: none;
@@ -75,8 +79,13 @@ button.donate-btn:hover { transform: scale(0.97); }
   width: 325px;
   max-width: 90vw;
 }
-.donate-btn.cycle-subtitle { cursor: default; overflow: hidden; text-overflow: ellipsis; }
+.donate-btn.cycle-subtitle { cursor: default; overflow: hidden; }
 .donate-btn.cycle-subtitle[hidden] { display: none; }
+/* l'espacement des lettres redit en em sur le texte même : rétréci, son espacement rétrécit avec lui (hérité du
+   bandeau, il resterait à sa valeur en pixels) */
+.bandeau-texte, .bandeau-mesure { white-space: nowrap; letter-spacing: 0.1em; }
+.bandeau-texte { flex: 0 0 auto; }
+.bandeau-mesure { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
 
 /* ---------- LA COUCHE FLOTTANTE : la ligne au pied de la page ----------
    Après les touches : sa règle « > * { margin-left: 0 } » l'emporte sur leur marge, comme dans index.html. Seules les

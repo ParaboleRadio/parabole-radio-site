@@ -1,28 +1,29 @@
-// ---------- L'ANTENNE LIBRE : le chat du site (CHAT_EN_DIRECT.md) ----------
-// Depuis les retours du 15 décembre, elle vit sur l'accueil, dans un panneau à droite, au-dessus de la ligne du bas, à
-// la place de l'ancien HISTORIQUE (Panels.astro) : la page 888, une page de télétexte où la conversation se lit, la plus
-// récente en haut, et où l'on écrit, en bas, son pseudo puis son message. Le bandeau du haut, où ses messages
-// défilaient, a disparu avec la navbar de la maquette : les messages ne passent plus que sur cette page. Ce module ne
-// fait que l'antenne à l'écran : les messages viennent de sa source (antenne-source.ts), le canal temps réel de Supabase
-// et notre API (antenne-supabase.ts). Hors de l'accueil, ni panneau ni connexion (la source se met en veille).
-import { cle, COULEURS, lienPermis, type Couleur, type Ecoute, type Etat, type Message, type Source } from "./antenne-source";
+// ---------- LE CHAT : l'antenne libre du site (CHAT_EN_DIRECT.md) ----------
+// Il vit sur l'accueil, dans un petit panneau en bas à droite, juste au-dessus de la ligne du bas (Panels.astro) : la
+// conversation s'y lit, la plus récente en haut, et l'on y écrit sans étapes (retours du 23 décembre) : son pseudo, sa
+// couleur parmi les sept pastilles, son message, puis Entrée ou ENVOI. Le pseudo et la couleur sont gardés dans ce
+// navigateur. Ses messages courts passent aussi, au hasard, dans le bandeau jaune de la ligne du bas : ce module dit
+// lesquels à contributors.ts (majBandeau), qui choisit ceux qui y tiennent en entier. Il ne fait que le chat à
+// l'écran : les messages viennent de sa source (antenne-source.ts), le canal temps réel de Supabase et notre API
+// (antenne-supabase.ts), où le serveur décide de tout. Hors de l'accueil, ni panneau ni connexion (la source se met en
+// veille).
+import { cle, COULEURS, lienPermis, LIENS_PERMIS, type Couleur, type Ecoute, type Etat, type Message, type Source } from "./antenne-source";
 import { creerSource } from "./antenne-supabase";
+import { setMessages } from "./contributors";
 import { popups, togglePopup } from "./panels";
 import { CHAT, STATION_TIMEZONE } from "./settings";
 
-/** Ce que ce navigateur retient : le pseudo et sa couleur, les pseudos masqués, les règles acceptées. */
-type Preferences = { pseudo: string; couleur: Couleur; masques: string[]; regles: boolean };
+/** Ce que ce navigateur retient : le pseudo et sa couleur, les pseudos masqués. */
+type Preferences = { pseudo: string; couleur: Couleur; masques: string[] };
 const RANGEMENT = "parabole_antenne";
 
 function lirePreferences(): Preferences {
   const couleurs = Object.keys(COULEURS) as Couleur[];
-  const defaut: Preferences = { pseudo: "", couleur: couleurs[Math.floor(Math.random() * couleurs.length)], masques: [], regles: false };
+  const defaut: Preferences = { pseudo: "", couleur: couleurs[Math.floor(Math.random() * couleurs.length)], masques: [] };
   try {
     const lu = JSON.parse(localStorage.getItem(RANGEMENT) || "{}") || {};
     return {
-      ...defaut,
       pseudo: typeof lu.pseudo === "string" ? lu.pseudo : "",
-      regles: lu.regles === true,
       couleur: lu.couleur in COULEURS ? lu.couleur : defaut.couleur,
       masques: Array.isArray(lu.masques) ? lu.masques : [],
     };
@@ -46,34 +47,35 @@ const REGLES = [
   "Pas de harcèlement ni de menaces, envers personne : auditeur·ices, résident·es, invité·es, équipe.",
   "Pas de coordonnées : ni les tiennes ni celles des autres (téléphone, adresse, e-mail, comptes privés).",
   "Pas de pub ni de spam. Les liens se limitent aux plateformes de musique.",
-  "Ce que tu envoies passe à l'antenne : ton pseudo et ton message s'affichent sur l'accueil, pour tous les visiteurs.",
-  "Une modération automatique filtre les messages ; la régie peut brouiller un message, couper ton antenne ou te bannir, sans préavis.",
+  "Ce que tu envoies se voit sur l'accueil, par tous les visiteurs : ton pseudo et ton message, dans le chat et, s'il est court, dans le bandeau jaune.",
+  "Une modération automatique filtre les messages ; la régie peut brouiller un message, te couper le chat un moment ou te bannir, sans préavis.",
   "Un message te gêne ? « Signaler ».",
 ];
-const NOMS_COULEURS: Record<Couleur, string> = { red: "Rouge", green: "Vert", yellow: "Jaune", blue: "Bleu", magenta: "Magenta", cyan: "Cyan", white: "Blanc" };
+/** Ce qui ressemble à un lien : le bandeau jaune n'en fait passer aucun, même permis, même non cliquable. */
+const aUnLien = (texte: string) => /https?:\/\/|www\./i.test(texte) || LIENS_PERMIS.some((domaine) => texte.toLowerCase().includes(domaine));
+/** Le bandeau jaune ne pioche que dans les derniers messages : ceux que le chat montre aussi. */
+const GARDES = 50;
 
 function brancher(source: Source) {
   const trouves = {
     form: element<HTMLFormElement>("antenneEcriture"),
     champPseudo: element<HTMLInputElement>("antennePseudo"),
     champMessage: element<HTMLInputElement>("antenneMessage"),
-    ok: element<HTMLButtonElement>("antenneOk"),
-    etiquette: element<HTMLButtonElement>("antenneEtiquette"),
+    nuancier: element("antenneCouleurs"),
     envoi: element<HTMLButtonElement>("antenneEnvoi"),
     compteur: element("antenneCompteur"),
-    flash: element("antenneFlash"),
+    toucheRegles: element<HTMLButtonElement>("antenneRegles"),
     page: element("antennePage"),
     fil: element<HTMLOListElement>("antenneFil"),
     avisZone: element("antenneAvis"),
     vue: element("antenneVue"),
     etatTexte: element("antenneEtat"),
-    horloge: element("antenneHorloge"),
   };
-  if (Object.values(trouves).some((el) => !el)) return; // l'antenne n'est pas dans cette page
-  const { form, champPseudo, champMessage, ok, etiquette, envoi, compteur, flash, page, fil, avisZone, vue, etatTexte, horloge } = trouves as {
+  if (Object.values(trouves).some((el) => !el)) return; // le chat n'est pas dans cette page
+  const { form, champPseudo, champMessage, nuancier, envoi, compteur, toucheRegles, page, fil, avisZone, vue, etatTexte } = trouves as {
     [K in keyof typeof trouves]: NonNullable<(typeof trouves)[K]>;
   };
-  const touches = [...page.querySelectorAll<HTMLButtonElement>(".antenne-touche")];
+  const pastilles = [...nuancier.querySelectorAll<HTMLButtonElement>("button[data-couleur]")];
 
   const prefs = lirePreferences();
   const garder = () => {
@@ -83,12 +85,11 @@ function brancher(source: Source) {
   };
   const calme = !!window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const heureCourte = new Intl.DateTimeFormat("fr-FR", { timeZone: STATION_TIMEZONE, hour: "2-digit", minute: "2-digit" });
-  const heureLongue = new Intl.DateTimeFormat("fr-FR", { timeZone: STATION_TIMEZONE, hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
   let etat: Etat = { ouvert: true, differe: 0, lent: 0, bandeau: true, signal: true };
-  let pseudoConfirme = !!prefs.pseudo; // le pseudo est passé : on écrit le message (en deux temps, antenne.css)
   let dernierEnvoi = 0;
   const messages = new Map<string, Message>(); // ce qui est passé, ou passera, dans l'ordre d'arrivée
+  const passes = new Set<string>(); // ceux qui sont passés à l'antenne, dans l'ordre : le bandeau jaune ne prend que ceux-là
   const brouilles = new Set<string>();
   const miens = new Set<string>();
   const minuteries = new Map<string, ReturnType<typeof setTimeout>>(); // le différé : ce qui n'est pas encore passé
@@ -104,14 +105,14 @@ function brancher(source: Source) {
     b.style.setProperty("--c", COULEURS[m.couleur]);
     return b;
   }
-  /** Le texte : les mentions ressortent (la sienne en jaune) ; dans le fil, un lien permis devient cliquable. */
-  function texteDe(texte: string, liens: boolean) {
+  /** Le texte : les mentions ressortent (la sienne en jaune), un lien permis devient cliquable. */
+  function texteDe(texte: string) {
     const span = bout("span", "antenne-texte");
     for (const morceau of texte.split(/(https?:\/\/\S+|@[\p{L}\p{N}_.-]+)/u)) {
       if (!morceau) continue;
       if (morceau.startsWith("@")) {
         span.append(bout(prefs.pseudo && cle(morceau.slice(1)) === cle(prefs.pseudo) ? "mark" : "span", "antenne-mention", morceau));
-      } else if (liens && /^https?:\/\//.test(morceau) && lienPermis(morceau)) {
+      } else if (/^https?:\/\//.test(morceau) && lienPermis(morceau)) {
         const a = bout("a", "", morceau);
         a.href = morceau;
         a.target = "_blank";
@@ -122,7 +123,26 @@ function brancher(source: Source) {
     return span;
   }
 
-  // ---------- LA PAGE 888 : toute la conversation, la plus récente en haut ----------
+  // ---------- LE BANDEAU JAUNE : les messages qu'il peut faire passer ----------
+  /**
+   * Dit au bandeau jaune de la ligne du bas (contributors.ts) où piocher : les messages passés à l'antenne (jamais un
+   * message en différé avant son heure, ni en attente de la régie), ni brouillés, ni masqués dans ce navigateur, sans
+   * lien. Aucun si la régie a coupé (le chat fermé, ou ses messages retirés du bandeau) ou sans signal : on ne saurait
+   * pas ce qu'elle retire. Regroupé : l'historique arrive par cinquante.
+   */
+  let bandeauPrevu = false;
+  function majBandeau() {
+    if (bandeauPrevu) return;
+    bandeauPrevu = true;
+    queueMicrotask(() => {
+      bandeauPrevu = false;
+      const permis = etat.signal && etat.ouvert && etat.bandeau;
+      const liste = permis ? [...passes].map((id) => messages.get(id)).filter((m): m is Message => !!m && !masque(m) && !aUnLien(m.texte)) : [];
+      setMessages(liste.map((m) => ({ id: m.id, qui: m.regie ? "Parabole" : m.pseudo, texte: m.texte })));
+    });
+  }
+
+  // ---------- LE FIL : toute la conversation, la plus récente en haut ----------
   function statut(li: Element, texte: string) {
     const s = li.querySelector(".fil-statut");
     if (s) s.textContent = texte;
@@ -133,7 +153,7 @@ function brancher(source: Source) {
     const quand = bout("time", "", heureCourte.format(m.heure));
     quand.dateTime = new Date(m.heure).toISOString();
     const corps = bout("div", "fil-corps");
-    corps.append(quiParle(m), texteDe(m.texte, true), bout("span", "fil-statut"));
+    corps.append(quiParle(m), texteDe(m.texte), bout("span", "fil-statut"));
     li.append(quand, corps);
     if (!m.regie && !miens.has(m.id)) li.append(actions(m));
     if (moiCite(m.texte) && !miens.has(m.id)) li.classList.add("mention");
@@ -190,13 +210,20 @@ function brancher(source: Source) {
   }
 
   // ---------- CE QUE LA SOURCE ANNONCE ----------
-  /** Un message passe à l'antenne : la page 888 l'affiche (ou met à jour celui qu'on avait envoyé). */
+  /** Un message passe à l'antenne : le fil l'affiche (ou met à jour celui qu'on avait envoyé), le bandeau jaune peut le prendre. */
   function passer(m: Message) {
     const deja = ligneDe(m.id);
     if (deja) {
       deja.classList.remove("envoi", "attente", "differe");
       statut(deja, "");
     } else afficher(ligne(m));
+    passes.add(m.id);
+    for (const ancien of passes) {
+      if (passes.size <= GARDES) break;
+      passes.delete(ancien);
+      messages.delete(ancien);
+    }
+    majBandeau();
   }
   function recevoir(m: Message) {
     if (brouilles.has(m.id)) return;
@@ -217,6 +244,8 @@ function brancher(source: Source) {
     brouilles.add(id);
     clearTimeout(minuteries.get(id));
     minuteries.delete(id);
+    passes.delete(id);
+    majBandeau(); // s'il passait dans le bandeau jaune, il en sort tout de suite
     const li = ligneDe(id);
     if (!li) return; // en différé chez les autres : il ne passera jamais
     li.classList.remove("envoi", "attente", "differe", "actions", "mention");
@@ -231,10 +260,12 @@ function brancher(source: Source) {
     minuteries.clear();
     for (const id of messages.keys()) brouilles.add(id);
     messages.clear();
+    passes.clear();
+    majBandeau();
     neigeSur(page, 900);
     setTimeout(() => {
       fil.replaceChildren();
-      avis("La régie a remis l'antenne à zéro.");
+      avis("La régie a remis le chat à zéro.");
     }, 650);
   }
   function changerEtat(nouvel: Etat) {
@@ -242,23 +273,24 @@ function brancher(source: Source) {
     majEtat();
   }
 
-  // ---------- L'ÉTAT, LES VUES DE LA PAGE ----------
-  let vueChoisie: "regles" | "pseudo" | null = null;
+  // ---------- L'ÉTAT, ET CE QUI PREND LA PLACE DU FIL : les règles, le carton, la perte du signal ----------
+  let reglesOuvertes = false;
   let arreterNeige: (() => void) | null = null;
   function majEtat() {
     etatTexte.textContent = !etat.signal
       ? "Pas de signal"
       : !etat.ouvert
-        ? "Fermée"
+        ? "Fermé"
         : (etat.differe ? "En différé" : "En direct") + (etat.lent ? ` · lent ${etat.lent} s` : "");
     page.dataset.etat = !etat.signal ? "signal" : !etat.ouvert ? "ferme" : etat.differe ? "differe" : "direct";
     majVue();
     majEnvoi();
+    majBandeau();
   }
-  function majVue(refaire = false) {
-    const quoi = !etat.signal ? "signal" : !etat.ouvert ? "carton" : (vueChoisie ?? "");
-    for (const b of touches) if (b.dataset.touche === "regles" || b.dataset.touche === "pseudo") b.setAttribute("aria-pressed", String(b.dataset.touche === vueChoisie));
-    if (!refaire && vue.dataset.quoi === quoi) return;
+  function majVue() {
+    const quoi = !etat.signal ? "signal" : !etat.ouvert ? "carton" : reglesOuvertes ? "regles" : "";
+    toucheRegles.setAttribute("aria-pressed", String(quoi === "regles"));
+    if (vue.dataset.quoi === quoi) return;
     arreterNeige?.();
     arreterNeige = null;
     vue.dataset.quoi = quoi;
@@ -270,58 +302,23 @@ function brancher(source: Source) {
       arreterNeige = neigeSur(vue);
     } else if (quoi === "carton") {
       const carton = bout("div", "antenne-carton");
-      carton.append(bout("strong", "", "Interruption momentanée"), bout("span", "", "de l'antenne libre"), bout("small", "", "La régie revient vite. Le son, lui, continue."));
+      carton.append(bout("strong", "", "Interruption momentanée"), bout("span", "", "du chat"), bout("small", "", "La régie revient vite. Le son, lui, continue."));
       vue.append(carton);
     } else if (quoi === "regles") {
       const liste = bout("ol", "antenne-regles");
       for (const regle of REGLES) liste.append(bout("li", "", regle));
-      vue.append(bout("h3", "", "Les règles de l'antenne"), liste, retour());
-    } else if (quoi === "pseudo") vue.append(...vuePseudo());
-  }
-  function retour() {
-    const b = bout("button", "vue-touche", "Retour aux messages");
-    b.type = "button";
-    b.addEventListener("click", () => {
-      vueChoisie = null;
-      majVue();
-    });
-    return b;
-  }
-  function vuePseudo() {
-    const moi = bout("p", "antenne-moi", prefs.pseudo || "Pas encore de pseudo");
-    moi.style.setProperty("--c", COULEURS[prefs.couleur]);
-    const nuancier = bout("div", "antenne-nuancier");
-    for (const couleur of Object.keys(COULEURS) as Couleur[]) {
-      const b = bout("button");
-      b.type = "button";
-      b.style.setProperty("--c", COULEURS[couleur]);
-      b.setAttribute("aria-label", NOMS_COULEURS[couleur]);
-      b.setAttribute("aria-pressed", String(couleur === prefs.couleur));
-      b.addEventListener("click", () => {
-        prefs.couleur = couleur;
-        garder();
-        majPseudo();
-        majVue(true);
-      });
-      nuancier.append(b);
+      const retour = bout("button", "vue-touche", "Retour aux messages");
+      retour.type = "button";
+      retour.addEventListener("click", () => montrerRegles(false));
+      vue.append(bout("h3", "", "Les règles du chat"), liste, retour);
     }
-    const changer = bout("button", "vue-touche", "Changer de pseudo");
-    changer.type = "button";
-    changer.addEventListener("click", () => {
-      vueChoisie = null;
-      majVue();
-      pseudoConfirme = false;
-      ouvrir();
-      champPseudo.select();
-    });
-    return [bout("h3", "", "Ton pseudo"), moi, bout("p", "antenne-aide", "Sa couleur :"), nuancier, changer, retour()];
   }
-  for (const b of touches)
-    b.addEventListener("click", () => {
-      const touche = b.dataset.touche as "regles" | "pseudo";
-      vueChoisie = vueChoisie === touche ? null : touche;
-      majVue();
-    });
+  /** Les règles, à la place du fil ; le lien sous l'écriture les ouvre et les referme. */
+  function montrerRegles(oui: boolean) {
+    reglesOuvertes = oui;
+    majVue();
+  }
+  toucheRegles.addEventListener("click", () => montrerRegles(!reglesOuvertes));
 
   /** La neige d'un téléviseur, sur une partie de la page, le temps d'une coupure. */
   function neigeSur(sur: HTMLElement, duree?: number) {
@@ -353,29 +350,34 @@ function brancher(source: Source) {
     return arreter;
   }
 
-  // ---------- ÉCRIRE : le pseudo, puis le message, en bas de la page ----------
+  // ---------- ÉCRIRE : la couleur, le pseudo et le message sous les yeux, sans étapes ----------
   const visible = () => page.getClientRects().length > 0;
-  /** Amène à l'écriture : la page ouverte (sur téléphone, elle s'ouvre par sa touche ; sur ordinateur, dépliée), le bon champ prêt. */
+  /** Amène à l'écriture : le chat ouvert (sur téléphone, par sa touche), déplié, le fil à la place des règles. */
   function ouvrir() {
     if (!visible()) togglePopup("antenne");
     if (page.classList.contains("replie")) page.querySelector<HTMLElement>("[data-replier]")?.click();
-    if (!prefs.regles) avis("En passant à l'antenne, tu acceptes les règles (touche rouge).", 9000);
-    majPseudo();
-    majEtat();
+    montrerRegles(false);
     tic();
-    (form.dataset.etape === "pseudo" || !champPseudo.value ? champPseudo : champMessage).focus();
   }
-  // l'horloge à la seconde, le mode lent et le différé, tant que la page se voit
+  // le mode lent et le différé, à la seconde, tant que le chat se voit
   setInterval(() => {
     if (visible() && !document.hidden) tic();
   }, 1000);
 
-  function majPseudo() {
-    form.dataset.etape = pseudoConfirme ? "message" : "pseudo";
+  /** La couleur choisie : le pseudo s'écrit avec, sa pastille s'allume. */
+  function majCouleur() {
     champPseudo.style.setProperty("--c", COULEURS[prefs.couleur]);
-    etiquette.textContent = prefs.pseudo || champPseudo.value || "Pseudo";
-    etiquette.style.setProperty("--c", COULEURS[prefs.couleur]);
+    for (const b of pastilles) b.setAttribute("aria-pressed", String(b.dataset.couleur === prefs.couleur));
   }
+  for (const b of pastilles)
+    b.addEventListener("click", () => {
+      const couleur = b.dataset.couleur as Couleur;
+      if (!(couleur in COULEURS)) return;
+      prefs.couleur = couleur; // gardée tout de suite ; elle part avec le prochain message
+      garder();
+      majCouleur();
+    });
+
   function majCompteur() {
     const n = [...champMessage.value].length;
     compteur.textContent = n >= 140 ? String(160 - n) : "";
@@ -383,72 +385,65 @@ function brancher(source: Source) {
   function majEnvoi() {
     const reste = Math.ceil((dernierEnvoi + etat.lent * 1000 - Date.now()) / 1000);
     const coupe = !etat.ouvert || !etat.signal;
-    envoi.disabled = coupe || reste > 0 || !champPseudo.value.trim() || !champMessage.value.trim();
+    envoi.disabled = coupe || reste > 0 || !champMessage.value.trim();
     envoi.textContent = reste > 0 && !coupe ? `${reste} s` : "Envoi";
-    champMessage.placeholder = !etat.signal ? "recherche du signal…" : !etat.ouvert ? "l'antenne est fermée" : "ton message à l'antenne";
-    ok.disabled = !champPseudo.value.trim();
+    champMessage.placeholder = !etat.signal ? "Recherche du signal…" : !etat.ouvert ? "Le chat est fermé" : "Ton message";
   }
-  /** Chaque seconde, la page visible : l'horloge, le mode lent, le compte à rebours du différé. */
+  /** Chaque seconde, le chat visible : le mode lent, le compte à rebours du différé. */
   function tic() {
-    horloge.textContent = heureLongue.format(Date.now());
     for (const li of fil.querySelectorAll<HTMLElement>(".fil-msg.differe"))
       statut(li, `en différé · ${Math.max(0, Math.ceil((Number(li.dataset.antenne) - Date.now()) / 1000))} s`);
     majEnvoi();
   }
 
-  /** Le pseudo d'abord : vérifié tout de suite, puis gardé dans ce navigateur. */
-  function validerPseudo() {
+  /** Le pseudo ne va pas : son champ le montre et reprend la main. */
+  function corrigerPseudo(raison: string, duree?: number) {
+    avis(`Pseudo : ${raison}`, duree);
+    champPseudo.setAttribute("aria-invalid", "true");
+    champPseudo.focus();
+    champPseudo.select();
+  }
+  /** Le pseudo tel qu'il est tapé, s'il a la bonne forme (le serveur revérifie tout à l'envoi) : gardé dans ce navigateur. */
+  function pseudoPret(): string | null {
     const pseudo = champPseudo.value.trim();
-    const refus = pseudo ? source.verifierPseudo(pseudo) : "choisis d'abord un pseudo.";
+    const refus = pseudo ? source.verifierPseudo(pseudo) : "choisis d'abord ton pseudo.";
     if (refus) {
-      avis(`Pseudo : ${refus}`);
-      pseudoConfirme = false;
-      majPseudo();
-      champPseudo.focus();
-      return false;
+      corrigerPseudo(refus);
+      return null;
     }
-    pseudoConfirme = true;
     if (pseudo !== prefs.pseudo) {
       prefs.pseudo = pseudo;
       garder();
     }
-    majPseudo();
-    return true;
+    return pseudo;
   }
-  champPseudo.addEventListener("input", majEnvoi);
+  champPseudo.addEventListener("input", () => champPseudo.removeAttribute("aria-invalid"));
+  // quitté avec une bonne forme, il est gardé, même sans rien envoyer
+  champPseudo.addEventListener("change", () => {
+    const pseudo = champPseudo.value.trim();
+    if (!pseudo || source.verifierPseudo(pseudo)) return;
+    prefs.pseudo = pseudo;
+    garder();
+  });
+  // Entrée dans le pseudo : au message, s'il reste à écrire ; sinon, le formulaire part
   champPseudo.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter") return;
+    if (e.key !== "Enter" || champMessage.value.trim()) return;
     e.preventDefault();
-    if (validerPseudo()) champMessage.focus();
-  });
-  ok.addEventListener("click", () => {
-    if (validerPseudo()) champMessage.focus();
-  });
-  etiquette.addEventListener("click", () => {
-    pseudoConfirme = false;
-    majPseudo();
-    champPseudo.focus();
-    champPseudo.select();
+    champMessage.focus();
   });
   champMessage.addEventListener("input", () => {
     majCompteur();
     majEnvoi();
   });
 
-  /** Après l'envoi, deux secondes : le message passe à l'antenne, sur la ligne d'écriture même. Le champ, dessous, garde la main. */
-  let flashId: ReturnType<typeof setTimeout> | undefined;
-  function flasher(m: Message, quoi: string) {
-    flash.replaceChildren(bout("span", "flash-quoi", quoi), quiParle(m), bout("span", "antenne-fleche", "▸"), texteDe(m.texte, false));
-    form.classList.add("flash");
-    clearTimeout(flashId);
-    flashId = setTimeout(() => form.classList.remove("flash"), 2400);
-  }
-
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const texte = champMessage.value.trim();
-    if (!texte || envoi.disabled || !validerPseudo()) return;
-    const brouillon = ligne({ id: "envoi-" + Date.now(), pseudo: prefs.pseudo, couleur: prefs.couleur, texte, heure: Date.now(), antenne: Date.now() });
+    if (!texte || envoi.disabled) return;
+    const pseudo = pseudoPret();
+    if (!pseudo) return;
+    montrerRegles(false);
+    const brouillon = ligne({ id: "envoi-" + Date.now(), pseudo, couleur: prefs.couleur, texte, heure: Date.now(), antenne: Date.now() });
     brouillon.classList.add("envoi");
     brouillon.querySelector(".fil-actions")?.remove();
     statut(brouillon, "envoi…");
@@ -456,27 +451,23 @@ function brancher(source: Source) {
     champMessage.value = "";
     majCompteur();
     envoi.disabled = true;
-    const reponse = await source.envoyer({ pseudo: prefs.pseudo, couleur: prefs.couleur, texte });
+    const reponse = await source.envoyer({ pseudo, couleur: prefs.couleur, texte });
     brouillon.remove();
     if (reponse.issue === "refuse") {
-      champMessage.value = texte;
+      // le message attend dans son champ, le temps de corriger
+      if (!champMessage.value) champMessage.value = texte;
       majCompteur();
       majEnvoi();
       if (reponse.code === "pseudo") {
-        // le pseudo ne passe pas : on le corrige, le message attend dans son champ
-        avis(`Pseudo : ${reponse.raison}`, 9000);
-        pseudoConfirme = false;
-        majPseudo();
-        champPseudo.focus();
-        champPseudo.select();
-        return;
+        // pris, réservé ou changé trop souvent : il n'est pas gardé
+        prefs.pseudo = "";
+        garder();
+        return corrigerPseudo(reponse.raison, 9000);
       }
       avis(`La régie n'a pas passé ton message : ${reponse.raison}`, 9000);
       champMessage.focus();
       return;
     }
-    prefs.regles = true;
-    garder();
     dernierEnvoi = Date.now();
     const m = reponse.message;
     miens.add(m.id);
@@ -485,18 +476,13 @@ function brancher(source: Source) {
       li.classList.add("attente");
       statut(li, "en attente de la régie");
       afficher(li);
-      flasher(m, "En attente de la régie");
     } else if (m.antenne > Date.now()) {
       const li = ligne(m);
       li.classList.add("differe");
       li.dataset.antenne = String(m.antenne);
       afficher(li);
       recevoir(m);
-      flasher(m, `En différé · ${Math.round((m.antenne - Date.now()) / 1000)} s`);
-    } else {
-      recevoir(m);
-      flasher(m, "À l'antenne");
-    }
+    } else recevoir(m);
     tic();
   });
 
@@ -507,7 +493,6 @@ function brancher(source: Source) {
     if (!champMessage.value.startsWith(debut)) champMessage.value = debut + champMessage.value;
     majCompteur();
     majEnvoi();
-    if (form.dataset.etape === "pseudo") return champPseudo.focus();
     champMessage.focus();
     champMessage.setSelectionRange(champMessage.value.length, champMessage.value.length);
   }
@@ -530,6 +515,7 @@ function brancher(source: Source) {
       const m = messages.get(li.dataset.id || "");
       li.hidden = !!m && masque(m);
     }
+    majBandeau(); // masqué ici, il ne passe plus non plus dans le bandeau jaune de ce navigateur
   }
 
   // ---------- EN ROUTE ----------
@@ -543,7 +529,7 @@ function brancher(source: Source) {
       avis(`La régie n'a pas passé ton message : ${raison}`, 9000);
     },
   };
-  /** Sur l'accueil, l'antenne se branche ; ailleurs, elle se range et la connexion se met en veille. */
+  /** Sur l'accueil, le chat se branche ; ailleurs, il se range et la connexion se met en veille. */
   let demarree = false;
   function majPage() {
     if (!surAccueil()) {
@@ -555,7 +541,7 @@ function brancher(source: Source) {
     } else source.veille(false);
   }
   champPseudo.value = prefs.pseudo;
-  majPseudo();
+  majCouleur();
   majEtat();
   tic();
   majPage();

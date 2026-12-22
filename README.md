@@ -49,7 +49,7 @@ Pour une nouvelle page :
 | Chemin | Rôle |
 |---|---|
 | `src/scripts/settings.ts` | **Les réglages** : mot de passe staff, phrases de secours du bandeau jaune, adresses de l'API, chat, Hopper, liste de secours des clips |
-| `src/scripts/` | Les modules de la coque : `audio` (flux, volume, Web Audio), `beat`, `globe`, `background` (playlist et zapping, et le mode photo des pages d'artiste), `neige` (la neige entre deux clips, et son bruit avec le son des vidéos), `panels` (panneaux et fenêtres), `schedule`, `history` (les morceaux déjà diffusés), `hopper` (les logos des plateformes, dans JUSTE AVANT), `nowplaying` (ce qui passe : le titre, l'artiste et l'album, dans la ligne ON AIR), `juste-avant` (ce qui passe et ce qui est passé, déplié sous la ligne ON AIR), `recherche` (la loupe), `sommaire` (le menu des téléphones), `teletexte` (l'heure des pages de télétexte), `residents` (la grille des résidents : filtres, index A–Z), `artiste` (la page d'un artiste : bio, rangées, zapping), `emissions` (la liste des émissions : les filtres sur place, TRIER PAR, le rail des mois), `archive` (la ligne ARCHIVE : réécouter une émission avec le lecteur de SoundCloud, d'une page à l'autre), `a-propos` (le film de À propos, et la page qui s'efface devant lui), `contributors` (les phrases du bandeau jaune), `staff`, `router` (et le retour au même endroit), et `antenne` (l'antenne libre, le chat de l'accueil ; sa source, `antenne-supabase`) |
+| `src/scripts/` | Les modules de la coque : `audio` (flux, volume, Web Audio), `beat`, `globe`, `background` (playlist et zapping, et le mode photo des pages d'artiste), `neige` (la neige entre deux clips, et son bruit avec le son des vidéos), `panels` (panneaux et fenêtres), `schedule`, `history` (les morceaux déjà diffusés), `hopper` (les logos des plateformes, dans JUSTE AVANT), `nowplaying` (ce qui passe : le titre, l'artiste et l'album, dans la ligne ON AIR), `juste-avant` (ce qui passe et ce qui est passé, déplié sous la ligne ON AIR), `recherche` (la loupe), `sommaire` (le menu des téléphones), `teletexte` (l'heure des pages de télétexte), `residents` (la grille des résidents : filtres, index A–Z), `artiste` (la page d'un artiste : bio, rangées, zapping), `emissions` (la liste des émissions : les filtres sur place, TRIER PAR, le rail des mois), `archive` (la ligne ARCHIVE : réécouter une émission avec le lecteur de SoundCloud, d'une page à l'autre), `a-propos` (le film de À propos, et la page qui s'efface devant lui), `contributors` (le bandeau jaune : ses phrases, et les messages courts du chat), `staff`, `router` (et le retour au même endroit), et `antenne` (l'antenne libre, le chat de l'accueil ; sa source, `antenne-supabase`) |
 | `CHAT_EN_DIRECT.md` | **L'antenne libre**, le chat du site : le cahier des charges, et comment elle marche |
 | `src/components/` | Les morceaux de la coque (`TopBar`, l'en-tête, `BottomBar`, `Panels`, `Background`, `Staff`, `Icons`) et des pages (`Sheet`, `ComingSoon`, `Interruption`, `residents/` : `Portrait`, `Liens`, `Rangee`, et `emissions/` : `Carte`) |
 | `src/styles/` | Les styles, globaux : une bonne part du balisage est écrite par les scripts ; `tele.css` pour l'univers télé (neige, chaîne affichée, allumage), `tete.css` pour l'en-tête, `ligne-du-bas.css` pour la ligne du bas, `emissions.css` pour les émissions, `archive.css` pour la ligne ARCHIVE, `a-propos.css` pour À propos |
@@ -136,11 +136,15 @@ réponse porte `platforms`, la route s'en sert directement.
 ## Les panneaux
 
 La ligne du bas (réseaux, bandeau jaune, touches des panneaux) n'est que sur l'accueil. Le bandeau jaune fait se
-relayer des phrases, réglées dans l'admin (écran Vidéos de fond) ; ce n'est pas un lien. Sur ordinateur, l'accueil
-garde un panneau ouvert : l'antenne libre, le chat (`CHAT_EN_DIRECT.md`), à droite, juste au-dessus de la ligne du
-bas ; le globe tourne en haut à droite, au-dessus du chat, comme le logo d'une chaîne (`--globe-l` et `--coin-l`,
-`src/styles/socle.css`). Le chat se replie sur sa barre de titre (la touche ▴), et le reste d'une visite à l'autre ;
-sur téléphone, il s'ouvre par sa touche de la ligne du bas. Le chat n'est que sur l'accueil.
+relayer des phrases, réglées dans l'admin (écran Vidéos de fond) ; ce n'est pas un lien. Depuis les retours du
+23 décembre, des messages du chat y passent entre les phrases, pris au hasard, « pseudo : message » : seulement ceux
+qui tiennent en entier dans le bandeau, mesurés à sa largeur (`src/scripts/contributors.ts`), jamais un message que la
+régie a brouillé, ni rien quand elle a fermé le chat. Sur ordinateur, l'accueil garde un panneau ouvert : le chat,
+l'antenne libre (`CHAT_EN_DIRECT.md`), petit, en bas à droite, posé sur le bandeau jaune, à sa largeur ; le globe tourne
+en haut à droite, au-dessus du chat, comme le logo d'une chaîne (`--globe-l` et `--coin-l`, `src/styles/socle.css`). Le
+chat se replie sur sa barre de titre (la touche ▴), et le reste d'une visite à l'autre ; sur téléphone, il s'ouvre par
+sa touche de la ligne du bas. On y écrit sans étapes : son pseudo, sa couleur (sept pastilles), son message, puis
+Entrée ou ENVOI. Le chat n'est que sur l'accueil.
 
 PROGRAMMATION ne s'ouvre jamais seul (retours du 23 décembre) : PROGRAMME, dans le menu de l'en-tête, l'ouvre et le
 ferme sur toutes les pages (`data-programme`, `src/scripts/panels.ts`), et sa croix le ferme entièrement. Sur
