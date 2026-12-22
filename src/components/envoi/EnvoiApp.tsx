@@ -2,8 +2,8 @@
  * La page d'envoi d'un résident (/envoyer/<jeton>, cms/README.md, 9.12) : sans compte, le lien seul l'ouvre. Sobre
  * comme l'admin, dont elle reprend les briques : Radix Themes, les étiquettes à cocher par filtre, la tracklist,
  * l'éditeur de texte, l'envoi des images. De haut en bas : le prochain bloc et sa deadline, les émissions de l'artiste
- * (envoyées, ou créneaux de la grille à remplir), puis sa fiche d'artiste (bio, photo). Une émission s'ouvre à la place
- * de la page, en formulaire.
+ * (envoyées, ou créneaux de la grille à remplir), puis sa fiche d'artiste (photo, pronoms, bio). Une émission s'ouvre à
+ * la place de la page, en formulaire.
  *
  * Le formulaire va par étapes numérotées, dans l'ordre où l'on gagne du temps : le type, puis le fichier, qui part
  * vers le seau R2 dès qu'on le choisit (AudioFields.tsx) pendant qu'on remplit le reste ; la présentation, l'ambiance et
@@ -19,6 +19,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNod
 import logo from "../../assets/logo-barre.png";
 import { FacetPicker } from "../admin/FacetPicker";
 import { abandonImage, ImageApiProvider, ImageField, type ImageApi } from "../admin/ImageField";
+import { PronounsField } from "../admin/PronounsField";
 import { Field, filledPlaces, FormError, placeErrors, Section } from "../admin/sheet";
 import { useTagChoices } from "../admin/tagChoices";
 import { counted } from "../admin/text";
@@ -242,27 +243,30 @@ function Shows({ data, opening, onOpen, onNew }: { data: EnvoiPageData; opening:
 // La fiche d'artiste
 // ---------------------------------------------------------------------------------------------------------------
 
-/** La photo et la bio de l'artiste, telles qu'elles paraissent sur sa page : enregistrées tout de suite. */
+/** La photo, les pronoms et la bio de l'artiste, tels qu'ils paraissent sur sa page : la photo s'enregistre tout de suite, le reste d'un bouton. */
 function ArtistSheet({ data }: { data: EnvoiPageData }) {
   const notify = useNotify();
+  const [pronouns, setPronouns] = useState(data.artist.pronouns);
   const [bio, setBio] = useState(data.artist.bio);
-  const [saved, setSaved] = useState(data.artist.bio);
+  const [saved, setSaved] = useState({ pronouns: data.artist.pronouns, bio: data.artist.bio });
   const [photo, setPhoto] = useState(data.artist.photo);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | undefined>();
+  const [errors, setErrors] = useState<FieldErrors>({});
 
-  async function saveBio() {
+  async function save() {
     if (busy) return;
     setBusy(true);
-    const result = await call<{ ok: true }>(data.jeton, "fiche-artiste", { bio });
+    // Seulement ce qui a changé : l'équipe a pu retoucher le reste depuis que la page est ouverte.
+    const change = { ...(pronouns === saved.pronouns ? {} : { pronouns }), ...(bio === saved.bio ? {} : { bio }) };
+    const result = await call<{ ok: true }>(data.jeton, "fiche-artiste", change);
     setBusy(false);
     if (!result.ok) {
-      setError(result.errors.bio ?? result.errors.form);
-      return notify({ kind: "error", title: "Bio pas enregistrée", description: result.errors.bio ?? result.errors.form });
+      setErrors(result.errors);
+      return notify({ kind: "error", title: "Fiche pas enregistrée", description: result.errors.pronouns ?? result.errors.bio ?? result.errors.form });
     }
-    setError(undefined);
-    setSaved(bio);
-    notify({ kind: "success", title: "Bio enregistrée", description: "Elle paraît tout de suite sur ta page du site." });
+    setErrors({});
+    setSaved({ pronouns, bio });
+    notify({ kind: "success", title: "Fiche enregistrée", description: "Elle paraît tout de suite sur ta page du site." });
   }
 
   async function placePhoto(image: MediaView | null): Promise<string | null> {
@@ -275,20 +279,23 @@ function ArtistSheet({ data }: { data: EnvoiPageData }) {
   return (
     <Section title="Ta fiche d'artiste">
       <Text as="p" size="2" color="gray" mb="4">
-        Ta photo et ta bio, telles qu'elles paraissent sur ta page du site. Ce que tu changes ici y passe tout de suite ; l'équipe peut aussi les retoucher.
+        Ta photo, tes pronoms et ta bio, tels qu'ils paraissent sur ta page du site. Ce que tu changes ici y passe tout de suite ; l'équipe peut aussi les retoucher.
       </Text>
       <Flex direction="column" gap="5">
         <Field label="Ta photo" optional>
           <ImageField compact image={photo} kind="photo" shape="square" suggestion={`Portrait de ${data.artist.name}`} uploads={data.images} onPlace={placePhoto} onDescribed={setPhoto} />
         </Field>
+        <Field label="Tes pronoms" htmlFor="envoi-pronouns" optional hint="Affichés sous ton nom. Laisse vide si tu préfères ne rien afficher." error={errors.pronouns}>
+          <PronounsField id="envoi-pronouns" value={pronouns} invalid={Boolean(errors.pronouns)} onChange={setPronouns} />
+        </Field>
         <Flex direction="column" gap="2">
           <Text as="div" size="2" weight="medium">
             Ta bio
           </Text>
-          <TextEditor id="envoi-bio" label="Ta bio" value={bio} onChange={setBio} error={error} placeholder="Qui tu es, ce que tu joues ou racontes, d'où tu viens…" />
+          <TextEditor id="envoi-bio" label="Ta bio" value={bio} onChange={setBio} error={errors.bio ?? errors.form} placeholder="Qui tu es, ce que tu joues ou racontes, d'où tu viens…" />
           <Flex justify="end">
-            <Button onClick={() => void saveBio()} loading={busy} disabled={bio === saved}>
-              Enregistrer la bio
+            <Button onClick={() => void save()} loading={busy} disabled={bio === saved.bio && pronouns === saved.pronouns}>
+              Enregistrer
             </Button>
           </Flex>
         </Flex>

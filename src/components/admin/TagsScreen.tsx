@@ -78,7 +78,7 @@ function usesSummary(tag: TagRow): string {
 
 const PLURALS = { dj_set: "DJ sets", playlist: "playlists", podcast: "podcasts" } satisfies Record<FacetView["showTypes"][number], string>;
 
-/** « Émissions · DJ sets et playlists », « Résidents », « Événements ». */
+/** « Émissions · DJ sets et playlists », « Résident·es », « Événements ». */
 function scopeText(facet: FacetView): string {
   const types = facet.showTypes.map((type) => PLURALS[type]);
   if (facet.scope !== "show" || !types.length) return LABELS.facetScope[facet.scope];
@@ -1008,7 +1008,7 @@ function FacetDialog({ facet, scope: newScope, onClose, act }: { facet: FacetVie
       <Dialog.Content maxWidth="520px">
         <Dialog.Title>{editing ? `Modifier « ${editing.name} »` : "Nouveau filtre"}</Dialog.Title>
         <Dialog.Description size="2" color="gray" mb="4">
-          Un filtre du site range des étiquettes en groupes : le genre ou la géographie des DJ sets, l'activité des résidents…
+          Un filtre du site range des étiquettes en groupes : le genre ou la géographie des DJ sets, l'activité des résident·es…
         </Dialog.Description>
         <form
           onSubmit={(event) => {

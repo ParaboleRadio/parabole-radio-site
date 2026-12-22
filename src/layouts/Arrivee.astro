@@ -2,9 +2,10 @@
 /**
  * L'accueil réservé (réglage de l'admin, Vidéos de fond ; src/pages/index.astro le choisit) : rien que le fond du site
  * et le globe. Les vidéos passent l'une après l'autre ; un clic sur l'image, ou une flèche du clavier, zappe
- * (src/scripts/background.ts). Le globe, en grand au milieu, bat avec la radio : un clic dessus la lance ou l'arrête,
- * et le premier clic ou la première touche, n'importe où, la lance déjà (src/scripts/audio.ts). Ni en-tête, ni menu,
- * ni panneaux, ni chat : aucun lien vers le reste du site, qui reste ouvert à qui connaît ses adresses.
+ * (src/scripts/background.ts). Le globe, en haut à droite comme le logo d'une chaîne, bat avec la radio : un clic dessus
+ * la lance ou l'arrête, et le premier clic ou la première touche, n'importe où, la lance déjà (src/scripts/audio.ts).
+ * Ni en-tête, ni menu, ni panneaux, ni chat : aucun lien vers le reste du site, qui reste ouvert à qui connaît ses
+ * adresses.
  *
  * Une page à part, sans le ClientRouter : venue d'une autre rubrique, la navigation la charge en entier (router.ts ne
  * trouve pas de <main id="page"> où la greffer).

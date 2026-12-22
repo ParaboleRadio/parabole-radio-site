@@ -169,7 +169,7 @@ export async function readPlaylist(input: string): Promise<PlaylistAnswer> {
       case "youtube":
         return await youtube(source.id);
       case "spotify":
-        return { ok: false, error: "Spotify ne laisse plus lire les playlists des autres (depuis février 2026) : colle la liste, ou demande-la au curateur." };
+        return { ok: false, error: "Spotify ne laisse plus lire les playlists des autres (depuis février 2026) : colle la liste, ou demande-la à l'artiste." };
       case "soundcloud":
         return await soundcloud(source.url);
       case "apple":

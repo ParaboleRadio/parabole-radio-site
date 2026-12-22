@@ -258,7 +258,7 @@ function HomeTeaser({ home, router, notify }: { home: HomeView; router: Router; 
           </Text>
           <Flex align="center" gap="3">
             <Badge color={on ? "amber" : "gray"} variant="soft">
-              {on ? "Seulement les vidéos et le globe" : "Accueil complet"}
+              {on ? "Seulement les vidéos et le logo" : "Accueil complet"}
             </Badge>
             <Button asChild variant="ghost" size="1" color="gray">
               <a href="/" target="_blank" rel="noopener">
@@ -268,8 +268,8 @@ function HomeTeaser({ home, router, notify }: { home: HomeView; router: Router; 
           </Flex>
         </Flex>
         <Text size="1" color="gray">
-          Allumé, l'accueil du site ne montre plus que les vidéos de fond, qu'on zappe d'un clic, et le globe en grand au milieu, qui bat avec la radio : ni
-          menu, ni programmation, ni chat. Les autres pages (émissions, résidents, événements, À propos, candidatures…) restent ouvertes à qui connaît leur
+          Allumé, l'accueil du site ne montre plus que les vidéos de fond, qu'on zappe d'un clic, et le logo de la chaîne en haut à droite, qui bat avec la radio : ni
+          menu, ni programmation, ni chat. Les autres pages (émissions, résident·es, événements, À propos, candidatures…) restent ouvertes à qui connaît leur
           adresse. Le site prend le changement en une minute environ.
         </Text>
       </Flex>

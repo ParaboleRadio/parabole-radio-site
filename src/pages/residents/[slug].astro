@@ -1,9 +1,9 @@
 ---
 /**
  * La page d'un artiste (/residents/<nom>) : il prend l'antenne. Sa photo remplace la vidéo du fond (le mode photo de
- * background.ts, par data-fond-photo) ; son nom en grand, en lettres pleines ; ses activités, et sa prochaine
- * émission ; l'encart Description (la bio, les étiquettes de ses émissions, ses liens) ; puis ses
- * émissions et ses événements, en rangées, qui mènent à leur page. En haut, ◂ RÉSIDENTS
+ * background.ts, par data-fond-photo) ; son nom en grand, en lettres pleines ; ses pronoms, si on les a ; ses
+ * activités, et sa prochaine émission ; l'encart Description (la bio, les étiquettes de ses émissions, ses liens) ;
+ * puis ses émissions et ses événements, en rangées, qui mènent à leur page. En haut, ◂ RÉSIDENT·ES
  * ramène à la liste, et ◂ ▸ zappent vers l'artiste d'avant ou d'après (src/scripts/artiste.ts). Rendue à la demande,
  * gardée une minute par le cache de Vercel, comme la liste.
  */
@@ -61,7 +61,7 @@ const petite = (srcset: string | null | undefined, url: string) => srcset?.split
 const fond = photo ? { src: photo.url, srcset: photo.srcset, flou: petite(photo.srcset, photo.url) } : { mire: true };
 const bio = artiste?.bio ? renderMarkdown(artiste.bio) : "";
 const etiquettes = (artiste?.showTags ?? []).slice(0, 6);
-const role = artiste?.role === "guest" ? "Invités" : "Résidents";
+const role = artiste?.role === "guest" ? "Invité·es" : "Résident·es";
 // la description de l'aperçu : le début de la bio, sans Markdown
 const texte = (artiste?.bio ?? "")
   .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
@@ -72,19 +72,19 @@ const description = texte
   ? texte.length > 155
     ? texte.slice(0, 154).replace(/\s+\S*$/, "") + "…"
     : texte
-  : `${artiste?.name ?? "Un artiste"}, ${artiste?.role === "guest" ? "invité" : "résident"} de Parabole Radio.`;
+  : `${artiste?.name ?? "Un artiste"}, ${artiste?.role === "guest" ? "invité·e" : "résident·e"} de Parabole Radio.`;
 const longueur = !artiste ? undefined : artiste.name.length > 26 ? "tres-long" : artiste.name.length > 14 ? "long" : undefined;
 const voisins = artiste?.neighbors;
 ---
 
-<Base page="residents" title={artiste?.name ?? (artiste === null ? "Page introuvable" : "Résidents")} description={description} image={photo?.url}>
+<Base page="residents" title={artiste?.name ?? (artiste === null ? "Page introuvable" : "Résident·es")} description={description} image={photo?.url}>
   {
     artiste === null ? (
       <Sheet title="Page introuvable" meta="erreur 404">
         <div class="bientot">
           <p class="bientot-titre">Pas de signal</p>
           <p>
-            Cet artiste n’est pas, ou plus, sur Parabole. Le direct, lui, continue : <a href="/residents">voir tous les résidents</a>.
+            Cet artiste n’est pas, ou plus, sur Parabole. Le direct, lui, continue : <a href="/residents">voir les résident·es</a>.
           </p>
         </div>
       </Sheet>
@@ -129,6 +129,12 @@ const voisins = artiste?.neighbors;
             <h1 class="artiste-nom" data-longueur={longueur}>
               {artiste.name}
             </h1>
+            {artiste.pronouns && (
+              <p class="artiste-pronoms">
+                <span class="sr-only">Pronoms : </span>
+                {artiste.pronouns}
+              </p>
+            )}
             {photo?.alt && <p class="sr-only">Photo : {photo.alt}</p>}
             {artiste.tags.length > 0 && (
               <ul class="artiste-activites" aria-label="Activités">

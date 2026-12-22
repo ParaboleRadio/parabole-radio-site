@@ -47,6 +47,7 @@ type ExampleArtist = {
   ref: string;
   slug: string;
   name: string;
+  pronouns?: string;
   role: ArtistRole;
   status: ContentStatus;
   bio?: string;
@@ -139,6 +140,7 @@ export const EXAMPLE_ARTISTS: ExampleArtist[] = [
     ref: "eloise",
     slug: "exemple-eloise-vachon",
     name: "Éloïse Vachon (exemple)",
+    pronouns: "elle",
     role: "resident",
     status: "published",
     photo: "portrait-eloise-vachon",
@@ -171,6 +173,7 @@ export const EXAMPLE_ARTISTS: ExampleArtist[] = [
     ref: "zelie",
     slug: "exemple-zelie-marteau",
     name: "Zélie Marteau (exemple)",
+    pronouns: "elle/iel",
     role: "guest",
     status: "published",
     bio: "Invitée inventée pour l'exemple, entre ambient et jazz.",
@@ -545,6 +548,7 @@ export async function seedExamples(db: Db, { now = new Date() }: { now?: Date } 
         EXAMPLE_ARTISTS.map((example) => ({
           slug: example.slug,
           name: example.name,
+          pronouns: example.pronouns,
           role: example.role,
           status: example.status,
           bio: example.bio,

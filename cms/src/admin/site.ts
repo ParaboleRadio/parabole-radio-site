@@ -70,8 +70,8 @@ export async function saveBannerPhrases(tx: Tx, input: readonly unknown[]): Prom
 }
 
 /**
- * Allume ou éteint l'accueil réservé : allumé, l'accueil ne montre que les vidéos de fond, qu'on zappe, et le globe au
- * milieu ; les autres pages restent ouvertes par leur adresse. Rend l'état enregistré.
+ * Allume ou éteint l'accueil réservé : allumé, l'accueil ne montre que les vidéos de fond, qu'on zappe, et le globe en
+ * haut à droite ; les autres pages restent ouvertes par leur adresse. Rend l'état enregistré.
  */
 export async function saveHomeTeaser(tx: Tx, on: boolean): Promise<{ ok: true; teaser: boolean } | NotSaved> {
   const [saved] = await tx.update(siteSettings).set({ homeTeaser: on === true }).returning({ teaser: siteSettings.homeTeaser });

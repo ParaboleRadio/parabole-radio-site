@@ -137,7 +137,8 @@ réponse porte `platforms`, la route s'en sert directement.
 La ligne du bas (réseaux, bandeau jaune, touches des panneaux) n'est que sur l'accueil. Le bandeau jaune fait se
 relayer des phrases, réglées dans l'admin (écran Vidéos de fond) ; ce n'est pas un lien. Sur ordinateur, l'accueil
 garde deux panneaux ouverts : PROGRAMMATION en haut à gauche, et l'antenne libre, le chat (`CHAT_EN_DIRECT.md`), à
-droite, juste au-dessus de la ligne du bas ; le globe tourne en bas à gauche. Chacun se replie sur sa barre de titre
+droite, juste au-dessus de la ligne du bas ; le globe tourne en haut à droite, au-dessus du chat, comme le logo d'une
+chaîne (`--globe-l` et `--coin-l`, `src/styles/socle.css`). Chacun se replie sur sa barre de titre
 (la touche ▴), et le reste d'une visite à l'autre. Sur téléphone, ils s'ouvrent par leur touche de la ligne du bas.
 Sur ordinateur, on déplace PROGRAMMATION par sa barre de titre : sa place est gardée dans le navigateur, d'une page
 et d'une visite à l'autre ; un double-clic sur la barre la remet en place. Le chat n'est que sur l'accueil.

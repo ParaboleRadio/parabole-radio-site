@@ -80,8 +80,8 @@
 .popup-chat iframe { display: block; width: 100%; height: 100%; border: 0; }
 /* ---------- PROGRAMMATION : un guide des programmes ----------
    Un panneau en haut, sur la marge de l'écran : en haut de la place libre (--haut), et jusqu'au-dessus de la ligne du
-   bas (--bas) au plus. Sur l'accueil, en haut à gauche (retours du 15 décembre), où il s'arrête au-dessus du globe ;
-   ailleurs, à droite. Dedans, la journée comme une ligne : les émissions en sont les arrêts, la musique en continu
+   bas (--bas) au plus. Sur l'accueil, en haut à gauche (retours du 15 décembre), en face du globe ; ailleurs, à
+   droite. Dedans, la journée comme une ligne : les émissions en sont les arrêts, la musique en continu
    remplit les creux, l'émission à l'antenne est ON AIR, avec son avancement en barre de segments. */
 .popup-schedule {
   --free: calc(100vh - var(--haut) - var(--bas));
@@ -97,12 +97,8 @@
   html[data-page="accueil"] .popup-schedule {
     display: flex;
     left: var(--marge); right: auto;
-    --free: calc(100vh - var(--haut) - var(--globe-bas));
   }
   html[data-page="accueil"] .popup-schedule .popup-close, html[data-page="accueil"] #scheduleToggle { display: none; }
-}
-@supports (height: 100dvh) {
-  @media (min-width: 821px) { html[data-page="accueil"] .popup-schedule { --free: calc(100dvh - var(--haut) - var(--globe-bas)); } }
 }
 .sched-head { flex-shrink: 0; display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: 12px; padding: 16px 16px 13px; border-bottom: 1px dashed rgba(255,240,57,0.45); }
 .sched-head .sched-date { grid-column: 1 / -1; }

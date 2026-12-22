@@ -168,7 +168,7 @@ export function Dashboard({ viewer, today, stats, steps, upcoming, missing, envo
                 href="/admin/shows"
               />
               <Stat
-                label="Résidents"
+                label="Résident·es"
                 icon={<PersonIcon />}
                 detail={`${counted(stats.artists.published, "publié")} · ${stats.artists.draft} en brouillon`}
                 total={stats.artists.published + stats.artists.draft}
@@ -203,12 +203,12 @@ function Deadlines({ deadlines, cycle, admin, reserve }: { deadlines: DeadlineVi
 
   return (
     <Panel
-      title="Envois des résidents"
+      title="Envois des résident·es"
       action={
         <Flex gap="2" align="center">
           <Button size="1" variant="soft" asChild>
             <a href="/admin/artistes?role=resident" data-astro-prefetch="false">
-              <PersonIcon /> Résidents
+              <PersonIcon /> Résident·es
             </a>
           </Button>
           {admin && (
@@ -221,7 +221,7 @@ function Deadlines({ deadlines, cycle, admin, reserve }: { deadlines: DeadlineVi
     >
       {!cycle ? (
         <Empty icon={<CalendarIcon />}>
-          Le calendrier des groupes n'est pas réglé : {admin ? "règle-le avec « Calendrier »" : "un admin le règle depuis l'accueil"}, puis mets chaque résident dans son
+          Le calendrier des groupes n'est pas réglé : {admin ? "règle-le avec « Calendrier »" : "un admin le règle depuis l'accueil"}, puis mets chaque résident·e dans son
           groupe depuis sa fiche.
         </Empty>
       ) : (
@@ -302,7 +302,7 @@ function Deadlines({ deadlines, cycle, admin, reserve }: { deadlines: DeadlineVi
                   </>
                 ) : (
                   <Text as="p" size="2" color="gray" mt="2">
-                    Personne dans le groupe {panel.group} : mets chaque résident dans son groupe depuis sa fiche.
+                    Personne dans le groupe {panel.group} : mets chaque résident·e dans son groupe depuis sa fiche.
                   </Text>
                 )}
               </div>

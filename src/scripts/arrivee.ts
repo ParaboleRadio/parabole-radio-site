@@ -1,4 +1,4 @@
-// ---------- L'ACCUEIL RÉSERVÉ : les vidéos qu'on zappe, et le globe en grand qui bat avec la radio ----------
+// ---------- L'ACCUEIL RÉSERVÉ : les vidéos qu'on zappe, et le logo de la chaîne qui bat avec la radio ----------
 // La page à part de src/layouts/Arrivee.astro, sans la coque des autres rubriques : elle ne charge que le son (audio.ts),
 // le fond et son zapping (background.ts), le pouls de la musique (beat.ts) et le globe (globe.ts, qui règle déjà sa
 // vitesse sur les basses et pulse à chaque beat). Ici, en plus :
@@ -27,8 +27,10 @@ import { station } from "./state";
   /** La touche du globe : écouter, ou arrêter la radio qui joue (ou se connecte). */
   function dire() {
     const allumee = player!.dataset.state === "playing" || player!.dataset.state === "loading";
+    const geste = allumee ? "Arrêter la radio" : "Écouter Parabole Radio en direct";
     ecouter?.setAttribute("aria-pressed", String(allumee));
-    ecouter?.setAttribute("aria-label", allumee ? "Arrêter la radio" : "Écouter Parabole Radio en direct");
+    ecouter?.setAttribute("aria-label", geste);
+    ecouter?.setAttribute("title", geste); // dans son coin, le logo ne dit pas qu'il se clique : le survol le dit
   }
 
   // Les flèches zappent ; une touche avec Ctrl, Alt ou Cmd reste au navigateur.

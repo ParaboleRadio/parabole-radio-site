@@ -1,5 +1,9 @@
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { normalizeDatabaseUrl, type Connection } from "../src/db.ts";
+import { MIGRATIONS_FOLDER, normalizeDatabaseUrl, type Connection } from "../src/db.ts";
 import { indexLetter } from "../src/read/artists.ts";
 import { paging, startOfParisDay, toImage } from "../src/read/common.ts";
 import { createReader, type Reader } from "../src/read/index.ts";
@@ -242,12 +246,12 @@ describe("filtres", () => {
 });
 
 describe("artistes", () => {
-  it("range les artistes publiés par lettre, à la française, # à la fin", async () => {
+  it("range les artistes publiés par lettre, à la française, # en tête", async () => {
     const { total, groups } = await cms.listArtists();
     expect(total).toBe(7);
-    expect(groups.map((group) => group.letter)).toEqual(["B", "C", "E", "Y", "Z", "#"]);
+    expect(groups.map((group) => group.letter)).toEqual(["#", "B", "C", "E", "Y", "Z"]);
     expect(groups.find((group) => group.letter === "E")!.artists.map((artist) => artist.name)).toEqual(["Elle & Lui (exemple)", "Éloïse Vachon (exemple)"]);
-    expect(groups.at(-1)!.artists.map((artist) => artist.slug)).toEqual(["exemple-404-crew"]);
+    expect(groups[0]!.artists.map((artist) => artist.slug)).toEqual(["exemple-404-crew"]);
   });
 
   it("sépare résidents et invités, sans les brouillons", async () => {
@@ -261,13 +265,59 @@ describe("artistes", () => {
 
   it("filtre par activité, et donne les étiquettes de chacun", async () => {
     const djs = await cms.listArtists({ tag: "dj" });
-    expect(djs.groups.flatMap((group) => group.artists).map((artist) => artist.slug)).toEqual(["exemple-bastien-ocre", "exemple-eloise-vachon", "exemple-yaya-kossi", "exemple-404-crew"]);
+    expect(djs.groups.flatMap((group) => group.artists).map((artist) => artist.slug)).toEqual(["exemple-404-crew", "exemple-bastien-ocre", "exemple-eloise-vachon", "exemple-yaya-kossi"]);
     const residents = await cms.listArtists({ role: "resident", tag: "podcast" });
     expect(residents.groups.flatMap((group) => group.artists).map((artist) => [artist.slug, artist.tags.map((tag) => tag.slug)])).toEqual([
       ["exemple-collectif-goutte-d-or", ["playlist", "podcast"]],
       ["exemple-eloise-vachon", ["dj", "podcast"]],
     ]);
     expect((await cms.listArtists({ tag: "pas une adresse" })).total).toBe(0);
+  });
+
+  it("dit « Curateur·ice » pour une personne qui fait des playlists, à la même adresse", async () => {
+    const curators = await cms.listArtists({ tag: "playlist" });
+    expect(curators.groups.flatMap((group) => group.artists).map((artist) => artist.slug)).toEqual(["exemple-collectif-goutte-d-or", "exemple-zelie-marteau"]);
+    const [activity] = await cms.listFacets({ scope: "artist" });
+    expect(activity!.groups.map((group) => [group.slug, group.name])).toEqual([
+      ["podcast", "Podcast"],
+      ["playlist", "Curateur·ice"],
+      ["dj", "DJ"],
+    ]);
+  });
+
+  it("donne les pronoms que la personne a dits, et rien sinon", async () => {
+    expect((await cms.getArtist("exemple-zelie-marteau"))!.pronouns).toBe("elle/iel");
+    expect((await cms.getArtist("exemple-bastien-ocre"))!.pronouns).toBeNull();
+  });
+
+  it("montre un artiste sans ses pronoms tant que leur migration manque ; elle renomme l'activité, sauf un nom déjà retouché", async () => {
+    // Deux bases arrêtées juste avant les pronoms (0026 appliquée, pas 0027), l'une avec un nom changé dans l'admin.
+    const folder = mkdtempSync(join(tmpdir(), "parabole-cms-avant-pronoms-"));
+    cpSync(MIGRATIONS_FOLDER, folder, { recursive: true });
+    const journalFile = join(folder, "meta", "_journal.json");
+    const journal = JSON.parse(readFileSync(journalFile, "utf8")) as { entries: { tag: string }[] };
+    journal.entries = journal.entries.filter((entry) => entry.tag < "0027");
+    writeFileSync(journalFile, JSON.stringify(journal));
+    try {
+      for (const [before, after] of [["Playlist", "Curateur·ice"], ["Sélections", "Sélections"]] as const) {
+        const old = await freshDb({ migrationsFolder: folder });
+        try {
+          await old.db.execute(sql`insert into artist (slug, name, status) values ('ada', 'Ada', 'published')`);
+          await old.db.execute(sql`update tag set name = ${before} where slug = 'playlist'`);
+          await old.db.execute(sql`insert into artist_tag (artist_id, tag_id) select a.id, t.id from artist a, tag t where a.slug = 'ada' and t.slug = 'playlist'`);
+          const reader = createReader(old.db, { mediaBaseUrl: MEDIA_BASE });
+          expect(await reader.getArtist("ada")).toMatchObject({ name: "Ada", pronouns: null, tags: [{ slug: "playlist", name: before }] });
+
+          await old.migrate(MIGRATIONS_FOLDER);
+          await old.db.execute(sql`update artist set pronouns = 'iel' where slug = 'ada'`);
+          expect(await reader.getArtist("ada")).toMatchObject({ pronouns: "iel", tags: [{ slug: "playlist", name: after }] });
+        } finally {
+          await old.close();
+        }
+      }
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   it("donne la page d'un artiste avec ses étiquettes, ses shows, ses événements et les étiquettes de ses shows", async () => {
@@ -293,7 +343,7 @@ describe("artistes", () => {
     expect(eloise!.neighbors?.previous.slug).toBe("exemple-collectif-goutte-d-or");
     expect(eloise!.neighbors?.next.slug).toBe("exemple-bastien-ocre");
     expect(eloise!.neighbors?.next.photo?.url).toBe(`${MEDIA_BASE}/exemples/portrait-bastien-ocre.webp`);
-    // Les invités, dans l'ordre de la grille : Elle & Lui, Yaya, Zélie, puis 404 Crew sous #, sans Ana (brouillon).
+    // Les invités, dans l'ordre de la grille : 404 Crew sous #, Elle & Lui, Yaya, Zélie, sans Ana (brouillon).
     const crew = await cms.getArtist("exemple-404-crew");
     expect(crew!.neighbors?.previous.slug).toBe("exemple-zelie-marteau");
     expect(crew!.neighbors?.next.slug).toBe("exemple-elle-et-lui");

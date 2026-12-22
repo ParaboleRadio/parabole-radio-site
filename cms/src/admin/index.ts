@@ -207,7 +207,7 @@ export function createAdmin(db: Db, userId: string) {
     bannerPhrases: () => as((tx) => getBannerPhrases(tx)),
     /** Remplace les phrases du bandeau jaune (20 au plus, de 60 caractères au plus) ; une liste vide cache le bandeau. */
     saveBannerPhrases: (phrases: readonly string[]) => saving(() => as((tx) => saveBannerPhrases(tx, phrases))),
-    /** L'accueil réservé : seulement les vidéos de fond et le globe au milieu. */
+    /** L'accueil réservé : seulement les vidéos de fond et le globe, en haut à droite. */
     homeTeaser: () => as((tx) => getHomeTeaser(tx)),
     /** Allume ou éteint l'accueil réservé. */
     saveHomeTeaser: (on: boolean) => saving(() => as((tx) => saveHomeTeaser(tx, on))),

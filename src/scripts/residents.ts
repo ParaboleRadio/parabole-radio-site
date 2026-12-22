@@ -1,5 +1,5 @@
 // ---------- LA GRILLE DES RÉSIDENTS (src/pages/residents/index.astro) ----------
-// La page arrive déjà filtrée d'après son adresse. Ici, sans recharger : RÉSIDENTS / INVITÉS et l'activité filtrent
+// La page arrive déjà filtrée d'après son adresse. Ici, sans recharger : RÉSIDENT·ES / INVITÉ·ES et l'activité filtrent
 // sur place (le même calcul que le serveur, src/lib/residents.ts), l'adresse suit sans s'empiler dans l'historique, et le
 // nombre de portraits est annoncé aux lecteurs d'écran. L'index A–Z mène au premier portrait d'une lettre et allume
 // celle qu'on parcourt ; au clavier, il ne coûte qu'une touche Tab (↑ ↓ ou ← → pour y circuler). Les pastilles « À
@@ -115,15 +115,15 @@ document.addEventListener("astro:page-load", () => {
       const texte = aucun.querySelector("[data-aucun-texte]");
       if (texte)
         texte.textContent = etat.q
-          ? `Personne ne répond à « ${etat.q} » parmi les résidents et les invités.`
-          : `Pas encore ${etat.role === "guest" ? "d'invité" : "de résident"} dans cette activité.`;
+          ? `Personne ne répond à « ${etat.q} » parmi les résident·es et les invité·es.`
+          : `Pas encore ${etat.role === "guest" ? "d'invité·e" : "de résident·e"} dans cette activité.`;
     }
     if (annoncer) {
       const annonce = racine!.querySelector("[data-annonce]");
       if (annonce)
         annonce.textContent = etat.q
           ? nommer(vues, `artiste pour « ${etat.q} »`, `artistes pour « ${etat.q} »`)
-          : nommer(vues, etat.role === "guest" ? "invité" : "résident", etat.role === "guest" ? "invités" : "résidents");
+          : nommer(vues, etat.role === "guest" ? "invité·e" : "résident·e", etat.role === "guest" ? "invité·es" : "résident·es");
     }
     suivreLaLettre();
   }

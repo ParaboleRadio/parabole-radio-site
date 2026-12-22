@@ -8,8 +8,6 @@
    MP3) se cliquent ou se lâchent sur leur cadre. Les champs ont 16 px de texte, pour
    que le téléphone ne zoome pas. Pas de flou d'arrière-plan sur la vidéo (reference-perf : Chrome saccadait). */
 
-html[data-page="candidater"] .logo-overlay { display: none; }
-
 .candidater {
   --cote: clamp(16px, 6vw, 96px);
   --large: 1120px;

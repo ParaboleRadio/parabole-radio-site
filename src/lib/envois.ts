@@ -38,7 +38,7 @@ export function pageData(jeton: string, page: EnvoiPage, now = new Date()): Envo
   };
   return {
     jeton,
-    artist: { name: page.artist.name, group: page.artist.group, bio: page.artist.bio ?? "", photo: mediaView(page.artist.photo) },
+    artist: { name: page.artist.name, pronouns: page.artist.pronouns ?? "", group: page.artist.group, bio: page.artist.bio ?? "", photo: mediaView(page.artist.photo) },
     blocks: page.blocks.map(({ block, late }) => ({
       start: block.start,
       label: `du ${dayLabel(block.start)} au ${dayLabel(block.end)}`,

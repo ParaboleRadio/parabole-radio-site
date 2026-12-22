@@ -67,6 +67,7 @@ export function showFormFrom(data: FormData): ShowForm {
 export const artistFormOf = (artist: AdminArtist): ArtistForm => ({
   name: artist.name,
   slug: artist.slug,
+  pronouns: artist.pronouns ?? "",
   role: artist.role,
   bio: artist.bio ?? "",
   links: artist.links,
@@ -86,6 +87,8 @@ export function artistFormFrom(data: FormData): ArtistForm {
     bio: text(data, "bio"),
     links: Array.from({ length: Math.max(labels.length, urls.length) }, (_, index) => ({ label: labels[index] ?? "", url: urls[index] ?? "" })),
     tags: texts(data, "tag"),
+    // Absents du formulaire (un écran ouvert avant leur arrivée) : ils ne changent pas.
+    ...(data.has("pronouns") ? { pronouns: text(data, "pronouns") } : {}),
     // Absent du formulaire (Radio Cult ne répondait pas à l'ouverture de la fiche) : le lien ne change pas.
     ...(data.has("radiocultArtistId") ? { radiocultArtistId: text(data, "radiocultArtistId") } : {}),
     ...(data.has("broadcastGroup") ? { broadcastGroup: text(data, "broadcastGroup") } : {}),

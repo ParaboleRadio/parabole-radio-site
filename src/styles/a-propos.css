@@ -22,8 +22,9 @@
 .apropos-equipe { grid-column: 1; grid-row: 2 / 4; align-self: start; }
 .apropos-contact { grid-column: 2 / 4; grid-row: 3; align-self: start; justify-self: center; width: min(400px, 100%); margin-top: calc(3 * var(--ecart)); }
 .apropos-mentions { grid-column: 1 / -1; grid-row: 4; }
-/* pas de globe sur l'image fixe du film : elle tient l'écran, comme la photo d'un artiste */
-html[data-page="about"].fond-en-photo .logo-overlay { display: none; }
+/* pas de globe ici : l'image fixe du film tient l'écran, comme la photo d'un artiste, et DESCRIPTION a pris son coin */
+html:has(.apropos) { --coin-l: 0px; }
+html:has(.apropos) .logo-overlay { display: none; }
 
 /* Une page posée sur l'image : le cadre jaune qui bave, les lignes de balayage, la plaque floutée */
 .apropos-panneau {

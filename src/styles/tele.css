@@ -19,11 +19,12 @@
 }
 
 /* ---------- LA CHAÎNE : son numéro et le nom du clip, en haut à droite, quelques secondes ----------
-   Sous l'en-tête (--haut), sur la marge : le haut à gauche est à PROGRAMMATION sur l'accueil (retours du 15 décembre). */
+   Sous l'en-tête (--haut), à gauche du globe (--coin-l, socle.css), ou sur la marge quand il n'est pas là : le haut à
+   gauche est à PROGRAMMATION sur l'accueil (retours du 15 décembre). */
 .osd {
   position: absolute; z-index: 2;
-  top: var(--haut); right: var(--marge); text-align: right;
-  max-width: min(440px, calc(100vw - 2 * var(--marge)));
+  top: var(--haut); right: calc(var(--marge) + var(--coin-l)); text-align: right;
+  max-width: min(440px, calc(100vw - 2 * var(--marge) - var(--coin-l)));
   pointer-events: none;
   opacity: 0; transition: opacity 0.5s linear;
 }

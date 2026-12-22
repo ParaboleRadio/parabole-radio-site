@@ -511,11 +511,13 @@ describe("les shows dans l'admin", () => {
 describe("les artistes dans l'admin", () => {
   it("rangent tout le monde par lettre, brouillons compris, avec des filtres", async () => {
     const index = await editor.listArtists();
-    expect(index.groups.map((group) => group.letter)).toEqual([...index.groups.map((group) => group.letter)].sort((a, b) => (a === "#" ? 1 : b === "#" ? -1 : a.localeCompare(b))));
+    // « # » (les noms en chiffres) en tête, puis de A à Z, comme sur le site.
+    const letters = index.groups.map((group) => group.letter);
+    expect(letters).toEqual(["#", ...letters.filter((letter) => letter !== "#").sort((a, b) => a.localeCompare(b))]);
     const names = index.groups.flatMap((group) => group.artists.map((one) => one.name));
     expect(names).toContain("Ana Brouillon (exemple)");
     expect(index.groups.find((group) => group.letter === "E")!.artists.map((one) => one.name)).toEqual(expect.arrayContaining(["Éloïse Vachon (exemple)", "Elle & Lui (exemple)"]));
-    expect(index.groups.at(-1)).toMatchObject({ letter: "#", artists: [expect.objectContaining({ name: "404 Crew (exemple)" })] });
+    expect(index.groups[0]).toMatchObject({ letter: "#", artists: [expect.objectContaining({ name: "404 Crew (exemple)" })] });
     expect((await editor.listArtists({ status: "draft" })).groups.flatMap((group) => group.artists.map((one) => one.name))).toEqual(expect.arrayContaining(["Ana Brouillon (exemple)"]));
     expect((await editor.listArtists({ role: "resident", q: "bastien" })).total).toBe(1);
   });
@@ -559,6 +561,23 @@ describe("les artistes dans l'admin", () => {
     expect(await publicReader().getArtist("nouvelle-residente")).toMatchObject({ name: "Nouvelle Résidente", tags: [{ slug: "podcast", name: "Podcast" }] });
     expect(await editor.deleteArtist(created.id)).toEqual({ name: "Nouvelle Résidente", photoId: null });
     expect(await publicReader().getArtist("nouvelle-residente")).toBeNull();
+  });
+
+  it("gardent les pronoms tels que la personne les donne, jusqu'à sa page", async () => {
+    const form = { name: "Iris Fictive", slug: "", role: "resident", bio: "", links: [], tags: [] };
+    const created = await editor.saveArtist({ values: readArtistForm({ ...form, pronouns: " (she /  they) " }).values, status: "published" });
+    if (!created.ok) throw new Error(JSON.stringify(created.errors));
+    const pronouns = async () => [(await editor.getArtist(created.id))!.pronouns, (await publicReader().getArtist("iris-fictive"))!.pronouns];
+    expect(await pronouns()).toEqual(["she / they", "she / they"]);
+    // Un écran ouvert avant l'arrivée du champ ne l'envoie pas : ils restent.
+    expect("pronouns" in readArtistForm(form).values).toBe(false);
+    await editor.saveArtist({ id: created.id, values: readArtistForm(form).values });
+    expect(await pronouns()).toEqual(["she / they", "she / they"]);
+    // Vidés : rien ne s'affiche.
+    await editor.saveArtist({ id: created.id, values: readArtistForm({ ...form, pronouns: "  " }).values });
+    expect(await pronouns()).toEqual([null, null]);
+    expect(readArtistForm({ ...form, pronouns: "x".repeat(41) }).errors.pronouns).toBe("40 caractères au plus.");
+    await editor.deleteArtist(created.id);
   });
 
   it("montrent les shows d'un artiste, brouillons compris, et le retirent des shows quand on le supprime", async () => {

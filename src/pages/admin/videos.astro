@@ -116,7 +116,7 @@ if (Astro.request.method === "POST") {
     case "home": {
       const saved = await admin.saveHomeTeaser(text("teaser") === "on");
       if (!saved.ok) return refused(saved.errors);
-      return done(saved.teaser ? "Accueil réservé : seulement les vidéos et le globe" : "Accueil complet rétabli");
+      return done(saved.teaser ? "Accueil réservé : seulement les vidéos et le logo" : "Accueil complet rétabli");
     }
 
     case "look": {

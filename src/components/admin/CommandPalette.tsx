@@ -147,7 +147,7 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange(op
         label: "Créer",
         items: [
           { key: "new-show", label: "Nouvelle émission", icon: <PlusIcon />, href: "/admin/shows/nouveau", words: "créer ajouter show" },
-          { key: "new-artist", label: "Nouvel artiste", icon: <PlusIcon />, href: "/admin/artistes/nouveau", words: "créer ajouter résident invité" },
+          { key: "new-artist", label: "Nouvel artiste", icon: <PlusIcon />, href: "/admin/artistes/nouveau", words: "créer ajouter résident résidente invité invitée" },
           { key: "new-event", label: "Nouvel événement", icon: <PlusIcon />, href: "/admin/evenements/nouveau", words: "créer ajouter soirée atelier rencontre expo" },
         ],
       },
@@ -157,7 +157,7 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange(op
           { key: "home", label: "Accueil", icon: <HomeIcon />, href: "/admin", words: "tableau de bord" },
           { key: "shows", label: "Émissions", icon: <DiscIcon />, href: "/admin/shows", words: "shows archives" },
           { key: "drafts", label: "Émissions en brouillon", icon: <FileTextIcon />, href: "/admin/shows?status=draft", words: "brouillons shows" },
-          { key: "artists", label: "Résidents", icon: <PersonIcon />, href: "/admin/artistes", words: "artistes invités" },
+          { key: "artists", label: "Résident·es", icon: <PersonIcon />, href: "/admin/artistes", words: "résidents résidentes artistes invités invitées" },
           { key: "applications", label: "Candidatures", icon: <EnvelopeClosedIcon />, href: "/admin/candidatures", words: "candidater postuler casting invités nouveaux djs podcasts playlists réserve" },
           { key: "events", label: "Événements", icon: <CalendarIcon />, href: "/admin/evenements", words: "soirées ateliers rencontres expos galerie photos" },
           { key: "tags", label: "Filtres et étiquettes", icon: <BookmarkIcon />, href: "/admin/etiquettes", words: "tags genres géographie thèmes catégories classer mood" },

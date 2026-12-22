@@ -392,7 +392,7 @@ describe("le menu « Étiquette » des listes de l'admin", () => {
         facet: "Activité",
         options: [
           { id: expect.any(String), name: "Podcast", group: true, count: 2 },
-          { id: expect.any(String), name: "Playlist", group: true, count: 2 },
+          { id: expect.any(String), name: "Curateur·ice", group: true, count: 2 },
           { id: expect.any(String), name: "DJ", group: true, count: 5 },
         ],
       },

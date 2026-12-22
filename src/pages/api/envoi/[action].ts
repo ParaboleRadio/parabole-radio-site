@@ -6,7 +6,7 @@
  *   - fiche : une émission à corriger ;
  *   - fichier : un fichier son annoncé (nom, poids, son rôle) ; le serveur signe son dépôt dans le seau R2 ;
  *   - deposer : la fiche et les fichiers arrivés dans le seau (le serveur le vérifie), en une seule fois ;
- *   - fiche-artiste : la bio et la photo de l'artiste.
+ *   - fiche-artiste : les pronoms, la bio et la photo de l'artiste.
  */
 import type { EnvoiForm } from "@parabole/cms";
 import type { APIContext, APIRoute } from "astro";
@@ -93,7 +93,8 @@ async function handle(context: APIContext, body: Record<string, unknown>): Promi
     }
 
     case "fiche-artiste": {
-      const change: { bio?: string; photo?: string | null } = {};
+      const change: { pronouns?: string; bio?: string; photo?: string | null } = {};
+      if (typeof body.pronouns === "string") change.pronouns = text(body.pronouns, 200);
       if (typeof body.bio === "string") change.bio = text(body.bio);
       if (body.photo === null || typeof body.photo === "string") change.photo = body.photo === null ? null : text(body.photo, 64);
       const done = await envois.majFiche(jeton, change);

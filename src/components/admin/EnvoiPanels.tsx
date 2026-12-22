@@ -126,7 +126,7 @@ export function UploadLinkPanel({ url, name, link, onChange }: { url: string; na
       ) : (
         <Flex direction="column" gap="3" align="start">
           <Text size="2" color="gray">
-            Sa page à lui pour envoyer ses émissions, et mettre à jour sa bio et sa photo, sans compte.
+            Sa page personnelle, pour envoyer ses émissions et mettre à jour ses pronoms, sa bio et sa photo, sans compte.
           </Text>
           <Button type="button" size="2" variant="soft" loading={busy === "create"} onClick={() => void run("create")}>
             Créer le lien
@@ -493,7 +493,7 @@ export function ReceivedSound({
         onConfirm={() => void run("delete-audio", main).then((done) => done && setAsking(false))}
         onClose={() => setAsking(false)}
       >
-        « {main.fileName} » sera effacé pour de bon. Le résident pourra en renvoyer un depuis son lien.
+        « {main.fileName} » sera effacé pour de bon. L'artiste pourra en renvoyer un depuis son lien.
       </Confirm>
     </Flex>
   );
@@ -507,7 +507,7 @@ export function ReceivedParts({ url, envoi, onChange }: { url: string; envoi: En
   return (
     <Section title="Morceaux reçus" count={<Badge color="gray" radius="full">{envoi.parts.length}</Badge>}>
       <Text as="p" size="2" color="gray" mb="3">
-        {counted(envoi.parts.length, "morceau envoyé", "morceaux envoyés")} par le curateur, dans l'ordre de sa playlist. Ils seront enchaînés en un seul fichier.
+        {counted(envoi.parts.length, "morceau envoyé", "morceaux envoyés")} par l'artiste, dans l'ordre de sa playlist. Ils seront enchaînés en un seul fichier.
       </Text>
       <ol className="admin-parts">
         {envoi.parts.map((part, index) => (
