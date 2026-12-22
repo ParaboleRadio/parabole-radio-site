@@ -61,7 +61,7 @@ import {
 } from "./tags.ts";
 import { getMember, overview } from "./team.ts";
 import { approveAudio, assemblyKey, audioFileById, audioFilesOf, audioKeysOf, deleteAudioFile, deleteUploadLink, getCycle, prepareAssembly, registerAssembly, renewUploadLink, saveCycle, submissionOf, uploadLinkOf } from "./envois.ts";
-import { attachCandidates, attachSubmission, rattacherSeul } from "../envois/rattacher.ts";
+import { attachCandidates, attachSubmission, gridSlots, rattacherSeul } from "../envois/rattacher.ts";
 import {
   acceptApplication,
   applicationCounts,
@@ -281,6 +281,8 @@ export function createAdmin(db: Db, userId: string) {
     audioKeysOf: (showIds: string[]) => as((tx) => audioKeysOf(tx, showIds)),
     /** Les créneaux où un envoi pourrait aller. */
     attachCandidates: (showId: string, options?: { now?: Date }) => as((tx) => attachCandidates(tx, showId, options)),
+    /** Toute la grille importée, pour choisir un créneau à la main. */
+    gridSlots: (options?: { now?: Date }) => as((tx) => gridSlots(tx, options)),
     /** Rattache un envoi à un créneau ; rend la pochette remplacée. */
     attachSubmission: (fromId: string, toId: string) => saving(() => as((tx) => attachSubmission(tx, fromId, toId))),
     /** Rattache tout seul les envois qui n'ont qu'un créneau possible (après un import lancé depuis l'admin). */

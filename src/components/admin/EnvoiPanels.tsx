@@ -2,8 +2,8 @@
  * Ce que les résidents envoient, dans l'admin (cms/README.md, 9.12) :
  *   - dans la fiche d'un artiste, son lien d'envoi : le créer, le copier pour le lui envoyer, le remplacer, le
  *     désactiver ;
- *   - dans la fiche d'un show, l'envoi (qui, quand, pour quel bloc, son mot, le lien de sa playlist) et les créneaux où
- *     le rattacher s'il attend le sien ; le son reçu, à écouter, valider, télécharger (le MP3 à charger dans Radio Cult)
+ *   - dans la fiche d'un show, l'envoi (qui, quand, pour quel bloc, son mot, le lien de sa playlist) et le créneau où
+ *     le rattacher s'il attend le sien, proposé ou choisi dans toute la grille (SlotPicker) ; le son reçu, à écouter, valider, télécharger (le MP3 à charger dans Radio Cult)
  *     ou effacer, et à publier tout de suite sur SoundCloud (9.14) ; les morceaux d'une playlist.
  * Chaque action part tout de suite, à l'adresse de la fiche, sans enregistrer le reste.
  */
@@ -13,9 +13,10 @@ import { AlertDialog, Badge, Button, Callout, DataList, Flex, IconButton, RadioC
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "./router";
 import { postForm, Section, SidePanel } from "./sheet";
+import { SlotPicker } from "./SlotPicker";
 import { counted } from "./text";
 import { useNotify } from "./toast";
-import type { AttachResponse, AudioView, EnvoiResponse, EnvoiView, ShowSheet, UploadLinkResponse, UploadLinkView } from "./types";
+import type { AttachResponse, AudioView, EnvoiResponse, EnvoiView, ShowSheet, SlotView, UploadLinkResponse, UploadLinkView } from "./types";
 
 const TONES: Record<AudioView["status"], "gray" | "amber" | "green" | "blue" | "red"> = { uploading: "gray", received: "amber", approved: "green", sending: "blue", sent: "green", failed: "red" };
 
@@ -151,10 +152,17 @@ export function UploadLinkPanel({ url, name, link, onChange }: { url: string; na
 export function SubmissionPanel({ url, envoi, dirty }: { url: string; envoi: EnvoiView; dirty: boolean }) {
   const router = useRouter();
   const notify = useNotify();
-  const [target, setTarget] = useState<EnvoiView["candidates"][number] | null>(null);
+  const [target, setTarget] = useState<SlotView | null>(null);
+  const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const sent = envoi.submission;
   if (!sent) return null;
+  const suggested = envoi.slots.filter((slot) => slot.suggested);
+  const dirtyHint = dirty ? "Enregistre d'abord la fiche." : undefined;
+  // Un créneau d'un autre artiste reçoit aussi celui de l'envoi : la confirmation le dit.
+  const added = target?.artists && sent.artist && !target.artists.split(", ").includes(sent.artist.name) ? sent.artist.name : null;
+  // La nuit ne rattache que les envois d'un résident pour un bloc : une candidature validée n'en a pas.
+  const alone = Boolean(sent.block && sent.artist);
 
   async function attach() {
     if (!target) return;
@@ -214,14 +222,16 @@ export function SubmissionPanel({ url, envoi, dirty }: { url: string; envoi: Env
         {sent.waiting && (
           <Callout.Root size="1" color="amber">
             <Callout.Text>
-              {envoi.candidates.length
+              {suggested.length
                 ? "Il attend son créneau. Rattache-le à celui de la grille : le titre, la description, les étiquettes, la tracklist, la pochette et le son y passent, la date reste celle du créneau."
-                : "Il attend son créneau : dès qu'il est dans la grille de Radio Cult et importé, il s'y rattache tout seul, la nuit, s'il est le seul possible."}
+                : alone
+                  ? "Il attend son créneau. Choisis-le dans la grille, ou laisse faire : s'il n'y a qu'un créneau possible pour cet artiste dans ce bloc, il s'y rattache tout seul, la nuit."
+                  : "Il attend son créneau : choisis-le dans la grille."}
             </Callout.Text>
           </Callout.Root>
         )}
         {sent.waiting &&
-          envoi.candidates.map((slot) => (
+          suggested.map((slot) => (
             <Flex key={slot.id} align="center" justify="between" gap="2" className="admin-envoi-slot">
               <Flex direction="column" minWidth="0">
                 <Text size="2" weight="medium" className="admin-break">
@@ -231,15 +241,35 @@ export function SubmissionPanel({ url, envoi, dirty }: { url: string; envoi: Env
                   {slot.when}
                 </Text>
               </Flex>
-              <Button type="button" size="1" variant="soft" onClick={() => setTarget(slot)} disabled={dirty} title={dirty ? "Enregistre d'abord la fiche." : undefined}>
+              <Button type="button" size="1" variant="soft" onClick={() => setTarget(slot)} disabled={dirty} title={dirtyHint}>
                 Rattacher
               </Button>
             </Flex>
           ))}
+        {sent.waiting && (
+          <Button type="button" size="2" variant={suggested.length ? "soft" : "solid"} color={suggested.length ? "gray" : undefined} onClick={() => setPicking(true)} disabled={dirty} title={dirtyHint}>
+            {suggested.length ? "Choisir un autre créneau" : "Choisir un créneau"}
+          </Button>
+        )}
+        {sent.waiting && dirty && (
+          <Text size="1" color="gray">
+            Enregistre d'abord la fiche pour le rattacher.
+          </Text>
+        )}
       </Flex>
+      <SlotPicker
+        open={picking}
+        slots={envoi.slots}
+        onPick={(slot) => {
+          setPicking(false);
+          setTarget(slot);
+        }}
+        onClose={() => setPicking(false)}
+      />
       <Confirm open={target !== null} title="Rattacher l'envoi à ce créneau ?" action="Rattacher" color="indigo" busy={busy} onConfirm={() => void attach()} onClose={() => setTarget(null)}>
         « {target?.title} », {target?.when}. L'envoi et ses fichiers passent sur le créneau, qui garde sa date et sa durée ; cette fiche provisoire est
         supprimée.
+        {added && ` Au programme de ce créneau : ${target?.artists}. ${added} s'y ajoute.`}
       </Confirm>
     </SidePanel>
   );
