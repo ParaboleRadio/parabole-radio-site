@@ -83,7 +83,8 @@ html:not([data-page="accueil"]) :is(.popup-antenne, #chatPopup) { display: none 
 
 /* ---------- LA PAGE 888 : toute la conversation, en télétexte ----------
    Un panneau comme les autres (panneaux.css). Sur ordinateur, toujours là sur l'accueil, à droite au-dessus de la
-   ligne du bas, à côté de PROGRAMMATION (en haut à gauche) ; il se replie sur sa barre de titre. Sur téléphone, sa
+   ligne du bas, sous le globe (une fenêtre basse le raccourcit), à côté de PROGRAMMATION (en haut à gauche) ; il se
+   replie sur sa barre de titre. Sur téléphone, sa
    touche CHAT l'ouvre sur toute la place libre. */
 .popup-antenne { top: var(--haut); flex-direction: column; overflow: hidden; }
 .popup-antenne.open { display: flex; }
@@ -91,7 +92,7 @@ html:not([data-page="accueil"]) :is(.popup-antenne, #chatPopup) { display: none 
   html[data-page="accueil"] .popup-antenne {
     display: flex; top: auto;
     width: min(420px, calc(100vw - 2 * var(--marge) - 400px - var(--ecart)));
-    height: min(360px, calc(100vh - var(--haut) - var(--bas)));
+    height: min(360px, calc(100vh - var(--haut) - var(--coin-h) - var(--bas)));
   }
   html[data-page="accueil"] .popup-antenne.replie { height: auto; }
   html[data-page="accueil"] .popup-antenne .popup-close { display: none; }

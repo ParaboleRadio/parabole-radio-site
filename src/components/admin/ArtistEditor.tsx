@@ -1,18 +1,19 @@
 /**
- * La fiche d'un artiste (cms/README.md, 9.2) : la barre de la fiche en haut (sheet.tsx), puis le nom en grand, le
- * rôle, ses étiquettes (une ligne par filtre des artistes : Activité — podcast, playlist, DJ), la bio, les liens (dans
- * l'ordre) et ses émissions ; à côté, la photo et les informations (le lien de sa page, sa fiche Radio Cult). Même
+ * La fiche d'un artiste (cms/README.md, 9.2) : la barre de la fiche en haut (sheet.tsx), puis le nom en grand, ses
+ * pronoms, le rôle, ses étiquettes (une ligne par filtre des artistes : Activité — podcast, curateur·ice, DJ), la bio,
+ * les liens (dans l'ordre) et ses émissions ; à côté, la photo et les informations (le lien de sa page, sa fiche Radio Cult). Même
  * enregistrement que la fiche d'une émission, sans quitter l'écran. La photo, elle, se met en place dès son envoi (ImageField).
  */
 import { LABELS } from "@parabole/cms/labels";
 import type { ArtistForm, FieldErrors } from "@parabole/cms";
-import { BookmarkIcon, CalendarIcon, PersonIcon } from "@radix-ui/react-icons";
+import { BookmarkIcon, CalendarIcon, PersonIcon, QuoteIcon } from "@radix-ui/react-icons";
 import { Badge, DataList, Flex, SegmentedControl, Select, Text } from "@radix-ui/themes";
 import { useEffect, useMemo, useState } from "react";
 import { UploadLinkPanel } from "./EnvoiPanels";
 import { FacetPicker } from "./FacetPicker";
 import { ImageField, placeImage } from "./ImageField";
 import { StatusBadge, TypeTile } from "./marks";
+import { PronounsField } from "./PronounsField";
 import { forgetRecent, rememberRecent } from "./recents";
 import { useBlocker, useRouter } from "./router";
 import { filledRow, newRow, RowsEditor, type Row } from "./RowsEditor";
@@ -37,6 +38,7 @@ function formData(form: EditorForm, intent: Intent, version: string, radiocult: 
   data.set("intent", intent);
   data.set("version", version);
   for (const field of ["name", "slug", "role", "bio"] as const) data.set(field, form[field]);
+  data.set("pronouns", form.pronouns ?? "");
   for (const tag of form.tags) data.append("tag", tag);
   for (const link of form.links.filter(filled)) {
     data.append("linkLabel", link.label);
@@ -143,7 +145,7 @@ export function ArtistEditor({ sheet: initialSheet }: ArtistEditorData) {
       }}
     >
       <SheetBar
-        back={{ label: "Résidents", href: "/admin/artistes" }}
+        back={{ label: "Résident·es", href: "/admin/artistes" }}
         name={name}
         status={sheet.status}
         isNew={!sheet.id}
@@ -161,7 +163,10 @@ export function ArtistEditor({ sheet: initialSheet }: ArtistEditorData) {
           <div className="admin-sheet-main">
             <TitleInput id="name" label="Nom de l'artiste" value={form.name} onChange={(value) => set("name", value)} placeholder="Nom de l'artiste" error={errors.name} />
             <div className="admin-props">
-              <Property label="Rôle" icon={<PersonIcon />} hint={form.role === "resident" ? "Résident : une émission régulière sur Parabole." : "Invité : de passage, le temps d'une émission ou d'un événement."} error={errors.role}>
+              <Property label="Pronoms" icon={<QuoteIcon />} htmlFor="pronouns" hint="Montrés sous son nom, sur sa page. À remplir avec ce que la personne t'a dit ; vide, rien ne s'affiche." error={errors.pronouns}>
+                <PronounsField id="pronouns" value={form.pronouns ?? ""} invalid={Boolean(errors.pronouns)} onChange={(value) => set("pronouns", value)} />
+              </Property>
+              <Property label="Rôle" icon={<PersonIcon />} hint={form.role === "resident" ? "Résident·e : une émission régulière sur Parabole." : "Invité·e : de passage, le temps d'une émission ou d'un événement."} error={errors.role}>
                 <SegmentedControl.Root value={form.role} onValueChange={(value) => set("role", value)} aria-label="Rôle" size="2">
                   {Object.entries(LABELS.artistRole).map(([value, label]) => (
                     <SegmentedControl.Item key={value} value={value}>

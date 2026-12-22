@@ -1,13 +1,13 @@
 /**
  * Les envois des résidents (cms/README.md, 9.12) : ce que fait la page `/envoyer/<jeton>`. Un DJ, un podcasteur ou un
- * curateur, sans compte, y envoie ses émissions et y met à jour sa bio et sa photo.
+ * curateur, sans compte, y envoie ses émissions et y met à jour ses pronoms, sa bio et sa photo.
  *
  * Tout passe par la connexion du serveur, en propriétaire des tables, une fois le jeton vérifié, comme l'antenne libre
  * (src/chat/) et l'import Radio Cult : le public n'a aucun droit sur ces tables. Chaque fonction ne touche donc qu'à ce
  * qui appartient à l'artiste du lien : ses brouillons, ses fichiers, sa fiche. Un show reste toujours en brouillon :
  * seule l'équipe publie.
  */
-import { clampEnergy } from "../labels.ts";
+import { clampEnergy, PRONOUNS, tidyPronouns } from "../labels.ts";
 import { randomBytes, randomUUID } from "node:crypto";
 import { and, asc, desc, eq, gte, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import type { Tx } from "../access.ts";
@@ -32,7 +32,7 @@ const STALE_UPLOAD_MS = 24 * 3600_000;
 /** Ce qu'un même lien peut avoir en cours d'envoi en même temps. */
 const MAX_PENDING = MAX_PARTS + 10;
 
-export type EnvoiArtist = { id: string; name: string; group: Group | null; bio: string | null; photo: AdminMedia | null };
+export type EnvoiArtist = { id: string; name: string; pronouns: string | null; group: Group | null; bio: string | null; photo: AdminMedia | null };
 /** Un show que l'artiste peut remplir ou corriger : un de ses envois, ou un créneau de la grille déjà posé pour lui. */
 export type EnvoiItem = {
   showId: string;
@@ -111,7 +111,7 @@ export async function readCycle(tx: Tx): Promise<Cycle | null> {
 async function linkOf(tx: Tx, jeton: string): Promise<(EnvoiArtist & { photoId: string | null }) | null> {
   if (!TOKEN.test(jeton)) return null;
   const [row] = await tx
-    .select({ id: artist.id, name: artist.name, group: artist.broadcastGroup, bio: artist.bio, photoId: artist.photoId })
+    .select({ id: artist.id, name: artist.name, pronouns: artist.pronouns, group: artist.broadcastGroup, bio: artist.bio, photoId: artist.photoId })
     .from(uploadLink)
     .innerJoin(artist, eq(artist.id, uploadLink.artistId))
     .where(eq(uploadLink.token, jeton))
@@ -441,16 +441,23 @@ export function createEnvois(db: Db, { now: clock = () => new Date() }: { now?: 
       db.transaction(async (tx) => ((await linkOf(tx, jeton)) ? releaseMedia(tx, [mediaId]) : [])),
 
     /** Met à jour la bio et la photo de l'artiste du lien. Rend les images à retirer. */
-    majFiche: (jeton: string, change: { bio?: string; photo?: string | null; photoText?: MediaText }): Promise<{ ok: true; removedImages: string[] } | NotSaved> =>
+    majFiche: (jeton: string, change: { pronouns?: string; bio?: string; photo?: string | null; photoText?: MediaText }): Promise<{ ok: true; removedImages: string[] } | NotSaved> =>
       db.transaction(async (tx) => {
         const who = await linkOf(tx, jeton);
         if (!who) return { ok: false, errors: { form: "Ce lien ne marche plus : demande-en un nouveau à l'équipe." } };
         const removedImages: string[] = [];
-        if (change.bio !== undefined) {
-          const bio = change.bio.replace(/\r\n?/g, "\n").trim();
-          if (bio.length > LIMITS.text) return { ok: false, errors: { bio: `${LIMITS.text} caractères au plus.` } };
-          await tx.update(artist).set({ bio: bio || null }).where(eq(artist.id, who.id));
-        }
+        // Les textes se vérifient tous avant d'écrire : enregistrés ensemble, ils passent ou restent ensemble.
+        const errors: FieldErrors = {};
+        const pronouns = change.pronouns === undefined ? undefined : tidyPronouns(change.pronouns);
+        if (pronouns && pronouns.length > PRONOUNS.max) errors.pronouns = `${PRONOUNS.max} caractères au plus.`;
+        const bio = change.bio?.replace(/\r\n?/g, "\n").trim();
+        if (bio && bio.length > LIMITS.text) errors.bio = `${LIMITS.text} caractères au plus.`;
+        if (Object.keys(errors).length) return { ok: false, errors };
+        if (pronouns !== undefined || bio !== undefined)
+          await tx
+            .update(artist)
+            .set({ ...(pronouns === undefined ? {} : { pronouns: pronouns || null }), ...(bio === undefined ? {} : { bio: bio || null }) })
+            .where(eq(artist.id, who.id));
         if (change.photo !== undefined) {
           if (change.photo !== null && !isUuid(change.photo)) return { ok: false, errors: { photo: "Cette image n'existe plus : envoie-la de nouveau." } };
           const placed = await placeMedia(tx, "photo", { id: who.id, mediaId: change.photo });

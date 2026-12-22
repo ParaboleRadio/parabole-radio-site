@@ -131,7 +131,7 @@ const description = resume
             </h1>
             {pochette?.alt && <p class="sr-only">Pochette : {pochette.alt}</p>}
             {show.artists.length > 0 && (
-              <ul class="emission-residents" aria-label="Résidents">
+              <ul class="emission-residents" aria-label="Résident·es">
                 {show.artists.map((artiste) => (
                   <li>
                     <a href={`/residents/${artiste.slug}`}>{artiste.name}</a>

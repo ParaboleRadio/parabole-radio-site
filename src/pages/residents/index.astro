@@ -1,9 +1,9 @@
 ---
 /**
- * Résidents : les résidents et les invités de la radio, de A à Z, posés sur la vidéo (la maquette du 2 novembre).
- * En haut, la rangée qui reste collée au défilement : RÉSIDENTS / INVITÉS, puis l'activité (le filtre Activité de
- * l'admin) ; à gauche, l'index A–Z ; puis la grille des portraits. La page est rendue à la demande, déjà filtrée
- * d'après son adresse (?role=invites, &activite=dj, ou ?q=… venu de la loupe) : elle marche sans script, avec des
+ * Résident·es : les résidents et les invités de la radio, posés sur la vidéo (la maquette du 2 novembre), les noms en
+ * chiffres d'abord (#), puis de A à Z. En haut, la rangée qui reste collée au défilement : RÉSIDENT·ES / INVITÉ·ES, puis
+ * l'activité (le filtre Activité de l'admin) ; à gauche, l'index # et A–Z ; puis la grille des portraits. La page est
+ * rendue à la demande, déjà filtrée d'après son adresse (?role=invites, &activite=dj, ou ?q=… venu de la loupe) : elle marche sans script, avec des
  * liens. src/scripts/residents.ts filtre ensuite sur place, sans recharger, allume la lettre qu'on parcourt et les
  * pastilles « À l'antenne ». Gardée une minute par le cache de Vercel, comme /api/fond.
  */
@@ -17,7 +17,8 @@ import { adresseDe, correspond, lireEtat, normaliser } from "../../lib/residents
 export const prerender = false;
 
 const HEURE = 3_600_000;
-const LETTRES = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "#"];
+/** Dans l'ordre de la grille : « # », les noms qui commencent par un chiffre ou un signe, vient avant le A. */
+const LETTRES = ["#", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
 /** L'ancre d'une lettre de l'index (« # » n'en fait pas une bonne). */
 const ancre = (lettre: string) => `lettre-${lettre === "#" ? "0" : lettre}`;
 /** Une carte de la grille : sa lettre dans l'index, son nom et ses étiquettes tels que le filtre les compare. */
@@ -62,8 +63,8 @@ const tout = cartes ?? [];
 const visible = (carte: Carte) => correspond(carte, etat, couvre(etat.activite));
 const dansLeRole = (role: ArtistRole) => tout.filter((carte) => carte.role === role);
 const ROLES: { role: ArtistRole; mot: string }[] = [
-  { role: "resident", mot: "Résidents" },
-  { role: "guest", mot: "Invités" },
+  { role: "resident", mot: "Résident·es" },
+  { role: "guest", mot: "Invité·es" },
 ];
 // les lettres et les repères de la liste qu'on parcourt (sans recherche : celle du rôle choisi)
 const vues = tout.filter(visible);
@@ -82,31 +83,31 @@ const premiers = new Set(vues.slice(0, 10).map((carte) => carte.slug));
 const nommer = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
 const annonce = etat.q
   ? nommer(vues.length, `artiste pour « ${etat.q} »`, `artistes pour « ${etat.q} »`)
-  : nommer(vues.length, etat.role === "guest" ? "invité" : "résident", etat.role === "guest" ? "invités" : "résidents");
+  : nommer(vues.length, etat.role === "guest" ? "invité·e" : "résident·e", etat.role === "guest" ? "invité·es" : "résident·es");
 ---
 
-<Base page="residents" title="Résidents" description="Les résidents et les invités de Parabole Radio, de A à Z : DJ, podcasts et playlists.">
+<Base page="residents" title="Résident·es" description="Les résident·es et les invité·es de Parabole Radio, de A à Z : DJ, podcasts et curateur·ices.">
   <div
     class="residents"
     data-residents
     data-recherche={etat.q ? "" : undefined}
     data-diffusions={JSON.stringify(diffusions)}
   >
-    <h1 class="sr-only">Résidents et invités de Parabole Radio</h1>
+    <h1 class="sr-only">Résident·es et invité·es de Parabole Radio</h1>
     {
       !cartes ? (
-        <Interruption quoi="Les résidents ne peuvent pas s'afficher pour le moment." />
+        <Interruption quoi="Les résident·es ne peuvent pas s'afficher pour le moment." />
       ) : cartes.length === 0 ? (
         <div class="residents-vide">
           <div class="bientot">
-            <p class="bientot-titre">Les résidents arrivent</p>
-            <p>Les portraits des résidents et des invités de Parabole s'afficheront ici, de A à Z.</p>
+            <p class="bientot-titre">Les résident·es arrivent</p>
+            <p>Les portraits des résident·es et des invité·es de Parabole s'afficheront ici, de A à Z.</p>
           </div>
         </div>
       ) : (
         <>
           <div class="regie">
-            <nav class="regie-roles" aria-label="Résidents ou invités">
+            <nav class="regie-roles" aria-label="Résident·es ou invité·es">
               {ROLES.map(({ role, mot }) => (
                 <a
                   class="regie-touche"
@@ -197,7 +198,7 @@ const annonce = etat.q
               <div class="residents-aucun" hidden={vues.length > 0}>
                 <p class="residents-aucun-titre">Pas de signal</p>
                 <p data-aucun-texte>
-                  {etat.q ? `Personne ne répond à « ${etat.q} » parmi les résidents et les invités.` : "Personne ici pour l'instant."}
+                  {etat.q ? `Personne ne répond à « ${etat.q} » parmi les résident·es et les invité·es.` : "Personne ici pour l'instant."}
                 </p>
                 <a class="regie-touche" href="/residents" data-tout-revoir>
                   Tout revoir

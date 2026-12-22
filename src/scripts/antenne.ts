@@ -43,7 +43,7 @@ function bout<K extends keyof HTMLElementTagNameMap>(balise: K, classe = "", tex
 
 const REGLES = [
   "Ici on parle musique et on se respecte. Pas d'insultes envers les gens ; rien de raciste, sexiste, homophobe, transphobe ou validiste, rien sur la religion ou l'apparence de quelqu'un.",
-  "Pas de harcèlement ni de menaces, envers personne : auditeurs, résidents, invités, équipe.",
+  "Pas de harcèlement ni de menaces, envers personne : auditeur·ices, résident·es, invité·es, équipe.",
   "Pas de coordonnées : ni les tiennes ni celles des autres (téléphone, adresse, e-mail, comptes privés).",
   "Pas de pub ni de spam. Les liens se limitent aux plateformes de musique.",
   "Ce que tu envoies passe à l'antenne : ton pseudo et ton message s'affichent sur l'accueil, pour tous les visiteurs.",

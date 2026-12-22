@@ -16,7 +16,7 @@ const RUBRIQUE_OF_SCOPE: Record<FacetScope, Rubrique> = { show: "emissions", art
 /** Les rubriques, dans l'ordre de la barre latérale : leur nom court, et le titre de l'écran. */
 export const RUBRIQUES: { slug: Rubrique; label: string; title: string }[] = [
   { slug: "emissions", label: "Émissions", title: "Filtres des émissions" },
-  { slug: "residents", label: "Résidents", title: "Filtres des résidents" },
+  { slug: "residents", label: "Résident·es", title: "Filtres des résident·es" },
   { slug: "evenements", label: "Événements", title: "Filtres des événements" },
   { slug: UNPLACED, label: "À classer", title: "Étiquettes à classer" },
 ];

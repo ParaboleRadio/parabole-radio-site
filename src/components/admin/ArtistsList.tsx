@@ -36,8 +36,8 @@ export function ArtistsList({ groups, total, filters, tags }: ArtistsListData) {
   return (
     <div className="admin-page">
       <PageHeader
-        title="Résidents"
-        description={`${counted(total, "fiche")} : résidents et invités${filtered ? ", pour ces filtres" : ""}`}
+        title="Résident·es"
+        description={`${counted(total, "fiche")} : résident·es et invité·es${filtered ? ", pour ces filtres" : ""}`}
         actions={
           <Button asChild>
             <a href="/admin/artistes/nouveau" data-astro-prefetch="false">
@@ -49,9 +49,9 @@ export function ArtistsList({ groups, total, filters, tags }: ArtistsListData) {
       <div className="admin-toolbar">
         <SearchField query={query} placeholder="Rechercher un nom…" />
         <div className="admin-pills">
-          <FilterPill label="Rôle" allLabel="Résidents et invités" value={shown.role} valueLabel={shown.role === "resident" ? "Résidents" : "Invités"} onChange={(role) => set({ role })}>
-            <Select.Item value="resident">Résidents</Select.Item>
-            <Select.Item value="guest">Invités</Select.Item>
+          <FilterPill label="Rôle" allLabel="Résident·es et invité·es" value={shown.role} valueLabel={shown.role === "resident" ? "Résident·es" : "Invité·es"} onChange={(role) => set({ role })}>
+            <Select.Item value="resident">Résident·es</Select.Item>
+            <Select.Item value="guest">Invité·es</Select.Item>
           </FilterPill>
           {tags.length > 0 && (
             <TagFilterPill label={tagLabel} allLabel={tags.length === 1 ? "Toutes les activités" : "Toutes les étiquettes"} menu={tags} value={shown.tag} onChange={(tag) => set({ tag })} />
@@ -179,7 +179,7 @@ export function ArtistsList({ groups, total, filters, tags }: ArtistsListData) {
                 {filtered ? "Aucun artiste pour ces filtres" : "Pas encore d'artiste"}
               </Text>
               <Text size="2" color="gray" align="center">
-                {filtered ? "Essaie une autre recherche, ou retire un filtre." : "Les résidents et les invités de la radio, avec leur bio et leurs liens."}
+                {filtered ? "Essaie une autre recherche, ou retire un filtre." : "Les résident·es et les invité·es de la radio, avec leur bio et leurs liens."}
               </Text>
               {filtered ? (
                 <Button variant="soft" asChild>

@@ -3,7 +3,7 @@
  * la base, et un message par champ fautif. La base vérifie encore derrière (contraintes, src/admin/errors.ts) : deux
  * barrières plutôt qu'une. Les messages tutoient, comme le reste de l'admin.
  */
-import { ENERGY } from "../labels.ts";
+import { ENERGY, PRONOUNS, tidyPronouns } from "../labels.ts";
 import { fromParisInput } from "../paris.ts";
 import { artistRole, facetScope, showType, type AboutCredit, type ArtistLink, type ArtistRole, type FacetScope, type ShowType } from "../schema.ts";
 import { slugify } from "../slug.ts";
@@ -262,11 +262,13 @@ export function readShowForm(input: ShowForm, { publish = false } = {}): { form:
 export type ArtistForm = {
   name: string;
   slug: string;
+  /** Ses pronoms, comme la personne les donne ; vide : aucun ; absent : inchangés. */
+  pronouns?: string;
   role: string;
   bio: string;
   /** Dans l'ordre d'affichage. */
   links: ArtistLink[];
-  /** Les identifiants de ses étiquettes (ce qu'il fait : podcast, playlist, DJ). */
+  /** Les identifiants de ses étiquettes (ce qu'il fait : podcast, curateur·ice, DJ). */
   tags: string[];
   /** Son artiste chez Radio Cult, choisi dans la liste de la station ; vide : aucun ; absent : inchangé. */
   radiocultArtistId?: string;
@@ -278,6 +280,8 @@ export type ArtistValues = {
   name: string;
   slug: string;
   slugFromTitle: boolean;
+  /** Null : aucun ; absent : inchangés. */
+  pronouns?: string | null;
   role: ArtistRole;
   bio: string | null;
   links: ArtistLink[];
@@ -288,7 +292,7 @@ export type ArtistValues = {
   broadcastGroup?: 1 | 2 | null;
 };
 
-export const emptyArtistForm = (): ArtistForm => ({ name: "", slug: "", role: "guest", bio: "", links: [], tags: [], radiocultArtistId: "" });
+export const emptyArtistForm = (): ArtistForm => ({ name: "", slug: "", pronouns: "", role: "guest", bio: "", links: [], tags: [], radiocultArtistId: "" });
 
 /** Les noms des sites les plus courants, pour un lien saisi sans libellé. */
 const KNOWN_SITES: [RegExp, string][] = [
@@ -341,8 +345,11 @@ export function readArtistForm(input: ArtistForm): { form: ArtistForm; values: A
   else if (name.length > LIMITS.name) errors.name = `${LIMITS.name} caractères au plus.`;
   const { slug, slugFromTitle } = readSlug(clean(form.slug), name, errors);
 
+  const pronouns = form.pronouns === undefined ? undefined : tidyPronouns(form.pronouns);
+  if (pronouns && pronouns.length > PRONOUNS.max) errors.pronouns = `${PRONOUNS.max} caractères au plus.`;
+
   const role = clean(form.role);
-  if (!oneOf(artistRole.enumValues, role)) errors.role = "Choisis résident ou invité.";
+  if (!oneOf(artistRole.enumValues, role)) errors.role = "Choisis résident·e ou invité·e.";
 
   const bio = longText(form.bio);
   if (bio.length > LIMITS.text) errors.bio = `${LIMITS.text} caractères au plus.`;
@@ -368,6 +375,7 @@ export function readArtistForm(input: ArtistForm): { form: ArtistForm; values: A
       name,
       slug,
       slugFromTitle,
+      ...(pronouns === undefined ? {} : { pronouns: pronouns || null }),
       role: role as ArtistRole,
       bio: bio || null,
       links: values,

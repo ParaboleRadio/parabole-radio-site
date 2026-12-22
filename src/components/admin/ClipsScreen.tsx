@@ -9,10 +9,11 @@
  * l'inscrit. Un envoi continue quand on change d'écran : sa progression est gardée hors de l'écran (uploads), une
  * notification annonce la fin, et la liste se met à jour si on la regarde.
  *
- * Au-dessus de la liste, deux réglages du site, qu'il prend avec la liste des vidéos, en une minute environ : le filtre
- * cathodique posé sur tout le site (une case l'allume ou l'éteint, un curseur règle son intensité ; 100 % : l'effet
- * d'origine), et les phrases du bandeau jaune de la ligne du bas, sur l'accueil (les ajouter, les modifier, les ranger,
- * les retirer, puis enregistrer la liste).
+ * Au-dessus de la liste, trois réglages du site, qu'il prend en une minute environ : l'accueil réservé (un
+ * interrupteur : l'accueil ne montre plus que les vidéos et le globe, les autres pages restent ouvertes par leur
+ * adresse), le filtre cathodique posé sur tout le site (une case l'allume ou l'éteint, un curseur règle son intensité ;
+ * 100 % : l'effet d'origine), et les phrases du bandeau jaune de la ligne du bas, sur l'accueil (les ajouter, les
+ * modifier, les ranger, les retirer, puis enregistrer la liste).
  */
 import {
   ArrowDownIcon,
@@ -20,6 +21,7 @@ import {
   DotsHorizontalIcon,
   DragHandleDots2Icon,
   ExclamationTriangleIcon,
+  ExternalLinkIcon,
   InfoCircledIcon,
   Pencil1Icon,
   PlayIcon,
@@ -38,7 +40,7 @@ import { postForm } from "./sheet";
 import { useSortable } from "./sortable";
 import { counted } from "./text";
 import { useNotify } from "./toast";
-import type { BannerView, ClipRow, ClipsData, ClipsResponse, CrtView, Flash } from "./types";
+import type { BannerView, ClipRow, ClipsData, ClipsResponse, CrtView, Flash, HomeView } from "./types";
 
 const HREF = "/admin/videos";
 const TITLE = "Vidéos de fond";
@@ -219,6 +221,60 @@ async function uploadClip(file: File, type: string, replacing: ClipRow | null, s
 function showList(router: Router, data: ClipsData) {
   router.invalidate();
   if (location.pathname.replace(/\/+$/, "") === HREF) router.replace(HREF, { name: "clips", title: TITLE, data });
+}
+
+/**
+ * L'accueil réservé : l'interrupteur change tout de suite à l'écran, et revient en arrière si le serveur refuse.
+ * Allumé, l'accueil du site ne montre que les vidéos de fond et le globe ; les autres pages restent ouvertes.
+ */
+function HomeTeaser({ home, router, notify }: { home: HomeView; router: Router; notify: Notify }) {
+  const [on, setOn] = useState(home.teaser);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setOn(home.teaser), [home.teaser]);
+
+  const save = async (next: boolean) => {
+    setOn(next);
+    setBusy(true);
+    const result = await postForm<ClipsResponse>(HREF, fields({ intent: "home", teaser: next ? "on" : "off" }));
+    setBusy(false);
+    if (result.ok) {
+      showList(router, result.data);
+      if (result.message) notify({ kind: "success", title: result.message });
+      return;
+    }
+    setOn(home.teaser);
+    notify({ kind: "error", title: "Rien n'a changé", description: firstError(result.errors) });
+  };
+
+  return (
+    <Card size="2" mb="5">
+      <Flex direction="column" gap="3">
+        <Flex align="center" justify="between" gap="3" wrap="wrap">
+          <Text as="label" size="2" weight="medium">
+            <Flex gap="2" align="center">
+              <Switch checked={on} disabled={busy} onCheckedChange={(checked) => void save(checked === true)} />
+              Accueil réservé
+            </Flex>
+          </Text>
+          <Flex align="center" gap="3">
+            <Badge color={on ? "amber" : "gray"} variant="soft">
+              {on ? "Seulement les vidéos et le logo" : "Accueil complet"}
+            </Badge>
+            <Button asChild variant="ghost" size="1" color="gray">
+              <a href="/" target="_blank" rel="noopener">
+                Voir l'accueil <ExternalLinkIcon />
+              </a>
+            </Button>
+          </Flex>
+        </Flex>
+        <Text size="1" color="gray">
+          Allumé, l'accueil du site ne montre plus que les vidéos de fond, qu'on zappe d'un clic, et le logo de la chaîne en haut à droite, qui bat avec la radio : ni
+          menu, ni programmation, ni chat. Les autres pages (émissions, résident·es, événements, À propos, candidatures…) restent ouvertes à qui connaît leur
+          adresse. Le site prend le changement en une minute environ.
+        </Text>
+      </Flex>
+    </Card>
+  );
 }
 
 /** L'intensité d'origine du filtre cathodique, en pour cent. */
@@ -559,7 +615,7 @@ function startUpload(file: File, replacing: ClipRow | null, maxBytes: number, ro
 // L'écran
 // ---------------------------------------------------------------------------------------------------------------
 
-export function ClipsScreen({ clips, uploads: canUpload, maxBytes, crt, banner }: ClipsData) {
+export function ClipsScreen({ clips, uploads: canUpload, maxBytes, home, crt, banner }: ClipsData) {
   const router = useRouter();
   const notify = useNotify();
   const running = useUploads();
@@ -645,6 +701,7 @@ export function ClipsScreen({ clips, uploads: canUpload, maxBytes, crt, banner }
         )}
       </Flex>
 
+      <HomeTeaser home={home} router={router} notify={notify} />
       <CrtFilter crt={crt} router={router} notify={notify} />
       <BannerPhrases banner={banner} router={router} notify={notify} />
 

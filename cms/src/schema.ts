@@ -234,6 +234,11 @@ export const artist = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     slug: text("slug").notNull().unique(),
     name: text("name").notNull(),
+    /**
+     * Ses pronoms, tels que la personne les donne (« elle », « iel », « il/lui », « she/they ») : montrés sous son nom,
+     * sur le site. Vide : rien ne s'affiche, et on ne les devine pas.
+     */
+    pronouns: text("pronouns"),
     role: artistRole("role").notNull().default("guest"),
     /** Markdown. */
     bio: text("bio"),
@@ -254,6 +259,7 @@ export const artist = pgTable(
   (t) => [
     slugFormat("artist", t.slug),
     check("artist_links_array", sql`jsonb_typeof(${t.links}) = 'array'`),
+    check("artist_pronouns", sql`${t.pronouns} is null or length(${t.pronouns}) between 1 and 40`),
     check("artist_broadcast_group", sql`${t.broadcastGroup} is null or ${t.broadcastGroup} in (1, 2)`),
     index("artist_role_status").on(t.role, t.status),
     index("artist_photo").on(t.photoId),
@@ -261,7 +267,7 @@ export const artist = pgTable(
   ],
 ).enableRLS();
 
-/** Les étiquettes d'un artiste : ce qu'il fait (podcast, playlist, DJ), le filtre de la page Résidents. */
+/** Les étiquettes d'un artiste : ce qu'il fait (podcast, curateur·ice, DJ), le filtre de la page Résident·es. */
 export const artistTag = pgTable(
   "artist_tag",
   {
@@ -1081,6 +1087,11 @@ export const applicationSettings = pgTable(
  * Les phrases d'origine sont celles du site d'avant, sans « CLIQUER ICI » : le bandeau ne se clique plus
  * (DEFAULT_BANNER_PHRASES, src/read/site.ts, les mêmes). La base n'en garde que 20, ni vides ni nulles ; leur longueur
  * (60 caractères au plus), c'est l'admin qui la vérifie (src/admin/site.ts).
+ *
+ * L'accueil réservé (home_teaser) : allumé, l'accueil du site ne montre que les vidéos de fond, qu'on zappe, et le
+ * globe en haut à droite, comme le logo d'une chaîne, qui bat avec la radio ; les autres pages restent ouvertes à qui
+ * connaît leur adresse.
+ * Éteint d'origine : l'accueil complet.
  */
 export const siteSettings = pgTable(
   "site_settings",
@@ -1094,6 +1105,7 @@ export const siteSettings = pgTable(
       .default(
         sql`ARRAY['RECHERCHE DE CONTRIBUTEURS RADIO', 'LOOKING FOR RADIO CONTRIBUTORS', 'DJ''S', 'PODCASTS', 'GENRES SPECIALISTS', 'MUSIC ENTHUSIASTS', 'PARABOLE RADIO COMING SOON', 'CA VA PETER !!']::text[]`,
       ),
+    homeTeaser: boolean("home_teaser").notNull().default(false),
     updatedAt: updatedAt(),
   },
   (t) => [

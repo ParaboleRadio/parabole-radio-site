@@ -27,9 +27,10 @@
   --haut: calc(var(--barre-h) + var(--ecart));
   --bas: calc(var(--band-h, 58px) + var(--ecart));
   --globe-l: 200px;   /* la largeur de l'image du globe (240 × 300) : le globe lui-même en occupe 155 × 115, à 44 et 91 du coin */
-  /* sur l'accueil, la place que le globe prend en bas à gauche, de son haut au bas de l'écran, écart compris (au moins
-     celle de la ligne du bas) : PROGRAMMATION s'arrête au-dessus (panneaux.css) */
-  --globe-bas: max(var(--bas), calc(var(--marge) + var(--globe-l) * 115 / 240 + var(--ecart)));
+  /* le coin en haut à droite que prend le globe, écart compris : la chaîne du zapping s'affiche à sa gauche (tele.css),
+     le chat s'arrête dessous (antenne.css). Une page sans globe met la largeur à 0 (plus bas). */
+  --coin-l: calc(var(--globe-l) * 155 / 240 + var(--ecart));
+  --coin-h: calc(var(--globe-l) * 115 / 240 + var(--ecart));
 }
 @media (max-width: 820px) { :root { --marge: 12px; --ecart: 12px; --touche-h: 32px; } }
 @media (max-width: 640px) { :root { --globe-l: 136px; } }
@@ -61,9 +62,10 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 12p
   display: none;
 }
 .overlay-canvas { position: absolute; }
-/* pas de globe sur les rubriques Émissions, Résidents et Événements : il tombait sous le rail des mois, l'index et les
-   portraits, sur les affiches, ou sur la pochette d'une émission, la photo d'un artiste et le visuel d'un événement */
-html:is([data-page="show"], [data-page="residents"], [data-page="event"]) .logo-overlay { display: none; }
+/* pas de globe sur les rubriques Émissions, Résident·es et Événements, ni sur Candidater : il tomberait sous les cartes et
+   les portraits, sur les affiches, ou sur la pochette d'une émission, la photo d'un artiste et le visuel d'un événement */
+html:is([data-page="show"], [data-page="residents"], [data-page="event"], [data-page="candidater"]) { --coin-l: 0px; }
+html:is([data-page="show"], [data-page="residents"], [data-page="event"], [data-page="candidater"]) .logo-overlay { display: none; }
 
 /* Le mode photo du fond (background.ts) : la page d'un artiste prend l'antenne. Sa photo remplit toute la largeur de
    la fenêtre, sous l'en-tête. Plus haute que la fenêtre, elle défile avec la page (plus bas) ; sinon, elle est recadrée
@@ -106,21 +108,18 @@ html:not([data-page="accueil"]) #page { scroll-timeline: --page block; }
 @media (prefers-reduced-motion: reduce) {
   html.fond-en-photo .fond-photo-nette.defile { animation: none; }
 }
-/* Le globe : le logo animé, en haut à gauche, sous l'en-tête. Son image a de grandes marges transparentes : elle est
-   décalée pour que le globe lui-même s'aligne sur la marge de l'écran et sur le haut de la place libre (--haut). Sur
-   l'accueil, PROGRAMMATION a pris le haut à gauche (retours du 15 décembre) : le globe descend en bas à gauche, à la
-   place de l'ancien affichage de ce qui passe, posé sur la marge (au-dessus de la ligne du bas sur téléphone, où elle
-   prend toute la largeur). Le bas du globe est à 206 de l'image (91 + 115), son bas à 300. */
+/* Le globe : le logo animé, en haut à droite, sous l'en-tête, comme le logo d'une chaîne dans le coin de l'image
+   (retours du 22 décembre), toujours à la même place. Son image a de grandes marges transparentes : elle est décalée
+   pour que le globe lui-même s'aligne sur la marge de l'écran (41 à sa droite, 240 - 44 - 155) et sur le haut de la
+   place libre (--haut). */
 .logo-overlay {
   position: absolute;
-  top: calc(var(--haut) - var(--globe-l) * 91 / 240); left: calc(var(--marge) - var(--globe-l) * 44 / 240);
+  top: calc(var(--haut) - var(--globe-l) * 91 / 240); right: calc(var(--marge) - var(--globe-l) * 41 / 240);
   width: var(--globe-l);
   height: auto;
   pointer-events: none;
   z-index: 1;
 }
-html[data-page="accueil"] .logo-overlay { top: auto; bottom: calc(var(--marge) - var(--globe-l) * 94 / 240); }
-@media (max-width: 820px) { html[data-page="accueil"] .logo-overlay { bottom: calc(var(--bas) - var(--globe-l) * 94 / 240); } }
 
 /* Le filtre cathodique, par-dessus tout le site : la vidéo, l'en-tête, les panneaux, les rubriques (crédit dans
    Background.astro). Il ne se clique pas. Valeurs du SVG en 1920x1080 ; les lignes restent en pixels CSS pour être

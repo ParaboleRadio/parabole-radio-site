@@ -4,7 +4,7 @@
  */
 import { and, desc, eq, inArray, ne, sql, type SQL } from "drizzle-orm";
 import type { Tx } from "../access.ts";
-import { indexLetter } from "../read/artists.ts";
+import { byIndexLetter, indexLetter } from "../read/artists.ts";
 import { coveredTagIds, frenchOrder, oneOf, outer } from "../read/common.ts";
 import { escapeLike, prefixQuery } from "../read/search.ts";
 import { artist, artistRole, artistTag, contentStatus, eventArtist, SEARCH_CONFIG, show, showArtist, tag, type ArtistLink, type ArtistRole, type ContentStatus, type ShowType } from "../schema.ts";
@@ -27,7 +27,7 @@ export type AdminArtistRow = {
   tags: string[];
 };
 
-/** L'index A–Z de l'admin : une lettre par groupe, « # » à la fin. */
+/** L'index A–Z de l'admin : une lettre par groupe, « # » en tête, comme sur le site. */
 export type AdminArtistIndex = { total: number; groups: { letter: string; artists: AdminArtistRow[] }[] };
 
 /** Les filtres de l'index ; `tag` : l'identifiant d'une étiquette ; `missing` : ce qui manque, « photo » ou « bio ». */
@@ -49,7 +49,7 @@ function matching(input: string): SQL | undefined {
     or private.immutable_unaccent(lower(${artist.name})) like '%' || ${plain} || '%')`;
 }
 
-/** Les artistes, brouillons compris, rangés par lettre dans l'ordre alphabétique français. */
+/** Les artistes, brouillons compris, rangés par lettre dans l'ordre alphabétique français (# en tête). */
 export async function listArtists(tx: Tx, filters: AdminArtistFilters = {}): Promise<AdminArtistIndex> {
   const conditions: (SQL | undefined)[] = [];
   if (filters.q) conditions.push(matching(filters.q));
@@ -82,7 +82,7 @@ export async function listArtists(tx: Tx, filters: AdminArtistFilters = {}): Pro
   }
   return {
     total: rows.length,
-    groups: [...groups].sort(([a], [b]) => (a === "#" ? 1 : b === "#" ? -1 : a.localeCompare(b))).map(([letter, artists]) => ({ letter, artists })),
+    groups: [...groups].sort(([a], [b]) => byIndexLetter(a, b)).map(([letter, artists]) => ({ letter, artists })),
   };
 }
 
@@ -90,6 +90,8 @@ export type AdminArtist = {
   id: string;
   slug: string;
   name: string;
+  /** Ses pronoms, comme la personne les donne ; null : pas renseignés. */
+  pronouns: string | null;
   role: ArtistRole;
   status: ContentStatus;
   bio: string | null;
@@ -102,7 +104,7 @@ export type AdminArtist = {
   /** Jeton de version (src/admin/common.ts), à renvoyer avec la fiche. */
   version: string;
   photo: AdminMedia | null;
-  /** Ses étiquettes (ce qu'il fait : podcast, playlist, DJ), dans l'ordre alphabétique. */
+  /** Ses étiquettes (ce qu'il fait : podcast, curateur·ice, DJ), dans l'ordre alphabétique. */
   tags: { id: string; name: string }[];
   /** Ses shows, brouillons compris, du plus récent au plus ancien. */
   shows: { id: string; title: string; type: ShowType; status: ContentStatus; broadcastAt: Date | null }[];
@@ -118,6 +120,7 @@ export async function getArtist(tx: Tx, id: string): Promise<AdminArtist | null>
       id: artist.id,
       slug: artist.slug,
       name: artist.name,
+      pronouns: artist.pronouns,
       role: artist.role,
       status: artist.status,
       bio: artist.bio,
@@ -207,6 +210,7 @@ export async function saveArtist(tx: Tx, { id, version, values, status }: Artist
   const fields = {
     slug,
     name: values.name,
+    ...(values.pronouns === undefined ? {} : { pronouns: values.pronouns }),
     role: values.role,
     bio: values.bio,
     links: values.links,

@@ -294,6 +294,18 @@ describe("les envois des résidents", () => {
       expect(link?.at).toBeInstanceOf(Date);
     });
 
+    it("prend ses pronoms, sans toucher à sa bio ; vidés, ils s'effacent ; trop longs, rien ne passe", async () => {
+      const fiche = async () => (await db.select({ pronouns: artist.pronouns, bio: artist.bio }).from(artist).where(eq(artist.id, dj.id)))[0];
+      const { bio } = (await fiche())!;
+      expect(await envois().majFiche(token, { pronouns: "(elle/iel)" })).toEqual({ ok: true, removedImages: [] });
+      expect(await fiche()).toEqual({ pronouns: "elle/iel", bio });
+      expect((await envois().ouvrir(token))!.artist).toMatchObject({ pronouns: "elle/iel", bio });
+      expect(await envois().majFiche(token, { pronouns: "x".repeat(41), bio: "Autre bio." })).toMatchObject({ ok: false, errors: { pronouns: expect.any(String) } });
+      expect(await fiche()).toEqual({ pronouns: "elle/iel", bio });
+      expect(await envois().majFiche(token, { pronouns: " " })).toEqual({ ok: true, removedImages: [] });
+      expect(await fiche()).toEqual({ pronouns: null, bio });
+    });
+
     it("garde le groupe de diffusion d'un résident, et refuse un groupe qui n'existe pas", () => {
       expect(readArtistForm({ ...emptyArtistForm(), name: "X", broadcastGroup: "3" }).errors.broadcastGroup).toBeDefined();
       expect(readArtistForm({ ...emptyArtistForm(), name: "X", broadcastGroup: "2" }).values.broadcastGroup).toBe(2);

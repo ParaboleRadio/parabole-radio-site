@@ -1,11 +1,13 @@
 ---
 /**
- * L'en-tête, sur toutes les pages : la navbar de la maquette du 2 novembre, en deux lignes (src/styles/tete.css).
+ * L'en-tête, sur toutes les pages : la navbar de la maquette du 2 novembre, en deux lignes (src/styles/tete.css), avec
+ * le logo dans sa case carrée, à gauche, sur la hauteur des deux (croquis du 22 décembre) : le logo ParaBole, le globe et
+ * son nom en lettres liées, ramène au direct ; un double-clic ouvre le mode staff.
  *
- * Ligne 1, posée sur l'image comme les titres télé : le logo ParaBole, le globe et son nom en lettres liées (retour
- * au direct ; un double-clic ouvre le mode staff), la loupe, qui cherche dans tout le site et répond en page de télétexte (src/scripts/recherche.ts), et le menu
- * des rubriques. Sur téléphone, la loupe et le menu se replient en deux touches : la loupe s'ouvre sur toute la ligne,
- * MENU ouvre le sommaire en télétexte (src/scripts/sommaire.ts).
+ * Ligne 1, posée sur l'image comme les titres télé : la loupe, qui cherche dans tout le site et répond en page de
+ * télétexte (src/scripts/recherche.ts), et le menu : PROGRAMME, qui montre et range le panneau PROGRAMMATION sur toutes
+ * les pages (src/scripts/panels.ts), puis les rubriques. Sur téléphone, la loupe et le menu se replient en deux touches :
+ * la loupe s'ouvre sur toute la ligne, MENU ouvre le sommaire en télétexte (src/scripts/sommaire.ts).
  *
  * Ligne 2, la ligne ON AIR : une bande noire au trait jaune, l'allure de l'ancien bandeau. ▶ ON AIR lance et arrête le
  * direct, et son témoin dit si la station est à l'antenne ; le texte qui défile donne ce qui passe, sur toutes les
@@ -34,10 +36,12 @@ const texteDeDepart = ["Parabole Radio", "Paris 18"];
 ---
 
 <header class="tete">
+  <!-- La case du logo, sur la hauteur des deux lignes -->
+  <a id="logoSquare" class="tete-logo" href="/" aria-label="Parabole Radio, retour au direct">
+    <img src={logoParabole.src} width={logoParabole.width} height={logoParabole.height} alt="" />
+  </a>
+
   <div class="top-bar">
-    <a id="logoSquare" class="tete-logo" href="/" aria-label="Parabole Radio, retour au direct">
-      <img src={logoParabole.src} width={logoParabole.width} height={logoParabole.height} alt="" />
-    </a>
     <!-- La loupe : sans script, le formulaire mène aux artistes trouvés ; avec, la page de télétexte P101 répond à
          chaque lettre, juste sous la ligne ON AIR -->
     <form id="loupe" class="loupe" role="search" action="/residents" method="get" autocomplete="off">
@@ -71,6 +75,7 @@ const texteDeDepart = ["Parabole Radio", "Paris 18"];
     </form>
     <nav class="menu" aria-label="Rubriques">
       <ul>
+        <li><button type="button" data-programme aria-controls="schedulePopup" aria-expanded="false">Programme</button></li>
         {
           MENU.map((item) => (
             <li>
@@ -85,6 +90,7 @@ const texteDeDepart = ["Parabole Radio", "Paris 18"];
     <!-- Sur téléphone, la loupe et le menu repliés en deux touches -->
     <button id="loupeOuvrir" class="tete-touche loupe-ouvrir" type="button" aria-label="Chercher sur le site" aria-expanded="false">
       <svg class="icon" aria-hidden="true"><use href="#icon-loupe"></use></svg>
+      <span class="loupe-mot">Chercher…</span>
     </button>
     <button id="sommaireOuvrir" class="tete-touche sommaire-ouvrir" type="button" aria-controls="sommaire" aria-expanded="false">Menu</button>
     <div id="adminControlsContainer" class="flex items-center gap-1"></div>
@@ -216,6 +222,14 @@ const texteDeDepart = ["Parabole Radio", "Paris 18"];
     </div>
     <nav aria-label="Rubriques">
       <ul class="sommaire-liste">
+        <li>
+          <button type="button" data-programme="ouvrir" aria-controls="schedulePopup" aria-expanded="false">
+            <span class="sommaire-numero" aria-hidden="true">110</span>
+            <span class="sommaire-mot">Programme</span>
+            <span class="sommaire-points" aria-hidden="true"></span>
+            <span class="sommaire-fleche" aria-hidden="true">▸</span>
+          </button>
+        </li>
         {
           MENU.map((item) => (
             <li>

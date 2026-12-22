@@ -22,7 +22,7 @@ const admin = Astro.locals.admin!;
 const [index, tags] = await Promise.all([admin.listArtists(filters), admin.tagFilter("artist")]);
 const screen: Screen = {
   name: "artists",
-  title: "Résidents",
+  title: "Résident·es",
   data: {
     groups: index.groups.map((group) => ({
       letter: group.letter,

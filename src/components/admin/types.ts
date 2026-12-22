@@ -350,11 +350,13 @@ export type CrtView = { on: boolean; strength: number; min: number; max: number 
  * `max` phrases au plus, de `length` caractères au plus chacune.
  */
 export type BannerView = { phrases: string[]; max: number; length: number };
+/** L'accueil réservé : allumé, l'accueil du site ne montre que les vidéos de fond et le globe. */
+export type HomeView = { teaser: boolean };
 /**
  * Les vidéos de fond ; `uploads` : l'envoi vers Vercel Blob est branché ; `maxBytes` : le poids maximal d'une vidéo.
- * Et les réglages du site tenus au même écran : le filtre cathodique, le bandeau jaune.
+ * Et les réglages du site tenus au même écran : l'accueil réservé, le filtre cathodique, le bandeau jaune.
  */
-export type ClipsData = { clips: ClipRow[]; uploads: boolean; maxBytes: number; crt: CrtView; banner: BannerView };
+export type ClipsData = { clips: ClipRow[]; uploads: boolean; maxBytes: number; home: HomeView; crt: CrtView; banner: BannerView };
 /** La réponse du serveur à une action de l'écran des vidéos : la liste à jour, ou les erreurs. */
 export type ClipsResponse = { ok: true; data: ClipsData; message?: string } | { ok: false; errors: FieldErrors };
 

@@ -292,14 +292,15 @@ export function tagsData(taxonomy: Taxonomy, wanted: string | null, rubrique: st
 }
 
 /**
- * Les vidéos de fond, dans l'ordre (le numéro de chaîne compte celles de la rotation), le filtre cathodique et les
- * phrases du bandeau jaune.
+ * Les vidéos de fond, dans l'ordre (le numéro de chaîne compte celles de la rotation), l'accueil réservé, le filtre
+ * cathodique et les phrases du bandeau jaune.
  */
-export function clipsData(clips: AdminClip[], look: SiteLook, phrases: string[]): ClipsData {
+export function clipsData(clips: AdminClip[], look: SiteLook, phrases: string[], teaser: boolean): ClipsData {
   let channel = 0;
   return {
     uploads: blobReady(),
     maxBytes: MAX_VIDEO_BYTES,
+    home: { teaser },
     crt: { on: look.crtFilter, strength: look.crtStrength, ...CRT_STRENGTH },
     banner: { phrases, ...BANNER_PHRASES },
     clips: clips.map((clip) => ({

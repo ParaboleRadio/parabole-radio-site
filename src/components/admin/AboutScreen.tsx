@@ -346,7 +346,7 @@ function AboutEditor({ initial }: { initial: AboutSheet }) {
             <RowsEditor
               title="L'équipe"
               name="team"
-              hint="Dans l'ordre d'affichage. Le lien peut mener à une page de résident (/residents/…) ou à un site."
+              hint="Dans l'ordre d'affichage. Le lien peut mener à une page d'artiste (/residents/…) ou à un site."
               addLabel="Ajouter quelqu'un"
               rows={form.team}
               columns={creditColumns("de la personne")}

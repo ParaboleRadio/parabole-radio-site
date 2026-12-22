@@ -19,7 +19,7 @@ import { getEvent, listEvents, type EventFilters } from "./events.ts";
 import { listFacets, type FacetFilters } from "./facets.ts";
 import { getPage } from "./pages.ts";
 import { search } from "./search.ts";
-import { getBannerPhrases, getSiteLook } from "./site.ts";
+import { getBannerPhrases, getHomeTeaser, getSiteLook } from "./site.ts";
 import { getShow, listAirings, listShowMonths, listShows, type ShowFilters } from "./shows.ts";
 
 export type ReaderOptions = {
@@ -59,6 +59,8 @@ export function createReader(db: Db, { mediaBaseUrl }: ReaderOptions) {
     getSiteLook: () => asPublic(db, (tx) => getSiteLook(tx)),
     /** Les phrases du bandeau jaune de l'accueil, dans leur ordre (aucune : le bandeau est caché). */
     getBannerPhrases: () => asPublic(db, (tx) => getBannerPhrases(tx)),
+    /** L'accueil réservé : seulement les vidéos de fond et le globe (faux tant que la migration 0026 manque). */
+    getHomeTeaser: () => asPublic(db, (tx) => getHomeTeaser(tx)),
   };
 }
 

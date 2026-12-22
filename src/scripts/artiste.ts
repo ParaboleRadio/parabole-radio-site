@@ -2,7 +2,7 @@
 // La bio se coupe à huit lignes, avec LIRE LA SUITE ; sa prochaine émission s'affiche à l'heure de Paris (revue à la
 // minute) ; les rangées défilent avec ◂ ▸ ; les
 // flèches ← → du clavier zappent vers l'artiste d'avant ou d'après, comme les touches du haut, dont les photos sont
-// chargées d'avance ; et « ◂ RÉSIDENTS » revient en arrière quand on arrive de la liste, pour la retrouver au même
+// chargées d'avance ; et « ◂ RÉSIDENT·ES » revient en arrière quand on arrive de la liste, pour la retrouver au même
 // endroit, filtres compris (router.ts). Branché sur astro:page-load : à chaque arrivée sur une page d'artiste.
 import { brancherLesRangees } from "./rangees";
 import { PAGE_AVANT } from "./router";
@@ -67,7 +67,7 @@ document.addEventListener("astro:page-load", () => {
   if ("requestIdleCallback" in window) requestIdleCallback(charger);
   else setTimeout(charger, 800);
 
-  // ◂ RÉSIDENTS : arrivé de la liste, on y revient en arrière, à la même place et avec les mêmes filtres
+  // ◂ RÉSIDENT·ES : arrivé de la liste, on y revient en arrière, à la même place et avec les mêmes filtres
   racine.querySelector<HTMLAnchorElement>("[data-retour]")?.addEventListener("click", (e) => {
     let avant = "";
     try {

@@ -80,8 +80,7 @@ button.donate-btn:hover { transform: scale(0.97); }
 
 /* ---------- LA COUCHE FLOTTANTE : la ligne au pied de la page ----------
    Après les touches : sa règle « > * { margin-left: 0 } » l'emporte sur leur marge, comme dans index.html. Seules les
-   touches se cliquent : à côté, l'image se clique comme ailleurs, et sur un grand écran le globe se pose à gauche
-   (socle.css). */
+   touches se cliquent : à côté, l'image se clique comme ailleurs. */
 #floatLayer { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
 #floatLayer .float-actions { pointer-events: auto; }
 .float-bottom { position: absolute; left: 0; right: 0; bottom: 0; }

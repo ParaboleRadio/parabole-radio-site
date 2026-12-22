@@ -239,7 +239,7 @@ export function ApplicationScreen({ sheet: initial }: ApplicationData) {
                 {listenable ? (
                   <Text size="2" color="gray">
                     « Valider » crée l'émission « {sheet.title} » en brouillon, avec {sheet.sound ? "ce son" : "ce lien"}, ses styles et sa tracklist,{" "}
-                    {sheet.sameName ? `et reprend la fiche « ${sheet.sameName.name} », qui existe déjà.` : `et la fiche d'invité de ${sheet.name}, en brouillon aussi.`} Le message à
+                    {sheet.sameName ? `et reprend la fiche « ${sheet.sameName.name} », qui existe déjà.` : `et la fiche d'invité·e de ${sheet.name}, en brouillon aussi.`} Le message à
                     lui envoyer est prêt juste après. « Pas cette fois » efface la candidature : on ne répond qu'aux émissions retenues.
                   </Text>
                 ) : (
@@ -345,7 +345,7 @@ export function ApplicationScreen({ sheet: initial }: ApplicationData) {
                 L'émission est créée en brouillon, sans date, avec {sheet.sound ? "son son" : "son lien"}, ses styles et sa tracklist.{" "}
                 {sheet.sameName
                   ? `La fiche « ${sheet.sameName.name} », qui existe déjà, est reprise sans rien écraser.`
-                  : `La fiche d'invité de ${sheet.name} est créée en brouillon, avec sa bio, sa photo et son Instagram.`}{" "}
+                  : `La fiche d'invité·e de ${sheet.name} est créée en brouillon, avec sa bio, sa photo et son Instagram.`}{" "}
                 Rien n'est publié.
               </AlertDialog.Description>
             </>

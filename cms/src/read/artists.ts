@@ -1,6 +1,6 @@
 /**
- * Les artistes pour le site : résidents et invités en index A–Z, filtrés par activité (podcast, playlist, DJ), et la
- * page d'un artiste avec ses shows.
+ * Les artistes pour le site : résidents et invités en index A–Z, filtrés par activité (podcast, curateur·ice, DJ), et
+ * la page d'un artiste avec ses shows.
  */
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import type { Tx } from "../access.ts";
@@ -13,18 +13,20 @@ import { hasArtist, showCardFields, toShowCard, type ShowCard } from "./shows.ts
 /** Un portrait de l'index : le nom, le rôle, la photo, et les étiquettes de l'artiste (ce qu'il fait). */
 export type ArtistCard = { slug: string; name: string; role: ArtistRole; photo: Image | null; tags: TagRef[] };
 
-/** L'index A–Z : une lettre par groupe, « # » pour les noms qui commencent par un chiffre ou un signe. */
+/** L'index : « # » pour les noms qui commencent par un chiffre ou un signe, puis un groupe par lettre, de A à Z. */
 export type ArtistIndex = { total: number; groups: { letter: string; artists: ArtistCard[] }[] };
 
 /** Un voisin dans l'index : de quoi faire le lien, et charger sa photo d'avance. */
 export type ArtistNeighbor = { slug: string; name: string; photo: Image | null };
 
 export type ArtistDetail = ArtistCard & {
+  /** Ses pronoms, comme la personne les donne (« elle », « iel »…) ; null s'ils ne sont pas renseignés. */
+  pronouns: string | null;
   bio: string | null;
   links: ArtistLink[];
   updatedAt: Date;
   /**
-   * L'artiste d'avant et celui d'après dans l'index de son rôle (l'ordre de la grille, # à la fin), en boucle comme les
+   * L'artiste d'avant et celui d'après dans l'index de son rôle (l'ordre de la grille, # en tête), en boucle comme les
    * chaînes d'un téléviseur : on zappe de l'un à l'autre. Null s'il est seul.
    */
   neighbors: { previous: ArtistNeighbor; next: ArtistNeighbor } | null;
@@ -41,6 +43,9 @@ export function indexLetter(name: string): string {
   const first = name.normalize("NFD").replace(/\p{M}/gu, "").replace(/[œŒ]/u, "O").replace(/[æÆ]/u, "A").match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase() ?? "";
   return /^[A-Z]$/.test(first) ? first : "#";
 }
+
+/** L'ordre des groupes de l'index : « # » avant le A (retours du 22 décembre), puis de A à Z. */
+export const byIndexLetter = (a: string, b: string): number => (a === b ? 0 : a === "#" ? -1 : b === "#" ? 1 : a.localeCompare(b));
 
 const artistTags = sql<TagRef[]>`coalesce((
     select json_agg(json_build_object('slug', t.slug, 'name', t.name) order by t.name)
@@ -60,7 +65,7 @@ export type ArtistFilters = {
   tag?: string;
 };
 
-/** Les artistes publiés, par rôle et par étiquette, rangés par lettre dans l'ordre alphabétique français (# à la fin). */
+/** Les artistes publiés, par rôle et par étiquette, rangés par lettre dans l'ordre alphabétique français (# en tête). */
 export async function listArtists(tx: Tx, base: string, { role, tag: tagSlug }: ArtistFilters = {}): Promise<ArtistIndex> {
   if (role !== undefined && !oneOf(artistRole.enumValues, role)) return { total: 0, groups: [] };
   if (tagSlug !== undefined && !isSlug(tagSlug)) return { total: 0, groups: [] };
@@ -83,16 +88,22 @@ export async function listArtists(tx: Tx, base: string, { role, tag: tagSlug }: 
   return {
     total: cards.length,
     groups: [...groups]
-      .sort(([a], [b]) => (a === "#" ? 1 : b === "#" ? -1 : a.localeCompare(b)))
+      .sort(([a], [b]) => byIndexLetter(a, b))
       .map(([letter, artists]) => ({ letter, artists })),
   };
 }
+
+/**
+ * Ses pronoms, lus dans la ligne entière (to_jsonb), comme les réglages du site (site.ts) : tant que la migration 0027
+ * n'est pas appliquée, la colonne manque, et la page de l'artiste s'affiche sans eux au lieu d'une erreur.
+ */
+const pronounsOf = sql<string | null>`to_jsonb(${artist}) ->> 'pronouns'`;
 
 /** Un artiste publié, avec ses shows et ses événements. Null s'il n'existe pas ou n'est pas publié. */
 export async function getArtist(tx: Tx, base: string, slug: string): Promise<ArtistDetail | null> {
   if (!isSlug(slug)) return null;
   const [row] = await tx
-    .select({ id: artist.id, ...artistCardFields, bio: artist.bio, links: artist.links, updatedAt: artist.updatedAt })
+    .select({ id: artist.id, ...artistCardFields, pronouns: pronounsOf, bio: artist.bio, links: artist.links, updatedAt: artist.updatedAt })
     .from(artist)
     .where(and(eq(artist.slug, slug), eq(artist.status, "published")))
     .limit(1);
@@ -124,6 +135,7 @@ export async function getArtist(tx: Tx, base: string, slug: string): Promise<Art
   };
   return {
     ...toArtistCard(base, { slug: row.slug, name: row.name, role: row.role, photo: row.photo, tags: row.tags }),
+    pronouns: row.pronouns,
     bio: row.bio,
     links: row.links,
     updatedAt: row.updatedAt,

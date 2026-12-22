@@ -230,7 +230,7 @@ export function Assembler({ url, sheet, dirty, onAssembled }: { url: string; she
       }
     >
       <Text as="p" size="2" color="gray" mb="4">
-        Les morceaux du curateur et ceux que tu glisses ici, enchaînés en un seul MP3 320 avec un fondu ; la setlist minutée en sort toute seule.
+        Les morceaux reçus et ceux que tu glisses ici, enchaînés en un seul MP3 320 avec un fondu ; la setlist minutée en sort toute seule.
       </Text>
 
       <div className="admin-assembly-block">
@@ -262,7 +262,7 @@ export function Assembler({ url, sheet, dirty, onAssembled }: { url: string; she
         </Flex>
         {link && (
           <Text as="p" size="1" color="gray" mt="1" className="admin-break">
-            Lien du curateur :{" "}
+            Lien reçu :{" "}
             <a href={link} target="_blank" rel="noopener noreferrer" className="admin-link-text">
               {link.replace(/^https:\/\/(www\.)?/, "")}
             </a>
@@ -355,7 +355,7 @@ export function Assembler({ url, sheet, dirty, onAssembled }: { url: string; she
                   <input className="admin-cell" value={piece.title} onChange={(event) => update(piece.key, { title: event.target.value })} placeholder="Titre" aria-label={`Titre du morceau ${index + 1}`} disabled={busy} />
                 </span>
                 <Text size="1" color="gray" className="admin-assembly-name" title={piece.name}>
-                  {[minutes(piece.duration), piece.part ? "du curateur" : "ajouté"].filter(Boolean).join(" · ")}
+                  {[minutes(piece.duration), piece.part ? "reçu" : "ajouté"].filter(Boolean).join(" · ")}
                 </Text>
                 <Flex gap="1">
                   {piece.part && (
@@ -455,7 +455,7 @@ export function Assembler({ url, sheet, dirty, onAssembled }: { url: string; she
         <Dialog.Content maxWidth="520px">
           <Dialog.Title>Coller la liste de la playlist</Dialog.Title>
           <Dialog.Description size="2" mb="3">
-            Une ligne par morceau, « Artiste – Titre » : copiée depuis Spotify, Apple Music, un message du curateur…
+            Une ligne par morceau, « Artiste – Titre » : copiée depuis Spotify, Apple Music, un message de l'artiste…
           </Dialog.Description>
           <TextArea value={pasted} onChange={(event) => setPasted(event.target.value)} rows={10} placeholder={"Kerri Chandler – Rain\nÉtienne de Crécy – Prix choc"} />
           <Flex gap="3" mt="4" justify="end">

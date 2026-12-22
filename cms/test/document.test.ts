@@ -67,6 +67,13 @@ describe("la lecture du document", () => {
     expect(facet("categorie").groups.map((one) => one.name)).toEqual(["Live session_art ensemble", "Fête", "Rencontre/talk", "DJ set_on air", "Événement spécial"]);
   });
 
+  it("reconnaît les personnes sous leur ancien mot ou en écriture inclusive", () => {
+    const activity = (heading: string, playlist: string) => readTagDocument([`# **${heading}**`, "### → PODCAST", `### → ${playlist}`, "### → DJ"].join("\n"));
+    const expected = [{ slug: "activite", name: "Activité", scope: "artist", showTypes: [], groups: ["Podcast", "Curateur·ice", "DJ"].map((name) => ({ name, members: [] })) }];
+    for (const [heading, playlist] of [["RÉSIDENTS", "PLAYLIST"], ["RÉSIDENT.ES", "CURATEUR.ICE"], ["RÉSIDENT·E·S", "CURATEUR·ICE"], ["RÉSIDENT(E)S", "CURATRICES / CURATEURS"]] as const)
+      expect(activity(heading, playlist)).toEqual({ facets: expected, problems: [] });
+  });
+
   it("dit ce qu'il ne sait pas lire, sans s'arrêter", () => {
     const odd = readTagDocument(["# **ÉMISSIONS**", "## **PLAYLIST + DJ SETS**", "### → GENRE", "SANS GROUPE, PERDU", "**HOUSE**", "DEEP HOUSE", "# **BOUTIQUE**", "### → T-SHIRTS"].join("\n"));
     expect(odd.facets).toEqual([{ slug: "genre", name: "Genre", scope: "show", showTypes: ["dj_set", "playlist"], groups: [{ name: "House", members: ["Deep house"] }] }]);
@@ -114,6 +121,8 @@ describe("le document appliqué au classement", () => {
     expect(preview.deleted).toEqual(expect.arrayContaining(["Gabber", "Makina", "Nightcore", "UK funky", "House / techno"]));
     expect(preview.deleted).not.toContain("Kwaito");
     expect(preview.renamed).toEqual(expect.arrayContaining([{ from: "Pop, variété", to: "Pop & variété" }, { from: "Post punk", to: "Post-punk" }]));
+    // Le document dit encore « PLAYLIST » pour les personnes : le site garde « Curateur·ice ».
+    expect(JSON.stringify(preview.renamed)).not.toContain("Curateur");
   });
 
   it("applique le document : un renommage garde les shows, l'ordre suit le document", async () => {

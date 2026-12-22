@@ -2,10 +2,10 @@
 // La liste se tient dans l'admin et arrive par notre route (CLIPS_URL). Le fond l'attend 1,5 s au plus pendant
 // l'allumage, démarre sinon sur la liste de secours de settings.ts, et prend celle de l'admin dès qu'elle arrive. Un
 // clip au hasard, puis un autre à la fin de chacun (jamais deux fois le même de suite). Un clic sur le fond lui-même
-// (pas sur l'en-tête, la ligne du bas, un panneau, la feuille d'une rubrique ou un bouton) en lance un autre ; un clip
-// mis par le staff (un fichier à lui) reste. Entre deux clips, on zappe : la neige tombe (neige.ts), le numéro de la
-// chaîne et le titre du clip s'affichent (si CHAINE_AU_ZAPPING, settings.ts), et l'image revient en roulant dès que le
-// clip joue. Un clip illisible (retiré entre-temps, réseau) cède sa place au suivant. Au chargement de l'onglet, le
+// (pas sur l'en-tête, la ligne du bas, un panneau, la feuille d'une rubrique ou un bouton) en lance un autre, comme
+// l'évènement « parabole:zapper » (les flèches de l'accueil réservé) ; un clip mis par le staff (un fichier à lui)
+// reste. Entre deux clips, on zappe : la neige tombe (neige.ts), le numéro de la chaîne et le titre du clip
+// s'affichent (si CHAINE_AU_ZAPPING, settings.ts), et l'image revient en roulant dès que le clip joue. Un clip illisible (retiré entre-temps, réseau) cède sa place au suivant. Au chargement de l'onglet, le
 // premier clip arrive ainsi, après l'allumage du téléviseur (html.allumage, tele.css). Avec « réduire les
 // animations », ni neige ni roulis : le clip change. La vidéo est dans la coque : elle continue pendant la navigation.
 // La même réponse règle le filtre cathodique (admin, Vidéos de fond) : éteint, ou plus ou moins marqué ; sans
@@ -172,6 +172,11 @@ const sonDesVideos = () => document.getElementById("soundToggle")?.dataset.mode 
     )
       return;
     if (v.currentSrc.startsWith("blob:")) return;
+    zapTo(pickRandom());
+  });
+  // Zapper sans cliquer sur le fond : les flèches de l'accueil réservé (arrivee.ts). Même règle que le clic.
+  document.addEventListener("parabole:zapper", () => {
+    if (enPhoto || v.currentSrc.startsWith("blob:")) return;
     zapTo(pickRandom());
   });
 })();

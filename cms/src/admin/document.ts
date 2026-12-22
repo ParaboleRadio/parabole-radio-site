@@ -40,6 +40,19 @@ const FACETS = {
   categorie: { slug: "categorie", name: "Catégorie", scope: "event", showTypes: [] },
 } satisfies Record<string, Omit<DocumentFacet, "groups">>;
 
+/**
+ * L'activité que le site nomme autrement que le document : sous RÉSIDENTS, « PLAYLIST » y désigne une personne, le site
+ * dit « Curateur·ice » (retours du 22 décembre 2026). C'est la même étiquette, à la même adresse, que le document garde
+ * l'ancien mot ou prenne le nouveau (« CURATEUR.ICE ») : un import ne lui rend pas son ancien nom.
+ */
+const CURATOR = { name: "Curateur·ice", slug: "playlist" };
+const activityName = (raw: string) => (/^(playlist|curat(eur|rice))/.test(slugify(raw)) ? CURATOR.name : raw);
+/** L'adresse d'une étiquette que nomme le document. */
+const addressOf = (name: string) => (name === CURATOR.name ? CURATOR.slug : slugify(name));
+
+/** « RÉSIDENTS », ou son écriture inclusive : « RÉSIDENT.ES », « RÉSIDENT·E·S », « RÉSIDENT(E)S ». */
+const isResidents = (title: string) => /^RESIDENTE?S$/.test(title.replace(/[^A-Z]/g, ""));
+
 /** Un titre comparable : sans gras, sans flèche, sans accents, en capitales. */
 const key = (text: string) =>
   text
@@ -97,7 +110,7 @@ export function readTagDocument(markdown: string): TagDocument {
       if (!title) continue;
       if (level === 1) {
         if (title === "A PROPOS") break;
-        section = title === "EMISSIONS" ? "emissions" : title === "RESIDENTS" ? "residents" : title === "EVENEMENTS" ? "events" : "";
+        section = title === "EMISSIONS" ? "emissions" : isResidents(title) ? "residents" : title === "EVENEMENTS" ? "events" : "";
         sub = "";
         if (!section && !title.startsWith("TAGS ET FILTRES")) problems.push(`Rubrique inconnue, laissée de côté : « ${heading[2]!.replace(/\*\*/g, "").trim()} ».`);
         continue;
@@ -122,7 +135,7 @@ export function readTagDocument(markdown: string): TagDocument {
               ? facetOf(FACETS.geographie)
               : facetOf({ ...FACETS.genre, slug: slugify(name), name: tidyTagName(name, { capitals: true }) });
         mode = "bold";
-      } else if (section === "residents") groupOf(facetOf(FACETS.activite), name);
+      } else if (section === "residents") groupOf(facetOf(FACETS.activite), activityName(name));
       else if (section === "events") groupOf(facetOf(FACETS.categorie), name);
       continue;
     }
@@ -212,7 +225,7 @@ function likeness(a: string, b: string): number {
  */
 export async function syncTagDocument(tx: Tx, doc: TagDocument, { renames = [] }: { renames?: DocumentRename[] } = {}): Promise<DocumentChanges | NotSaved> {
   if (!doc.facets.length)
-    return { ok: false, errors: { document: "Ce texte ne ressemble pas au document des filtres : aucune rubrique reconnue (ÉMISSIONS, RÉSIDENTS, ÉVÉNEMENTS)." } };
+    return { ok: false, errors: { document: "Ce texte ne ressemble pas au document des filtres : aucune rubrique reconnue (ÉMISSIONS, RÉSIDENT·ES, ÉVÉNEMENTS)." } };
   const changes: DocumentChanges = {
     ok: true,
     described: { facets: doc.facets.map((one) => one.name), groups: 0, tags: 0 },
@@ -257,7 +270,7 @@ export async function syncTagDocument(tx: Tx, doc: TagDocument, { renames = [] }
   // 2. Les étiquettes du document, retrouvées par leur adresse ou créées. Un nom qui change autrement que par la casse
   // suit le document (« Pop, variété » → « Pop & variété ») ; la casse retouchée dans l'admin reste.
   const wanted = new Map<string, string>();
-  for (const one of doc.facets) for (const group of one.groups) for (const name of [group.name, ...group.members]) if (!wanted.has(slugify(name))) wanted.set(slugify(name), name);
+  for (const one of doc.facets) for (const group of one.groups) for (const name of [group.name, ...group.members]) if (!wanted.has(addressOf(name))) wanted.set(addressOf(name), name);
   const existing = new Map((await tx.select({ id: tag.id, name: tag.name, slug: tag.slug }).from(tag)).map((row) => [row.slug, row]));
   const idOf = new Map<string, string>();
   const nameOf = new Map<string, string>();
@@ -306,8 +319,8 @@ export async function syncTagDocument(tx: Tx, doc: TagDocument, { renames = [] }
     const groupsNow = await tx.select({ tagId: tagGroup.tagId, position: tagGroup.position }).from(tagGroup).where(eq(tagGroup.facetId, facetId)).orderBy(asc(tagGroup.position));
     const membersNow = await tx.select({ groupId: tagMember.groupId, tagId: tagMember.tagId }).from(tagMember).where(eq(tagMember.facetId, facetId));
     const target = described.groups.map((group) => {
-      const id = idOf.get(slugify(group.name))!;
-      return { id, members: [...new Set(group.members.map((name) => idOf.get(slugify(name))!))].filter((member) => member !== id) };
+      const id = idOf.get(addressOf(group.name))!;
+      return { id, members: [...new Set(group.members.map((name) => idOf.get(addressOf(name))!))].filter((member) => member !== id) };
     });
     changes.described.groups += target.length;
 
