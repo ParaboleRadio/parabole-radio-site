@@ -994,7 +994,13 @@ L'émission devient un show **en brouillon**, sans date tant qu'elle attend son 
 2. Dans ses réglages, la règle CORS :
 
    ```json
-   [{ "AllowedOrigins": ["https://parabole-radio-site.vercel.app", "http://localhost:4321"], "AllowedMethods": ["PUT", "GET", "HEAD"], "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600 }]
+   [{ "AllowedOrigins": ["https://www.paraboleradio.com", "https://paraboleradio.com", "https://parabole-radio-site.vercel.app", "http://localhost:4321"], "AllowedMethods": ["PUT", "GET", "HEAD"], "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600 }]
+   ```
+
+   Toute adresse où le site s'ouvre doit y être, au mot près (`www` compte) : sinon le navigateur bloque le dépôt avant qu'il parte, la page dit « La connexion a coupé pendant l'envoi », et la ligne reste `uploading`. C'est arrivé en décembre 2026 avec `www.paraboleradio.com`. La règle sert aussi aux candidatures et à l'assemblage des playlists. Pour vérifier une adresse, sans rien écrire (204 : acceptée, 403 : refusée) :
+
+   ```bash
+   curl -s -o /dev/null -w "%{http_code}\n" -X OPTIONS -H "Origin: https://www.paraboleradio.com" -H "Access-Control-Request-Method: PUT" -H "Access-Control-Request-Headers: content-type" "https://<compte>.r2.cloudflarestorage.com/parabole-sets/essai"
    ```
 
 3. Créer un jeton d'API R2 « Object Read & Write », limité à ce seau ; noter son identifiant et son secret.
