@@ -49,7 +49,7 @@ document.addEventListener("astro:before-swap", (event) => {
 });
 
 // Après le remplacement : la rubrique ouverte dans le menu et dans le sommaire des téléphones, puis ce qui dépend de la
-// page (PROGRAMMATION et le chat épinglés sur l'accueil, place des panneaux).
+// page (le chat de l'accueil, la place des panneaux).
 document.addEventListener("astro:after-swap", () => {
   const page = document.documentElement.dataset.page;
   document.querySelectorAll<HTMLAnchorElement>(".menu a, .sommaire-liste a").forEach((a) => {

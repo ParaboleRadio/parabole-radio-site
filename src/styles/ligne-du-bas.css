@@ -34,7 +34,7 @@ html:not([data-page="accueil"]) #floatLayer { display: none; }
 .bottom-social a:hover { background: #fff039; color: #000dff; transform: scale(0.96); }
 .bottom-social a:hover .icon { filter: none; }
 
-/* ---------- LES TOUCHES (PROGRAMMATION, CHAT : sur téléphone ; sur ordinateur, leurs panneaux sont toujours là) ---------- */
+/* ---------- LES TOUCHES (PROGRAMMATION, CHAT : sur téléphone ; sur ordinateur, PROGRAMME est dans l'en-tête et le chat est toujours là) ---------- */
 .donate-btn {
   height: var(--touche-h);
   padding: 0 1rem;
@@ -60,7 +60,7 @@ button.donate-btn:hover .icon,
 body:has(#schedulePopup.open) #scheduleToggle .icon,
 body:has(:is(#chatPopup, #antennePage).open) #chatToggle .icon { filter: none; }
 button.donate-btn:hover { transform: scale(0.97); }
-@media (min-width: 821px) { html[data-page="accueil"] #chatToggle { display: none; } }
+@media (min-width: 821px) { #scheduleToggle, html[data-page="accueil"] #chatToggle { display: none; } }
 .donate-btn:focus-visible, .bottom-social a:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
 .donate-btn[hidden] { display: none; }
 

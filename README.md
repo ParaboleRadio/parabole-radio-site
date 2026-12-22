@@ -137,14 +137,17 @@ réponse porte `platforms`, la route s'en sert directement.
 
 La ligne du bas (réseaux, bandeau jaune, touches des panneaux) n'est que sur l'accueil. Le bandeau jaune fait se
 relayer des phrases, réglées dans l'admin (écran Vidéos de fond) ; ce n'est pas un lien. Sur ordinateur, l'accueil
-garde deux panneaux ouverts : PROGRAMMATION en haut à gauche, et l'antenne libre, le chat (`CHAT_EN_DIRECT.md`), à
-droite, juste au-dessus de la ligne du bas ; le globe tourne en haut à droite, au-dessus du chat, comme le logo d'une
-chaîne (`--globe-l` et `--coin-l`, `src/styles/socle.css`). Chacun se replie sur sa barre de titre
-(la touche ▴), et le reste d'une visite à l'autre. Sur téléphone, ils s'ouvrent par leur touche de la ligne du bas.
-PROGRAMME, dans le menu de l'en-tête (et dans le sommaire des téléphones), montre et range PROGRAMMATION sur toutes les
-pages : replié sur l'accueil, où il est épinglé, ouvert ou fermé ailleurs (`data-programme`, `src/scripts/panels.ts`).
-Sur ordinateur, on déplace PROGRAMMATION par sa barre de titre : sa place est gardée dans le navigateur, d'une page
-et d'une visite à l'autre ; un double-clic sur la barre la remet en place. Le chat n'est que sur l'accueil.
+garde un panneau ouvert : l'antenne libre, le chat (`CHAT_EN_DIRECT.md`), à droite, juste au-dessus de la ligne du
+bas ; le globe tourne en haut à droite, au-dessus du chat, comme le logo d'une chaîne (`--globe-l` et `--coin-l`,
+`src/styles/socle.css`). Le chat se replie sur sa barre de titre (la touche ▴), et le reste d'une visite à l'autre ;
+sur téléphone, il s'ouvre par sa touche de la ligne du bas. Le chat n'est que sur l'accueil.
+
+PROGRAMMATION ne s'ouvre jamais seul (retours du 23 décembre) : PROGRAMME, dans le menu de l'en-tête, l'ouvre et le
+ferme sur toutes les pages (`data-programme`, `src/scripts/panels.ts`), et sa croix le ferme entièrement. Sur
+ordinateur, il s'accroche sous cette touche, sans passer sur le chat de l'accueil ni sur le globe (`--sous-x`,
+`src/styles/panneaux.css`) ; sur téléphone, sa touche de la ligne du bas et « Programme », dans le sommaire, l'ouvrent
+juste au-dessus de la ligne du bas. Sur ordinateur, on le déplace par sa barre de titre : sa place est gardée dans le
+navigateur (`parabole_fenetres`), d'une page et d'une visite à l'autre ; un double-clic sur la barre le remet en place.
 
 L'historique n'a plus de panneau : JUSTE AVANT, dans l'en-tête, déplie ce qui passe (titre, artiste, album, et les
 plateformes) et les morceaux déjà diffusés, sur toutes les pages.
