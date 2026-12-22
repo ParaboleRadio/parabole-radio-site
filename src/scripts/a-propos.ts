@@ -1,11 +1,15 @@
-// ---------- À PROPOS : LE FILM QU'ON LANCE, ET LA PAGE QUI S'EFFACE ----------
-// La page À propos (src/pages/a-propos.astro) garde l'image fixe du film en fond (le mode photo de background.ts) et
-// un grand ▶ au centre. Un clic lance le film par-dessus, avec le son, comme on change de chaîne : la neige, puis
-// l'image. La radio lui prête le son (audio.ts) et le reprend quand il finit, qu'on le ferme ou qu'on quitte la page.
-// En marche, si la souris ne bouge plus pendant 2 s, la page s'efface (les pages et le pointeur ; l'en-tête et la régie
-// restent) ; elle revient au moindre mouvement, au doigt, à la molette ou au clavier. En pause, tout reste. Un clic sur
-// l'image elle-même met en pause ou relance. Le volume de l'en-tête règle aussi le film. Avec « réduire les
-// animations », ni neige ni fondu. Branché sur astro:page-load : à chaque arrivée sur la page.
+// ---------- À PROPOS : LE SOMMAIRE, LES SYNTHÉS, ET LE FILM QU'ON LANCE ----------
+// La page À propos (src/pages/a-propos.astro). Sous le nom, les pastilles du sommaire font glisser la page jusqu'à leur
+// bloc. Les synthés de l'équipe s'incrustent quand ils arrivent à l'écran, comme un nom à l'antenne.
+//
+// Le film : la page garde son image fixe en fond (le mode photo de background.ts) et la touche jaune ▶ REGARDER LE
+// FILM. Un clic le lance derrière la page, avec le son, comme on change de chaîne : la neige, puis l'image. La radio lui
+// prête le son (audio.ts) et le reprend quand il finit, qu'on le ferme ou qu'on quitte la page. Sa régie, une ligne
+// bleue sous l'en-tête, porte ❚❚, l'avancée et ×. En marche, si la souris ne bouge plus pendant 2 s, la page s'efface
+// (son contenu et le pointeur ; l'en-tête et la régie restent) ; elle revient au moindre mouvement, au doigt, à la
+// molette ou au clavier. En pause, tout reste. Un clic sur l'image elle-même met en pause ou relance. Le volume de
+// l'en-tête règle aussi le film. Avec « réduire les animations », ni neige, ni fondu, ni incrustation. Branché sur
+// astro:page-load : à chaque arrivée sur la page.
 import { radioControl } from "./audio";
 import { neige } from "./neige";
 
@@ -28,8 +32,7 @@ document.addEventListener("astro:page-load", () => {
   quitter?.();
   quitter = null;
   const page = document.querySelector<HTMLElement>("[data-apropos]");
-  const film = page?.querySelector<HTMLVideoElement>("video[data-film]");
-  if (page && film) quitter = brancher(page, film);
+  if (page) quitter = brancher(page, page.querySelector<HTMLVideoElement>("video[data-film]"));
 });
 // En quittant la page, le film s'arrête et rend le son ; l'en-tête revient.
 document.addEventListener("astro:before-swap", () => {
@@ -37,17 +40,67 @@ document.addEventListener("astro:before-swap", () => {
   quitter = null;
 });
 
-function brancher(page: HTMLElement, film: HTMLVideoElement): () => void {
+function brancher(page: HTMLElement, film: HTMLVideoElement | null): () => void {
+  // Tous les écouteurs partent d'un coup en quittant la page.
+  const fin = new AbortController();
+  const { signal } = fin;
+  const arreterLeFilm = film ? brancherLeFilm(page, film, signal) : null;
+
+  // Le sommaire : la page glisse jusqu'au bloc, qui prend le focus (un lecteur d'écran y reprend sa lecture). Sans
+  // script, le lien y mène d'un coup.
+  page.addEventListener(
+    "click",
+    (e) => {
+      const lien = (e.target as Element).closest<HTMLAnchorElement>("a[data-ancre]");
+      const bloc = lien && document.getElementById(lien.hash.slice(1));
+      if (!bloc) return;
+      e.preventDefault();
+      bloc.scrollIntoView({ block: "start", behavior: calme() ? "auto" : "smooth" });
+      bloc.focus({ preventScroll: true });
+    },
+    { signal },
+  );
+
+  // Les synthés : chacun s'incruste en arrivant à l'écran, ceux d'une même rangée l'un après l'autre (--rang). Sans
+  // script, ou avec « réduire les animations », ils sont là d'entrée.
+  const synthes = page.querySelector<HTMLElement>("[data-synthes]");
+  let regard: IntersectionObserver | undefined;
+  if (synthes && !calme() && "IntersectionObserver" in window) {
+    synthes.dataset.anime = "";
+    regard = new IntersectionObserver(
+      (vus) => {
+        let rang = 0;
+        for (const vu of vus) {
+          if (!vu.isIntersecting) continue;
+          const synthe = vu.target as HTMLElement;
+          synthe.style.setProperty("--rang", String(rang++));
+          synthe.classList.add("vu");
+          regard?.unobserve(synthe);
+        }
+      },
+      { root: document.getElementById("page"), threshold: 0.35 },
+    );
+    for (const synthe of synthes.querySelectorAll<HTMLElement>(".synthe")) regard.observe(synthe);
+  }
+
+  return () => {
+    fin.abort();
+    regard?.disconnect();
+    arreterLeFilm?.();
+  };
+}
+
+/** Le film : sa touche, sa régie, le son qu'il emprunte à la radio, la page qui s'efface. Rend de quoi tout arrêter. */
+function brancherLeFilm(page: HTMLElement, film: HTMLVideoElement, signal: AbortSignal): () => void {
   const lancer = page.querySelector<HTMLButtonElement>("[data-film-lancer]");
   const pause = page.querySelector<HTMLButtonElement>("[data-film-pause]");
   const fermer = page.querySelector<HTMLButtonElement>("[data-film-fermer]");
   const avance = page.querySelector<HTMLInputElement>("[data-film-avance]");
+  const trace = page.querySelector<HTMLElement>("[data-film-trace]");
   const temps = page.querySelector<HTMLElement>("[data-film-temps]");
+  const duree = page.querySelector<HTMLElement>("[data-film-duree]");
   const volume = document.getElementById("playerVolume") as HTMLInputElement | null;
   const muet = document.getElementById("playerMute");
-  // Tous les écouteurs partent d'un coup en quittant la page.
-  const fin = new AbortController();
-  const { signal } = fin;
   /** Rend le son à la radio ; null tant que le film ne l'a pas pris. */
   let rendre: (() => void) | null = null;
   let repos: ReturnType<typeof setTimeout> | undefined;
@@ -118,13 +171,14 @@ function brancher(page: HTMLElement, film: HTMLVideoElement): () => void {
 
   function montrerLeTemps() {
     const total = Number.isFinite(film.duration) ? film.duration : Number(avance?.max) || 0;
-    if (temps) temps.textContent = total ? `${minutes(film.currentTime)} / ${minutes(total)}` : minutes(film.currentTime);
+    if (temps) temps.textContent = minutes(film.currentTime);
+    if (duree && total) duree.textContent = minutes(total);
     if (avance && document.activeElement !== avance) {
       if (total) avance.max = String(total);
       avance.value = String(film.currentTime);
     }
-    // la partie passée du fil, en jaune
-    avance?.style.setProperty("--avance", `${total ? Math.min(100, (film.currentTime / total) * 100) : 0}%`);
+    // la partie passée de la rampe, allumée
+    trace?.style.setProperty("--p", `${total ? Math.min(100, (film.currentTime / total) * 100) : 0}%`);
   }
 
   film.addEventListener(
@@ -137,7 +191,7 @@ function brancher(page: HTMLElement, film: HTMLVideoElement): () => void {
       clearTimeout(neigeFin);
       neigeFin = setTimeout(() => neige.eteindre(), calme() ? 0 : 160);
       pause?.setAttribute("aria-label", "Mettre le film en pause");
-      // Le grand ▶ disparaît : la main passe à la régie.
+      // La touche jaune s'efface : la main passe à la régie.
       if (premiere && document.activeElement === lancer) pause?.focus({ preventScroll: true });
       if (reprise) reveiller();
     },
@@ -189,12 +243,12 @@ function brancher(page: HTMLElement, film: HTMLVideoElement): () => void {
     { signal },
   );
 
-  // Un clic sur l'image elle-même (pas sur une page, un lien ou une touche) met en pause ou relance le film.
+  // Un clic sur l'image elle-même (pas sur un bloc de la page, un lien ou une touche) met en pause ou relance le film.
   page.addEventListener(
     "click",
     (e) => {
       if (!root.classList.contains("film-ouvert") || e.button !== 0) return;
-      if ((e.target as Element).closest("a, button, input, .apropos-panneau, .apropos-regie, .apropos-mentions")) return;
+      if ((e.target as Element).closest("a, button, input, [data-bloc]")) return;
       if (enMarche()) film.pause();
       else void jouer();
     },
@@ -243,7 +297,6 @@ function brancher(page: HTMLElement, film: HTMLVideoElement): () => void {
     );
 
   return () => {
-    fin.abort();
     clearTimeout(repos);
     clearTimeout(neigeFin);
     film.pause();
