@@ -77,8 +77,11 @@ function fromText(line: string): Omit<TrackLine, "hopperUrl"> {
  * (« Tracklist : ») est laissé de côté. Le premier tiret
  * entouré d'espaces sépare l'artiste du titre : « Jay-Z » reste entier, « Titre - Remix » aussi. Sans séparateur,
  * toute la ligne va dans le titre, à compléter.
+ *
+ * `timecodes: false` : pour la page d'envoi d'un résident, qui ne demande pas de minutage. Celui d'une ligne est lu
+ * quand même, pour que l'artiste et le titre tombent au bon endroit, puis laissé de côté.
  */
-export function parseTracklist(text: string): TrackLine[] {
+export function parseTracklist(text: string, { timecodes = true }: { timecodes?: boolean } = {}): TrackLine[] {
   const tracks: TrackLine[] = [];
   for (const raw of text.split(/\r?\n/)) {
     let line = raw.trim();
@@ -94,7 +97,7 @@ export function parseTracklist(text: string): TrackLine[] {
     const parsed = cells.length > 1 ? fromCells(cells) : fromText(line.replace(/\s+/g, " ").replace(NUMBERING, ""));
     const artist = unquote(parsed.artist);
     const title = unquote(parsed.title);
-    if (artist || title) tracks.push({ artist, title, start: parsed.start, hopperUrl });
+    if (artist || title) tracks.push({ artist, title, start: timecodes ? parsed.start : "", hopperUrl });
   }
   return tracks;
 }

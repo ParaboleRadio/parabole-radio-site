@@ -75,6 +75,23 @@ describe("une tracklist collée", () => {
       { start: "8:20", artist: "Trio Fictif", title: "Ballade", hopperUrl: "" },
     ]);
   });
+
+  it("sans minutage (la page d'envoi d'un résident) : range l'artiste et le titre, et laisse le minutage de côté", () => {
+    const lines = [
+      "0:00 Orchestre Imaginaire – Lumière de Barbès",
+      "1. [12:30] Les Fictifs - Boulevard de la Chapelle",
+      "Brume Fictive – Rosée (1:02:03)",
+      "3\t8:20\tTrio Fictif\tBallade",
+      "Jay-Z - Song Cry https://hppr.fr/abc123",
+    ];
+    expect(parseTracklist(lines.join("\n"), { timecodes: false })).toEqual([
+      { start: "", artist: "Orchestre Imaginaire", title: "Lumière de Barbès", hopperUrl: "" },
+      { start: "", artist: "Les Fictifs", title: "Boulevard de la Chapelle", hopperUrl: "" },
+      { start: "", artist: "Brume Fictive", title: "Rosée", hopperUrl: "" },
+      { start: "", artist: "Trio Fictif", title: "Ballade", hopperUrl: "" },
+      { start: "", artist: "Jay-Z", title: "Song Cry", hopperUrl: "https://hppr.fr/abc123" },
+    ]);
+  });
 });
 
 describe("l'heure de Paris", () => {
