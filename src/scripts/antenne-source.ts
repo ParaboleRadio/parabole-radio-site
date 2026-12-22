@@ -13,6 +13,8 @@ export const COULEURS = {
   white: "#ffffff",
 } as const;
 export type Couleur = keyof typeof COULEURS;
+/** Leur nom, pour qui ne les voit pas (les pastilles du chat). */
+export const NOMS_COULEURS: Record<Couleur, string> = { red: "Rouge", green: "Vert", yellow: "Jaune", blue: "Bleu", magenta: "Magenta", cyan: "Cyan", white: "Blanc" };
 
 export type Message = {
   id: string;
@@ -28,8 +30,8 @@ export type Message = {
 };
 
 /**
- * L'antenne telle que la régie la règle (le différé et le mode lent en secondes, les messages au bandeau ou non) ;
- * signal : la connexion.
+ * L'antenne telle que la régie la règle (le différé et le mode lent en secondes ; bandeau : ses messages passent, ou
+ * non, dans le bandeau jaune de la ligne du bas) ; signal : la connexion.
  */
 export type Etat = { ouvert: boolean; differe: number; lent: number; bandeau: boolean; signal: boolean };
 
@@ -50,7 +52,7 @@ export type Ecoute = {
 
 export type Source = {
   demarrer(ecoute: Ecoute): void;
-  /** En veille sur l'accueil, qui n'a pas d'antenne : la connexion se ferme ; au réveil, l'historique et le canal. */
+  /** En veille hors de l'accueil, où il n'y a pas de chat : la connexion se ferme ; au réveil, l'historique et le canal. */
   veille(oui: boolean): void;
   /** Le pseudo (nouveau ou changé), puis le message : le serveur décide. */
   envoyer(envoi: { pseudo: string; couleur: Couleur; texte: string }): Promise<Reponse>;
@@ -63,7 +65,7 @@ export type Source = {
 /** La forme comparée d'un pseudo ou d'un mot : sans majuscules ni accents. */
 export const cle = (texte: string) => texte.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-/** Les seuls domaines qu'un lien peut viser ; la page 888 les rend cliquables, le bandeau jamais. */
+/** Les seuls domaines qu'un lien peut viser ; le chat les rend cliquables, le bandeau jaune jamais (un message qui en porte un n'y passe pas). */
 export const LIENS_PERMIS = ["soundcloud.com", "bandcamp.com", "hppr.fr", "youtube.com", "youtu.be", "mixcloud.com"];
 
 /** Une adresse vers un domaine permis ? */

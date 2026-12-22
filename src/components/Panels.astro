@@ -1,20 +1,24 @@
 ---
 /**
- * Les panneaux, remplis par les données de la station (notre API, src/pages/api/) et par l'antenne libre. Sur
- * l'accueil et sur ordinateur, deux panneaux sont toujours là (retours du 15 décembre) : PROGRAMMATION en haut à
- * gauche, et l'antenne libre, le chat, à droite, juste au-dessus de la ligne du bas, à la place de l'ancien HISTORIQUE
- * (dont le détail est passé dans JUSTE AVANT, src/scripts/juste-avant.ts). Chacun se replie sur sa barre de titre
- * (la touche ▴, data-replier), et le reste d'une visite à l'autre. PROGRAMME, dans l'en-tête, montre et range
- * PROGRAMMATION sur toutes les pages. Sur téléphone, leurs touches de la ligne du bas les ouvrent aussi. PROGRAMMATION
- * se déplace par sa barre de titre et garde sa place (src/scripts/panels.ts).
+ * Les panneaux, remplis par les données de la station (notre API, src/pages/api/) et par le chat.
+ * PROGRAMMATION ne s'ouvre jamais seul (retours du 23 décembre) : PROGRAMME, dans l'en-tête, le montre et le range sur
+ * toutes les pages, accroché sous sa touche ; sur téléphone, sa touche de la ligne du bas l'ouvre aussi. Sa croix le
+ * ferme entièrement. Il se déplace par sa barre de titre et garde sa place (src/scripts/panels.ts).
+ * Le chat (l'antenne libre, CHAT_EN_DIRECT.md) est sur l'accueil : sur ordinateur, toujours là, petit, en bas à droite,
+ * juste au-dessus du bandeau jaune de la ligne du bas, et repliable sur sa barre de titre (la touche ▴, data-replier),
+ * ce qui reste d'une visite à l'autre ; sur téléphone, la touche CHAT de la ligne du bas l'ouvre. On y écrit sans
+ * étapes (retours du 23 décembre) : son pseudo, sa couleur parmi les sept du télétexte, son message, puis Entrée ou
+ * ENVOI ; les règles sont derrière le lien du bas. Ses messages courts passent aussi dans le bandeau jaune
+ * (src/scripts/contributors.ts).
  * Ils ne sont jamais remplacés à la navigation : le cadre du chat de Radio Cult, créé au premier clic, ne se recharge
- * pas. Dans l'antenne libre, on écrit en bas du panneau : le pseudo, puis le message, puis ENVOI (en deux temps sur
- * téléphone, antenne.css) ; ses touches de couleur, comme au télétexte, montrent les règles et le pseudo.
+ * pas.
  */
+import { COULEURS, NOMS_COULEURS, type Couleur } from "../scripts/antenne-source";
 import { CHAT } from "../scripts/settings";
 
 /** La touche qui replie un panneau sur sa barre de titre (panels.ts tient son état et son nom). */
 const replier = (quoi: string, controle: string) => ({ "data-replier": quoi, "aria-controls": controle, "aria-expanded": true });
+const couleurs = Object.keys(COULEURS) as Couleur[];
 ---
 
 <div id="schedulePopup" class="popup popup-schedule" role="dialog" aria-labelledby="scheduleHead">
@@ -23,9 +27,6 @@ const replier = (quoi: string, controle: string) => ({ "data-replier": quoi, "ar
     <div id="scheduleClock" class="sched-clock" aria-hidden="true"></div>
     <div id="scheduleDate" class="sched-date">7 jours · heure de Paris</div>
   </div>
-  <button class="popup-replier" type="button" {...replier("la programmation", "scheduleDays scheduleList")}
-    ><span class="sr-only">Replier la programmation</span></button
-  >
   <button id="scheduleClose" class="popup-close" type="button" aria-label="Fermer la programmation">&times;</button>
   <div id="scheduleDays" class="sched-days" role="tablist" aria-label="Jours"></div>
   <div id="scheduleList" class="sched-list"></div>
@@ -47,10 +48,8 @@ const replier = (quoi: string, controle: string) => ({ "data-replier": quoi, "ar
   CHAT === "antenne" && (
     <div id="antennePage" class="popup popup-antenne" role="region" aria-labelledby="antenneTitre">
       <div class="antenne-tete">
-        <span class="antenne-numero" aria-hidden="true">P888</span>
-        <span id="antenneTitre" class="antenne-titre">Antenne libre</span>
+        <span id="antenneTitre" class="antenne-titre">Chat</span>
         <span id="antenneEtat" class="antenne-etat">En direct</span>
-        <span id="antenneHorloge" class="antenne-horloge" aria-hidden="true" />
       </div>
       <button class="popup-replier" type="button" {...replier("le chat", "antenneFil antenneEcriture")}>
         <span class="sr-only">Replier le chat</span>
@@ -62,32 +61,34 @@ const replier = (quoi: string, controle: string) => ({ "data-replier": quoi, "ar
       <ol id="antenneFil" class="antenne-fil" role="log" aria-label="Les messages, du plus récent au plus ancien" />
       <div id="antenneVue" class="antenne-vue" hidden />
       <form id="antenneEcriture" class="antenne-ecriture" autocomplete="off" novalidate>
-        <label class="ecriture-pseudo">
-          <span class="ecriture-label">Pseudo ▸</span>
-          <input id="antennePseudo" name="pseudo" type="text" maxlength="20" spellcheck="false" autocapitalize="off" placeholder="ton pseudo" />
-        </label>
-        <button id="antenneOk" class="ecriture-touche ecriture-ok" type="button">
-          OK
-        </button>
-        <button id="antenneEtiquette" class="ecriture-etiquette" type="button" aria-label="Changer de pseudo" />
-        <label class="ecriture-message">
-          <span class="ecriture-label">Message ▸</span>
-          <input id="antenneMessage" name="message" type="text" maxlength="160" enterkeyhint="send" placeholder="ton message à l'antenne" />
-        </label>
-        <span id="antenneCompteur" class="ecriture-compteur" aria-live="polite" />
-        <button id="antenneEnvoi" class="ecriture-touche ecriture-envoi" type="submit" disabled>
-          Envoi
-        </button>
-        <div id="antenneFlash" class="ecriture-flash" aria-hidden="true" />
+        <div class="ecriture-rang">
+          <label class="ecriture-champ">
+            <span class="sr-only">Ton pseudo</span>
+            <input id="antennePseudo" name="pseudo" type="text" maxlength="20" spellcheck="false" autocapitalize="off" placeholder="Ton pseudo" />
+          </label>
+          <div id="antenneCouleurs" class="ecriture-couleurs" role="group" aria-label="La couleur de ton pseudo">
+            {couleurs.map((couleur) => (
+              <button type="button" data-couleur={couleur} style={`--c:${COULEURS[couleur]}`} aria-label={NOMS_COULEURS[couleur]} title={NOMS_COULEURS[couleur]} aria-pressed="false" />
+            ))}
+          </div>
+        </div>
+        <div class="ecriture-rang">
+          <label class="ecriture-champ">
+            <span class="sr-only">Ton message</span>
+            <input id="antenneMessage" name="message" type="text" maxlength="160" enterkeyhint="send" placeholder="Ton message" />
+          </label>
+          <span id="antenneCompteur" class="ecriture-compteur" aria-live="polite" />
+          <button id="antenneEnvoi" class="ecriture-touche" type="submit" disabled>
+            Envoi
+          </button>
+        </div>
+        <p class="ecriture-regles">
+          En envoyant, tu acceptes{" "}
+          <button id="antenneRegles" type="button" aria-pressed="false">
+            les règles
+          </button>
+        </p>
       </form>
-      <div class="antenne-touches">
-        <button class="antenne-touche" type="button" data-touche="regles" aria-pressed="false">
-          Règles
-        </button>
-        <button class="antenne-touche" type="button" data-touche="pseudo" aria-pressed="false">
-          Pseudo
-        </button>
-      </div>
     </div>
   )
 }

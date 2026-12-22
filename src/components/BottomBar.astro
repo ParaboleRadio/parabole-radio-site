@@ -1,10 +1,10 @@
 ---
 /**
  * La ligne du bas, sur l'accueil seulement (ligne-du-bas.css), transparente sur la vidéo : les réseaux sociaux, le
- * bandeau jaune et ses phrases (qui ne se clique plus, et dont les phrases se tiennent dans l'admin : contributors.ts),
- * et, sur téléphone, les touches des panneaux PROGRAMMATION et CHAT (sur ordinateur, les deux sont toujours là). Le
- * son, lui, est en haut, dans l'en-tête (TopBar.astro). Elle n'est jamais remplacée : sa hauteur (--band-h,
- * panels.ts, nulle hors de l'accueil) place les panneaux juste au-dessus.
+ * bandeau jaune, où se relaient les phrases tenues dans l'admin et, entre elles, des messages courts du chat (il ne
+ * se clique pas : contributors.ts ; .bandeau-mesure lui sert à mesurer un texte avant de le montrer), et, sur téléphone, les touches des panneaux PROGRAMMATION et CHAT (sur ordinateur, PROGRAMME est dans l'en-tête et
+ * le chat est toujours là). Le son, lui, est en haut, dans l'en-tête (TopBar.astro). Elle n'est jamais remplacée : sa
+ * hauteur (--band-h, panels.ts, nulle hors de l'accueil) place les panneaux juste au-dessus.
  */
 ---
 
@@ -23,7 +23,9 @@
             ><svg class="icon" aria-hidden="true"><use href="#icon-soundcloud"></use></svg></a
           >
         </div>
-        <p id="rotatingText" class="donate-btn cycle-subtitle">Looking for radio contributors</p>
+        <p id="rotatingText" class="donate-btn cycle-subtitle">
+          <span class="bandeau-texte">Looking for radio contributors</span><span class="bandeau-mesure" aria-hidden="true"></span>
+        </p>
         <button id="scheduleToggle" class="donate-btn" type="button"
           ><svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg> PROGRAMMATION</button
         >

@@ -2,8 +2,8 @@
    schedule.ts, antenne.ts), écrits comme les titres télé (tele.css) : une plaque sombre où l'image passe encore, floutée (le texte
    d'une rubrique dessous ne se mêle pas au leur), des lignes de balayage, un cadre jaune qui bave en rouge et cyan comme
    la touche ÉCOUTER, du texte jaune et blanc aux couleurs qui bavent. Comme le bandeau, ils restent d'une page à
-   l'autre. Sur l'accueil et sur ordinateur, PROGRAMMATION (en haut à gauche) et le chat (à droite, au-dessus de la ligne
-   du bas) sont toujours ouverts (html[data-page="accueil"]), et chacun se replie sur sa barre de titre. */
+   l'autre. PROGRAMMATION ne s'ouvre que par sa touche (retours du 23 décembre) ; sur l'accueil et sur ordinateur, le
+   chat (à droite, au-dessus de la ligne du bas) est toujours là, et se replie sur sa barre de titre. */
 .popup {
   position: fixed;
   right: var(--marge);
@@ -44,8 +44,8 @@
 }
 .popup-close:hover { background: #fff039; color: #000dff; text-shadow: none; }
 .popup-close:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
-/* REPLIER (retours du 15 décembre) : la touche ▴ range le panneau sur sa barre de titre, ▾ le rouvre (panels.ts). Sur
-   ordinateur seulement : sur téléphone, un panneau se ferme. À côté de la croix quand elle est là. */
+/* REPLIER (retours du 15 décembre) : la touche ▴ range le chat sur sa barre de titre, ▾ le rouvre (panels.ts). Sur
+   ordinateur seulement : sur téléphone, un panneau se ferme. PROGRAMMATION ne l'a plus : sa croix le ferme. */
 .popup-replier {
   position: absolute; top: 12px; right: 12px;
   display: none; align-items: center; justify-content: center;
@@ -66,7 +66,6 @@
 .popup-replier:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 @media (min-width: 821px) {
   .popup-replier { display: flex; }
-  html:not([data-page="accueil"]) .popup-schedule .popup-replier { right: 50px; }   /* ailleurs que sur l'accueil, la croix est là */
   /* replié : la barre de titre seule */
   .popup.replie > :not(.sched-head, .popup-head, .antenne-tete, .popup-replier, .popup-close) { display: none !important; }
   .popup.replie :is(.sched-head, .popup-head, .antenne-tete) { border-bottom: 0; }
@@ -79,28 +78,31 @@
 .popup-chat { height: min(480px, 55vh); background: #000000; }
 .popup-chat iframe { display: block; width: 100%; height: 100%; border: 0; }
 /* ---------- PROGRAMMATION : un guide des programmes ----------
-   Un panneau en haut, sur la marge de l'écran : en haut de la place libre (--haut), et jusqu'au-dessus de la ligne du
-   bas (--bas) au plus. Sur l'accueil, en haut à gauche (retours du 15 décembre), en face du globe ; ailleurs, à
-   droite. Dedans, la journée comme une ligne : les émissions en sont les arrêts, la musique en continu
-   remplit les creux, l'émission à l'antenne est ON AIR, avec son avancement en barre de segments. La touche PROGRAMME de
-   l'en-tête le montre et le range, sur toutes les pages (panels.ts). */
+   Fermé tant qu'on ne l'a pas demandé (retours du 23 décembre) : PROGRAMME, dans l'en-tête, l'ouvre et le ferme, comme
+   sa croix. Sur ordinateur, il s'accroche sous cette touche : sa gauche est celle de la touche (--sous-x, mesurée par
+   panels.ts), retenue pour qu'il ne passe ni sur le chat de l'accueil, ni sur le globe (--prog-droite : ce qu'il laisse
+   à sa droite), ni hors de la page. Sur téléphone, il prend la largeur et se pose sur la ligne du bas, juste au-dessus
+   de sa touche PROGRAMMATION. En hauteur : à la taille de son contenu, toute la place libre au plus, du dessous de
+   l'en-tête (--haut) au-dessus de la ligne du bas (--bas). Dedans, la journée comme une ligne : les émissions en sont
+   les arrêts, la musique en continu remplit les creux, l'émission à l'antenne est ON AIR, avec son avancement en barre
+   de segments. */
 .popup-schedule {
   --free: calc(100vh - var(--haut) - var(--bas));
+  --prog-l: min(400px, calc(100vw - 2 * var(--marge)));
   top: var(--haut); bottom: auto;
-  width: min(400px, calc(100vw - 2 * var(--marge))); max-height: min(520px, var(--free));   /* à la taille du contenu, 520 px au plus */
+  width: var(--prog-l); max-height: min(520px, var(--free));   /* à la taille du contenu, 520 px au plus */
   flex-direction: column;
 }
 @supports (height: 100dvh) { .popup-schedule { --free: calc(100dvh - var(--haut) - var(--bas)); } }
 .popup-schedule.open { display: flex; }
-/* sur l'accueil et sur ordinateur, il est toujours là : la touche PROGRAMMATION et la croix n'existent alors que sur
-   écran étroit, où le panneau cacherait la page */
 @media (min-width: 821px) {
-  html[data-page="accueil"] .popup-schedule {
-    display: flex;
-    left: var(--marge); right: auto;
+  .popup-schedule {
+    --prog-droite: calc(var(--marge) + max(var(--coin-l), var(--chat-l, 0px) + var(--ecart)));   /* --chat-l : antenne.css */
+    left: max(var(--marge), min(var(--sous-x, 100vw), calc(100vw - var(--prog-droite) - var(--prog-l))));
+    right: auto;
   }
-  html[data-page="accueil"] .popup-schedule .popup-close, html[data-page="accueil"] #scheduleToggle { display: none; }
 }
+@media (max-width: 820px) { .popup-schedule { top: auto; bottom: var(--bas); } }
 .sched-head { flex-shrink: 0; display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: 12px; padding: 16px 16px 13px; border-bottom: 1px dashed rgba(255,240,57,0.45); }
 .sched-head .sched-date { grid-column: 1 / -1; }
 /* le titre et l'heure de la station, en grand : le jaune des titres télé, un léger flou */
@@ -111,16 +113,10 @@
 .sched-clock { font-size: 22px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sched-clock::before { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 8px 4px 0; background: #fff039; animation: playerBlink 1.2s steps(2) infinite; }   /* en direct */
 .sched-date { margin-top: 8px; color: #ffffff; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; opacity: 0.85; }
-/* la touche REPLIER (ordinateur) ou la croix (téléphone), en haut à droite : la première ligne leur laisse la place
-   (hors de l'accueil, sur ordinateur, aux deux) ; la date passe dessous */
+/* la croix, en haut à droite : la première ligne lui laisse la place ; la date passe dessous */
 @media (max-width: 820px) { .sched-title { margin-right: 40px; } .sched-clock { display: none; } }
-@media (min-width: 821px) {
-  .sched-clock { margin-right: 40px; }
-  html:not([data-page="accueil"]) .popup-schedule { width: 430px; }
-  html:not([data-page="accueil"]) .sched-clock { margin-right: 76px; }
-}
-.popup-schedule :is(.popup-close, .popup-replier) { top: 14px; }
-.popup-schedule .popup-close { right: 14px; }
+@media (min-width: 821px) { .sched-clock { margin-right: 40px; } }
+.popup-schedule .popup-close { top: 14px; right: 14px; }
 /* les sept jours : celui qu'on regarde s'allume en jaune, comme la touche ÉCOUTER à l'écoute */
 .sched-days { flex-shrink: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 10px 12px; border-bottom: 1px dashed rgba(255,240,57,0.45); }
 .sched-day {

@@ -1,6 +1,6 @@
 /**
- * L'antenne libre, l'écran de la régie (CHAT_EN_DIRECT.md, section 5) : ce que les auditeurs écrivent dans le bandeau et
- * sur la page 888, et de quoi le modérer. En haut, les réglages, toujours visibles (ouverte ou fermée, mode prudent,
+ * L'antenne libre, l'écran de la régie (CHAT_EN_DIRECT.md, section 5) : ce que les auditeurs écrivent dans le chat de
+ * l'accueil (les messages courts passent aussi dans le bandeau jaune), et de quoi le modérer. En haut, les réglages, toujours visibles (ouverte ou fermée, mode prudent,
  * nombre de signalements avant brouillage), et « Vider l'antenne ». Dessous, quatre onglets : En direct (les
  * messages, et Écrire en tant que Parabole), À traiter (les messages en attente et les signalés), Personnes (les
  * exclusions et les bannissements), Mots (la liste de la régie).
@@ -703,7 +703,7 @@ function ClearDialog({ open, onClose, onConfirm }: { open: boolean; onClose(): v
       <AlertDialog.Content maxWidth="480px">
         <AlertDialog.Title>Vider l'antenne ?</AlertDialog.Title>
         <AlertDialog.Description size="2">
-          Les messages partent dans la neige chez tous les auditeurs, dans le bandeau comme sur la page 888 ; les nouveaux venus ne verront que ce qui suit. Ils
+          Les messages partent dans la neige chez tous les auditeurs, dans le chat comme dans le bandeau jaune ; les nouveaux venus ne verront que ce qui suit. Ils
           restent ici, pour la régie.
         </AlertDialog.Description>
         <Flex gap="3" mt="5" justify="end" direction={{ initial: "column-reverse", sm: "row" }}>
