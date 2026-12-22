@@ -3,7 +3,7 @@ export type Page = "accueil" | "show" | "residents" | "event" | "about" | "candi
 
 /**
  * Le menu de l'en-tête, comme sur la maquette du 2 novembre : ÉMISSIONS · RÉSIDENT·ES · ÉVÉNEMENTS · À PROPOS. L'accueil,
- * c'est le logo. Sur téléphone, chaque rubrique est une page du sommaire en télétexte (`teletexte`, son numéro). Les
+ * c'est le logo ; PROGRAMME, devant elles, n'est pas une page mais la touche d'un panneau (TopBar.astro). Sur téléphone, chaque rubrique est une page du sommaire en télétexte (`teletexte`, son numéro). Les
  * anciennes adresses (/show, /event, /about) redirigent vers celles-ci (astro.config.mjs).
  */
 export const MENU: { page: Page; href: string; label: string; teletexte: number }[] = [

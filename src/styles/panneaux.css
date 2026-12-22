@@ -82,7 +82,8 @@
    Un panneau en haut, sur la marge de l'écran : en haut de la place libre (--haut), et jusqu'au-dessus de la ligne du
    bas (--bas) au plus. Sur l'accueil, en haut à gauche (retours du 15 décembre), en face du globe ; ailleurs, à
    droite. Dedans, la journée comme une ligne : les émissions en sont les arrêts, la musique en continu
-   remplit les creux, l'émission à l'antenne est ON AIR, avec son avancement en barre de segments. */
+   remplit les creux, l'émission à l'antenne est ON AIR, avec son avancement en barre de segments. La touche PROGRAMME de
+   l'en-tête le montre et le range, sur toutes les pages (panels.ts). */
 .popup-schedule {
   --free: calc(100vh - var(--haut) - var(--bas));
   top: var(--haut); bottom: auto;
@@ -115,6 +116,7 @@
 @media (max-width: 820px) { .sched-title { margin-right: 40px; } .sched-clock { display: none; } }
 @media (min-width: 821px) {
   .sched-clock { margin-right: 40px; }
+  html:not([data-page="accueil"]) .popup-schedule { width: 430px; }
   html:not([data-page="accueil"]) .sched-clock { margin-right: 76px; }
 }
 .popup-schedule :is(.popup-close, .popup-replier) { top: 14px; }

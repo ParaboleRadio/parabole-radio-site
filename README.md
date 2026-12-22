@@ -25,8 +25,9 @@ Le son ne doit jamais se couper quand on change de page. Le site est donc fait d
 d'un **contenu**, le seul qui change :
 
 - la coque (`src/layouts/Base.astro`) : la vidéo de fond (et la neige du zapping) et le globe, l'en-tête (la navbar de
-  la maquette du 2 novembre : le logo, la loupe et le menu sur une ligne, puis la ligne ON AIR : la touche d'écoute, ce
-  qui passe qui défile, JUSTE AVANT, le volume, la touche RADIO / VIDÉO), la ligne du bas, sur l'accueil seulement
+  la maquette du 2 novembre, ajustée d'après le croquis du 22 décembre : le logo dans sa case carrée, à gauche, sur deux
+  lignes ; la loupe et le menu sur la première ; la ligne ON AIR sur la seconde : la touche d'écoute, ce qui passe qui
+  défile, JUSTE AVANT, le volume, la touche RADIO / VIDÉO), la ligne du bas, sur l'accueil seulement
   (réseaux, bandeau jaune, touches des panneaux), les panneaux PROGRAMMATION et l'antenne libre (le chat), et le mode staff ;
 - le contenu : `<main id="page">`, rempli par chaque page de `src/pages/`.
 
@@ -140,6 +141,8 @@ garde deux panneaux ouverts : PROGRAMMATION en haut à gauche, et l'antenne libr
 droite, juste au-dessus de la ligne du bas ; le globe tourne en haut à droite, au-dessus du chat, comme le logo d'une
 chaîne (`--globe-l` et `--coin-l`, `src/styles/socle.css`). Chacun se replie sur sa barre de titre
 (la touche ▴), et le reste d'une visite à l'autre. Sur téléphone, ils s'ouvrent par leur touche de la ligne du bas.
+PROGRAMME, dans le menu de l'en-tête (et dans le sommaire des téléphones), montre et range PROGRAMMATION sur toutes les
+pages : replié sur l'accueil, où il est épinglé, ouvert ou fermé ailleurs (`data-programme`, `src/scripts/panels.ts`).
 Sur ordinateur, on déplace PROGRAMMATION par sa barre de titre : sa place est gardée dans le navigateur, d'une page
 et d'une visite à l'autre ; un double-clic sur la barre la remet en place. Le chat n'est que sur l'accueil.
 

@@ -3,9 +3,10 @@
 // haut à gauche, le chat à droite, au-dessus de la ligne du bas, à la place de l'ancien HISTORIQUE (retours du
 // 15 décembre ; son détail est dans JUSTE AVANT). Chacun se replie sur sa barre de titre (data-replier), et le reste
 // d'une visite à l'autre. Ailleurs, PROGRAMMATION s'ouvre à la demande, sans fermer le reste. Sur écran étroit, une
-// touche de la ligne du bas ouvre son panneau juste au-dessus d'elle, un seul à la fois. Les panneaux sont dans la
-// coque : ils restent ouverts, à leur place, d'une page à l'autre. Le chat de Radio Cult (CHAT = "radiocult") en est
-// un aussi, en secours de l'antenne libre.
+// touche de la ligne du bas ouvre son panneau juste au-dessus d'elle, un seul à la fois. PROGRAMME, dans le menu de
+// l'en-tête et dans le sommaire des téléphones, montre et range PROGRAMMATION sur toutes les pages (croquis du
+// 22 décembre). Les panneaux sont dans la coque : ils restent ouverts, à leur place, d'une page à l'autre. Le chat de
+// Radio Cult (CHAT = "radiocult") en est un aussi, en secours de l'antenne libre.
 import { loadSchedule } from "./schedule";
 import { CHAT, CHAT_URL } from "./settings";
 import { finePointer } from "./util";
@@ -96,20 +97,44 @@ function montrerReplie(panel: HTMLElement) {
   if (nom) nom.textContent = `${replie ? "Déplier" : "Replier"} ${touche.dataset.replier}`;
   touche.title = replie ? "Déplier" : "Replier";
 }
+/** Replie un panneau sur sa barre de titre, ou le déplie, et s'en souvient. */
+function plier(panel: HTMLElement, oui: boolean) {
+  replies[panel.id] = oui;
+  try {
+    localStorage.setItem(REPLIES, JSON.stringify(replies));
+  } catch (e) {}
+  montrerReplie(panel);
+  if (!oui && panel === popups.schedule) loadSchedule();
+}
 panneaux().forEach((panel) => {
   const touche = panel.querySelector<HTMLElement>("[data-replier]");
   if (!touche) return;
   montrerReplie(panel);
   touche.addEventListener("click", (e) => {
     e.stopPropagation();
-    replies[panel.id] = !replies[panel.id];
-    try {
-      localStorage.setItem(REPLIES, JSON.stringify(replies));
-    } catch (e) {}
-    montrerReplie(panel);
-    if (!replies[panel.id] && panel === popups.schedule) loadSchedule();
+    plier(panel, !replies[panel.id]);
   });
 });
+
+// ---------- PROGRAMME : la touche du menu, sur toutes les pages (croquis du 22 décembre) ----------
+// Elle montre PROGRAMMATION, ou le range : épinglé sur l'accueil (ordinateur), il se replie sur sa barre de titre ;
+// ailleurs, il s'ouvre et se ferme. Elle reste allumée tant qu'on le voit déplié, quoi qui l'ait ouvert ou fermé (sa
+// croix, sa touche ▴, la ligne du bas). Celle du sommaire, sur téléphone, ne fait que l'ouvrir.
+const programmeTouches = [...document.querySelectorAll<HTMLElement>("[data-programme]")];
+const programmeVisible = () =>
+  (schedulePinned() || popups.schedule.classList.contains("open")) && !(wide() && popups.schedule.classList.contains("replie"));
+const suivreProgramme = () => programmeTouches.forEach((touche) => touche.setAttribute("aria-expanded", String(programmeVisible())));
+function montrerProgramme(oui: boolean) {
+  if (oui === programmeVisible()) return;
+  if (oui && replies[popups.schedule.id]) plier(popups.schedule, false);
+  if (schedulePinned()) {
+    if (!oui) plier(popups.schedule, true);
+  } else if (oui !== popups.schedule.classList.contains("open")) togglePopup("schedule");
+}
+programmeTouches.forEach((touche) =>
+  touche.addEventListener("click", () => montrerProgramme(touche.dataset.programme === "ouvrir" || !programmeVisible())),
+);
+new MutationObserver(suivreProgramme).observe(popups.schedule, { attributes: true, attributeFilter: ["class"] });
 
 // ---------- FENÊTRES : les panneaux se déplacent comme des fenêtres d'ordinateur ----------
 // On en déplace un par sa barre de titre ; celui qu'on touche passe devant ; il ne peut pas quitter la fenêtre (un bout
@@ -210,10 +235,12 @@ export function pageChanged() {
   wasPinned = schedulePinned();
   if (wasPinned) loadSchedule();
   panneaux().forEach(restoreWindow);
+  suivreProgramme();
 }
 window.addEventListener("resize", () => {
   setBandHeight();
   if (schedulePinned() && !wasPinned) loadSchedule(); // la fenêtre s'élargit : PROGRAMMATION apparaît, rempli
   wasPinned = schedulePinned();
   if (windowsOn) panneaux().forEach((panel) => panel.offsetWidth && restoreWindow(panel));
+  suivreProgramme();
 });

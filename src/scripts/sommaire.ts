@@ -1,8 +1,9 @@
 // ---------- LE SOMMAIRE, sur téléphone : le menu en page de télétexte ----------
-// La touche MENU de l'en-tête (TopBar.astro) ouvre la page P100 entre l'en-tête et la ligne du bas : les rubriques avec
-// leur numéro de page, la rubrique ouverte allumée, et la source du son (RADIO / VIDÉO, qui n'a pas la place dans la
-// ligne ON AIR d'un téléphone). Tant qu'il est ouvert, le focus y reste ; Échap, ✕, un choix, un toucher ailleurs ou un
-// changement de page le referment. Sur un écran plus large, le menu est là : le sommaire ne s'ouvre pas.
+// La touche MENU de l'en-tête (TopBar.astro) ouvre la page P100 entre l'en-tête et la ligne du bas : PROGRAMME, qui
+// ouvre PROGRAMMATION (panels.ts), puis les rubriques avec leur numéro de page, la rubrique ouverte allumée, et la source
+// du son (RADIO / VIDÉO, qui n'a pas la place dans la ligne ON AIR d'un téléphone). Tant qu'il est ouvert, le focus y
+// reste ; Échap, ✕, un choix, un toucher ailleurs ou un changement de page le referment. Sur un écran plus large, le
+// menu est là : le sommaire ne s'ouvre pas.
 import { mettreALHeure } from "./teletexte";
 
 const bouton = document.getElementById("sommaireOuvrir");
@@ -25,7 +26,7 @@ function ouvrir() {
   bouton.setAttribute("aria-expanded", "true");
   suivreLaSource();
   mettreALHeure();
-  (sommaire.querySelector<HTMLElement>('a[aria-current="page"]') ?? sommaire.querySelector<HTMLElement>("a"))?.focus();
+  (sommaire.querySelector<HTMLElement>('a[aria-current="page"]') ?? sommaire.querySelector<HTMLElement>(".sommaire-liste :is(a, button)"))?.focus();
 }
 function fermer(rendreFocus = true) {
   if (!sommaire || sommaire.hidden) return;
@@ -36,6 +37,7 @@ function fermer(rendreFocus = true) {
 
 bouton?.addEventListener("click", () => (sommaire?.hidden ? ouvrir() : fermer()));
 croix?.addEventListener("click", () => fermer());
+sommaire?.querySelector("[data-programme]")?.addEventListener("click", () => fermer(false));
 source?.addEventListener("click", () => {
   sourceDuSon?.click();
   suivreLaSource();
