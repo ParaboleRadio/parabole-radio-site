@@ -1,23 +1,28 @@
 ---
 /**
- * À propos (/a-propos), d'après le croquis du 3 novembre. Le film de Parabole en fond : son image fixe derrière les
- * panneaux (le mode photo de background.ts) et un grand ▶ au centre, qui le lance avec le son ; sans film, la vidéo
- * de fond habituelle. Par-dessus, comme des pages posées sur l'image : DESCRIPTION et les réseaux sociaux à droite,
- * L'ÉQUIPE et les CRÉDITS à gauche (ils passent sous le bas de l'écran, pour inviter à descendre), CONTACT et
- * CANDIDATER plus bas ; tout en bas, le lien des mentions légales, une page à part. Le contenu a ses marges et une
- * largeur au plus (src/styles/a-propos.css). Le film en marche, les pages s'effacent après 2 s sans bouger la souris
- * et reviennent au moindre mouvement ; l'en-tête reste (src/scripts/a-propos.ts).
+ * À propos (/a-propos) : la fiche de la radio, bâtie comme la page d'un·e résident·e, d'une émission ou d'un événement
+ * (retours de l'équipe du 23 décembre : « dans la DA du site »), puis son générique. Posée sur la vidéo de fond.
  *
- * Tout vient de l'admin (À propos) ; un bloc vide n'est pas montré. Rendue à la demande, gardée une minute par le cache
- * de Vercel, comme les résidents.
+ * Le premier écran : en bas à gauche, le numéro de la page (P500, src/lib/menu.ts) et le nom de la radio en lettres
+ * pleines ; en haut à droite, l'encart DESCRIPTION, une page de télétexte : le texte, les réseaux sociaux, le contact.
+ * Dessous, L'ÉQUIPE passe à l'antenne en synthés, les bandeaux de nom de la télé (le nom en bleu sur jaune, le rôle sur
+ * un cartouche noir, src/scripts/a-propos.ts) ; puis CANDIDATER, un bandeau jaune d'un bord à l'autre, comme la ligne
+ * ON AIR ; puis les CRÉDITS, en générique de fin (le rôle à gauche, le nom à droite, chacun sur sa plaque noire) ; tout
+ * en bas, le lien des mentions légales (P501), une page à part.
+ *
+ * Tout vient de l'admin (À propos), sauf la phrase de CANDIDATER : c'est celle de la page Candidater, mot pour mot
+ * (src/lib/candidatures.ts) ; l'admin garde le bouton, son mot et où il mène. Un bloc vide n'est pas montré. Pas de
+ * film à lancer ici (retiré le 23 décembre) : celui de l'admin ne s'affiche plus. Rendue à la demande, gardée une minute
+ * par le cache de Vercel, comme les résidents.
  */
 import type { AboutContent, AboutCredit } from "@parabole/cms";
-import { formatTimecode } from "@parabole/cms/tracklist";
 import Interruption from "../components/Interruption.astro";
 import Liens from "../components/residents/Liens.astro";
 import Base from "../layouts/Base.astro";
+import { CHAPEAU_CANDIDATER } from "../lib/candidatures";
 import { reader } from "../lib/cms";
 import { renderMarkdown } from "../lib/markdown";
+import { MENU } from "../lib/menu";
 
 export const prerender = false;
 
@@ -36,29 +41,45 @@ if (about) {
   Astro.response.headers.set("Cache-Control", "no-store");
 }
 
-const film = about?.film ?? null;
-// L'image fixe du film prend le fond, comme la photo d'un artiste ; sans image, la mire.
-const fond = film ? (film.poster ? { src: film.poster, flou: film.poster } : { mire: true }) : null;
-const ratio = film?.width && film.height ? `${film.width} / ${film.height}` : "16 / 9";
-const nomDuFilm = film?.title || "Le film";
-const duree = film?.durationSeconds ? formatTimecode(film.durationSeconds) : null;
+/** Le numéro de la page, comme dans le sommaire des téléphones ; les mentions légales portent le suivant. */
+const numero = MENU.find((rubrique) => rubrique.page === "about")?.teletexte ?? 500;
 
 const description = about?.description ? renderMarkdown(about.description) : "";
-const candidater = about?.apply.text ? renderMarkdown(about.apply.text) : "";
 const socials = about?.socials ?? [];
 const team = about?.team ?? [];
 const credits = about?.credits ?? [];
 const contact = about?.contactEmail ?? null;
-// une page du site (/candidater) s'ouvre ici, le direct continue ; une adresse e-mail, dans la messagerie ; un
-// formulaire d'ailleurs, dans un autre onglet
-const interne = (url: string) => url.startsWith("mailto:") || (url.startsWith("/") && !url.startsWith("//"));
-const bouton = about?.apply.url
-  ? { href: about.apply.url, texte: about.apply.label, ...(interne(about.apply.url) ? {} : { target: "_blank", rel: "noopener noreferrer" }) }
-  : null;
 
-/** Un lien d'une ligne du générique : une page du site s'ouvre ici, une adresse d'ailleurs dans un autre onglet. */
-const lienDe = (ligne: AboutCredit) =>
-  !ligne.url ? null : ligne.url.startsWith("/") ? { href: ligne.url } : { href: ligne.url, target: "_blank", rel: "noopener noreferrer" };
+/**
+ * Où mène un lien : une page du site s'ouvre ici, le direct continue ; une adresse e-mail, dans la messagerie ; un site
+ * d'ailleurs, dans un autre onglet. L'admin n'accepte que des adresses entières (https://…) : celle d'une page du site
+ * lui-même (ce domaine, ou celui d'astro.config.mjs) est ramenée à son chemin, pour s'ouvrir ici elle aussi.
+ */
+const ici = new Set([Astro.url.host, Astro.site?.host].filter(Boolean));
+function lienVers(url: string): { href: string; target?: string; rel?: string; ailleurs: boolean } {
+  if (url.startsWith("mailto:")) return { href: url, ailleurs: false };
+  if (url.startsWith("/") && !url.startsWith("//")) return { href: url, ailleurs: false };
+  try {
+    const adresse = new URL(url);
+    if (ici.has(adresse.host)) return { href: adresse.pathname + adresse.search + adresse.hash, ailleurs: false };
+  } catch {
+    /* une adresse mal formée : telle quelle, dans un autre onglet */
+  }
+  return { href: url, target: "_blank", rel: "noopener noreferrer", ailleurs: true };
+}
+// CANDIDATER : le bouton de l'admin (son mot, où il mène). Sans adresse, pas de bouton, et pas de bandeau.
+const bouton = about?.apply.url ? { ...lienVers(about.apply.url), texte: about.apply.label, courrier: about.apply.url.startsWith("mailto:") } : null;
+/** Le lien d'une ligne de l'équipe ou du générique, s'il y en a un. */
+const lienDe = (ligne: AboutCredit) => {
+  if (!ligne.url) return null;
+  const { href, target, rel } = lienVers(ligne.url);
+  return { href, target, rel };
+};
+
+// L'encart du premier écran : la description, les réseaux sociaux, le contact. Son titre est celui de son premier bloc
+// rempli ; les suivants gardent leur nom, en petit.
+const encart = Boolean(description || socials.length > 0 || contact);
+const titreEncart = description ? "Description" : socials.length > 0 ? "Réseaux sociaux" : "Contact";
 
 // la description de l'aperçu : le début de la description, sans Markdown
 const texte = (about?.description ?? "")
@@ -76,116 +97,106 @@ const resume = texte ? (texte.length > 155 ? texte.slice(0, 154).replace(/\s+\S*
         <Interruption quoi="La page À propos ne peut pas s'afficher pour le moment." />
       </div>
     ) : (
-      <article class="apropos" data-apropos data-fond-photo={fond ? JSON.stringify(fond) : undefined} style={`--ratio: ${ratio}`}>
-        <h1 class="sr-only">À propos de Parabole Radio</h1>
-
-        {film && (
-          <div class="apropos-centre">
-            <div class="apropos-film" aria-hidden="true">
-              <video data-film src={film.src} poster={film.poster ?? undefined} preload="none" playsinline />
-            </div>
-            <!-- Un grand ▶, seul : ce qu'il fait, et le titre du film, ne sont dits qu'aux lecteurs d'écran -->
-            <div class="apropos-lancement">
-              <button class="apropos-lancer" type="button" data-film-touche data-film-lancer>
-                <span class="apropos-lancer-signe" aria-hidden="true" />
-                <span class="sr-only" data-film-nom>
-                  <span class="apropos-mot-regarder">Regarder</span><span class="apropos-mot-reprendre">Reprendre</span> le film : {nomDuFilm}
-                </span>
-              </button>
-            </div>
-            <div class="apropos-regie" data-film-regie>
-              <button class="apropos-regie-touche" type="button" data-film-touche data-film-pause aria-label="Mettre le film en pause">
-                <svg class="icon apropos-icone-pause" aria-hidden="true"><use href="#icon-pause" /></svg>
-                <svg class="icon apropos-icone-lire" aria-hidden="true"><use href="#icon-play" /></svg>
-              </button>
-              <span class="apropos-regie-temps" data-film-temps aria-hidden="true">
-                0:00{duree && ` / ${duree}`}
-              </span>
-              <input
-                class="apropos-regie-avance"
-                type="range"
-                min="0"
-                max={film.durationSeconds ?? 0}
-                step="0.1"
-                value="0"
-                data-film-touche
-                data-film-avance
-                aria-label="Avancer dans le film"
-              />
-              <button class="apropos-regie-touche" type="button" data-film-touche data-film-fermer aria-label="Fermer le film">
-                <span aria-hidden="true">&times;</span>
-              </button>
-            </div>
+      <article class="apropos" data-apropos>
+        <div class="apropos-une" data-encart={encart ? "" : undefined}>
+          <div class="apropos-titre-bloc">
+            <p class="apropos-page" aria-hidden="true">
+              <span class="teletexte-numero">P{numero}</span> À propos
+            </p>
+            <h1 class="apropos-nom">
+              <span class="sr-only">À propos de </span>Parabole Radio
+            </h1>
           </div>
-        )}
 
-        {(description || socials.length > 0) && (
-          <section class="apropos-panneau apropos-description" aria-labelledby="aproposDescription">
-            <h2 id="aproposDescription" class="apropos-titre">
-              Description
+          {encart && (
+            <aside class="apropos-encart" aria-labelledby="aproposEncart">
+              <h2 id="aproposEncart" class="apropos-encart-titre">
+                {titreEncart}
+              </h2>
+              {description && <div class="apropos-texte" set:html={description} />}
+              {socials.length > 0 && (
+                <div class="apropos-groupe" data-seul={description ? undefined : ""}>
+                  {description && <p class="apropos-groupe-nom">Réseaux sociaux</p>}
+                  <Liens liens={socials} nom="Parabole Radio" />
+                </div>
+              )}
+              {contact && (
+                <div class="apropos-groupe" data-seul={description || socials.length > 0 ? undefined : ""}>
+                  {(description || socials.length > 0) && <h2 class="apropos-groupe-nom">Contact</h2>}
+                  <p class="apropos-adresse">
+                    <a href={`mailto:${contact}`}>{contact}</a>
+                  </p>
+                </div>
+              )}
+            </aside>
+          )}
+        </div>
+
+        {team.length > 0 && (
+          <section class="apropos-equipe" aria-labelledby="aproposEquipe">
+            <h2 id="aproposEquipe" class="rangee-titre">
+              L'équipe
             </h2>
-            {description && <div class="apropos-texte" set:html={description} />}
-            {socials.length > 0 && (
-              <>
-                <p class="apropos-groupe">Réseaux sociaux</p>
-                <Liens liens={socials} nom="Parabole Radio" />
-              </>
-            )}
+            <!-- un synthé par personne : le nom sur son bandeau jaune, le rôle dessous (dans la page, le rôle d'abord) -->
+            <dl class="synthes" data-synthes>
+              {team.map((ligne) => {
+                const lien = lienDe(ligne);
+                return (
+                  <div class="synthe">
+                    {ligne.role && <dt class="synthe-role">{ligne.role}</dt>}
+                    <dd class="synthe-nom">{lien ? <a {...lien}>{ligne.name}</a> : ligne.name}</dd>
+                  </div>
+                );
+              })}
+            </dl>
           </section>
         )}
 
-        {(team.length > 0 || credits.length > 0) && (
-          <section class="apropos-panneau apropos-equipe" aria-label="L'équipe et les crédits">
-            {[
-              { titre: "L'équipe", lignes: team },
-              { titre: "Crédits", lignes: credits },
-            ]
-              .filter((bloc) => bloc.lignes.length > 0)
-              .map((bloc) => (
-                <>
-                  <h2 class="apropos-titre">{bloc.titre}</h2>
-                  <dl class="apropos-generique">
-                    {bloc.lignes.map((ligne) => {
-                      const lien = lienDe(ligne);
-                      return (
-                        <div data-seul={ligne.role ? undefined : ""}>
-                          {ligne.role && <dt>{ligne.role}</dt>}
-                          <dd>{lien ? <a {...lien}>{ligne.name}</a> : ligne.name}</dd>
-                        </div>
-                      );
-                    })}
-                  </dl>
-                </>
+        {bouton && (
+          <section class="apropos-appel" aria-labelledby="aproposCandidater">
+            <h2 id="aproposCandidater" class="apropos-appel-titre">
+              Candidater
+            </h2>
+            <!-- la phrase de la page Candidater, mot pour mot -->
+            <div class="apropos-appel-texte">
+              {CHAPEAU_CANDIDATER.map((phrase) => (
+                <p>{phrase}</p>
               ))}
+            </div>
+            <a class="apropos-appel-touche" href={bouton.href} target={bouton.target} rel={bouton.rel}>
+              {bouton.texte}
+              {!bouton.courrier && (bouton.ailleurs ? <span aria-hidden="true">↗</span> : <span class="apropos-fleche" aria-hidden="true" />)}
+            </a>
           </section>
         )}
 
-        {(contact || candidater || bouton) && (
-          <section class="apropos-panneau apropos-contact" aria-label="Contact et candidatures">
-            {contact && (
-              <>
-                <h2 class="apropos-titre">Contact</h2>
-                <p class="apropos-adresse">
-                  <a href={`mailto:${contact}`}>{contact}</a>
-                </p>
-              </>
-            )}
-            {(candidater || bouton) && (
-              <>
-                <h2 class="apropos-titre">Candidater</h2>
-                {candidater && <div class="apropos-texte" set:html={candidater} />}
-                {bouton && (
-                  <a class="apropos-candidater" href={bouton.href} target={bouton.target} rel={bouton.rel}>
-                    {bouton.texte}
-                  </a>
-                )}
-              </>
-            )}
+        {credits.length > 0 && (
+          <section class="apropos-generique" aria-labelledby="aproposCredits">
+            <h2 id="aproposCredits" class="rangee-titre">
+              Crédits
+            </h2>
+            <dl class="generique">
+              {credits.map((ligne) => {
+                const lien = lienDe(ligne);
+                return (
+                  <div data-seul={ligne.role ? undefined : ""}>
+                    {ligne.role && (
+                      <dt>
+                        <span>{ligne.role}</span>
+                      </dt>
+                    )}
+                    <dd>{lien ? <a {...lien}>{ligne.name}</a> : <span>{ligne.name}</span>}</dd>
+                  </div>
+                );
+              })}
+            </dl>
           </section>
         )}
 
         <p class="apropos-mentions">
-          <a href="/mentions-legales">Mentions légales</a>
+          <a href="/mentions-legales">
+            <span class="teletexte-numero" aria-hidden="true">P{numero + 1}</span> Mentions légales <span class="apropos-fleche" aria-hidden="true" />
+          </a>
         </p>
       </article>
     )

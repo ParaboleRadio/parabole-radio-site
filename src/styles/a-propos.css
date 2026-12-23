@@ -1,205 +1,221 @@
 /* ---------- À PROPOS (src/pages/a-propos.astro) ----------
-   Le croquis du 3 novembre : l'image fixe du film en fond (le mode photo, socle.css) et un grand ▶ au centre ; des
-   pages de la famille de PROGRAMMATION posées dessus, comme l'encart Description d'un artiste. DESCRIPTION en haut à
-   droite ; L'ÉQUIPE et les CRÉDITS à gauche, plus bas, qui passent sous le bas du premier écran ; CONTACT et
-   CANDIDATER au-dessous, qu'on découvre en descendant. Le contenu garde de l'air : une marge en haut et sur les côtés
-   (--haut-apropos, --cote), et une largeur au plus (--large), au centre. --ecran : la hauteur du premier écran. */
+   La fiche de la radio, de la famille des pages d'un artiste, d'une émission et d'un événement (residents.css,
+   emissions.css, evenements.css), posée sur la vidéo de fond : tout est calé sur la marge de l'écran (--marge,
+   socle.css), le nom en lettres pleines finit en bas du premier écran, l'encart DESCRIPTION est en haut à droite, et la
+   suite dépasse en bas pour inviter à descendre. Puis L'ÉQUIPE en synthés, CANDIDATER en bandeau jaune d'un bord à
+   l'autre, les CRÉDITS en générique de fin, et le lien des mentions légales. --ecran : la hauteur de la fenêtre sous
+   l'en-tête. Aucun flou d'arrière-plan sur la vidéo (Chrome saccadait). */
 .apropos {
-  --cote: clamp(20px, 7vw, 120px);
-  --haut-apropos: clamp(32px, 8vh, 88px);
-  --large: 1120px;
-  --ecran: calc(100vh - var(--barre-h) - var(--haut-apropos));
+  --ecran: calc(100vh - var(--barre-h));
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr) minmax(300px, 380px);
-  grid-template-rows: minmax(calc(var(--ecran) * 0.56), auto) minmax(calc(var(--ecran) * 0.44), auto) auto auto;
-  column-gap: clamp(24px, 4vw, 56px);
-  padding: var(--haut-apropos) max(var(--cote), calc((100% - var(--large)) / 2)) calc(4 * var(--ecart));
+  padding: 0 var(--marge) calc(6 * var(--ecart));
 }
-@supports (height: 100dvh) { .apropos { --ecran: calc(100dvh - var(--barre-h) - var(--haut-apropos)); } }
-.apropos-centre { grid-column: 2; grid-row: 1 / 3; place-self: center; }
-.apropos-description { grid-column: 3; grid-row: 1 / 3; align-self: start; }
-.apropos-equipe { grid-column: 1; grid-row: 2 / 4; align-self: start; }
-.apropos-contact { grid-column: 2 / 4; grid-row: 3; align-self: start; justify-self: center; width: min(400px, 100%); margin-top: calc(3 * var(--ecart)); }
-.apropos-mentions { grid-column: 1 / -1; grid-row: 4; }
-/* pas de globe ici : l'image fixe du film tient l'écran, comme la photo d'un artiste, et DESCRIPTION a pris son coin */
+@supports (height: 100dvh) { .apropos { --ecran: calc(100dvh - var(--barre-h)); } }
+/* pas de globe ici : l'encart a pris son coin */
 html:has(.apropos) { --coin-l: 0px; }
 html:has(.apropos) .logo-overlay { display: none; }
+.apropos a:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+/* un dégradé sombre en bas à gauche de l'écran détache le nom de la vidéo, comme celui du mode photo (socle.css) sur la
+   page d'un artiste ; il ne défile pas */
+.apropos::before {
+  content: ''; position: fixed; z-index: -1; top: var(--barre-h); right: 0; bottom: 0; left: 0;
+  background: linear-gradient(20deg, rgba(0,0,0,0.66), rgba(0,0,0,0.22) 45%, rgba(0,0,0,0) 70%);
+  pointer-events: none;
+}
 
-/* Une page posée sur l'image : le cadre jaune qui bave, les lignes de balayage, la plaque floutée */
-.apropos-panneau {
+/* ---------- LE PREMIER ÉCRAN ----------
+   Le titre en bas à gauche, l'encart en haut à droite, dans la grille de la page d'un artiste. */
+.apropos-une {
+  position: relative;
+  display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 36px;
+  min-height: calc(var(--ecran) - 132px);
+  padding: calc(2 * var(--ecart)) 0;
+}
+.apropos-une[data-encart] { grid-template-columns: minmax(0, 1fr) min(380px, 36%); }
+.apropos-titre-bloc { grid-column: 1; grid-row: 1; align-self: end; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; min-width: 0; }
+/* le numéro de la page, comme en tête d'une page de télétexte : P500, puis la rubrique */
+.apropos-page {
+  display: flex; align-items: center; gap: 10px;
+  color: #fff039; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; line-height: 1; text-transform: uppercase;
+  text-shadow: -1.5px 0 rgba(255,0,72,0.55), 1.5px 0 rgba(0,200,255,0.5), 0 2px 6px rgba(0,0,0,0.8);
+}
+/* le nom, en lettres pleines, comme celui d'un artiste : un jaune qui bave en rouge et cyan, une ombre sombre derrière ;
+   il grésille à l'arrivée, comme une image qui accroche */
+.apropos-nom {
+  max-width: 100%; margin-top: -4px;
+  color: #fff039;
+  font-size: clamp(36px, 5.4vw, 84px); font-weight: 700; line-height: 0.95; letter-spacing: 0.01em; text-transform: uppercase;
+  overflow-wrap: anywhere;
+  filter: drop-shadow(-2px 0 rgba(255,0,72,0.65)) drop-shadow(2px 0 rgba(0,200,255,0.6)) drop-shadow(0 4px 16px rgba(0,0,0,0.8));
+  animation: aproposGresille 0.6s linear 0.15s;
+}
+@keyframes aproposGresille {
+  0%, 46%, 100% { opacity: 1; }
+  12% { opacity: 0.3; }
+  22% { opacity: 1; }
+  34% { opacity: 0.55; }
+}
+@media (forced-colors: active) { .apropos-nom { color: CanvasText; } }
+/* ▸ : dessiné, pour rester net (la police du site ne le porte pas) */
+.apropos-fleche { display: inline-block; flex-shrink: 0; width: 0.5em; height: 0.66em; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+
+/* L'encart : une page de la famille de PROGRAMMATION, celle de la page d'un artiste, sans son flou. Le texte, puis ses
+   groupes (les réseaux sociaux, le contact), chacun sous un trait en pointillé et son nom en petit. */
+.apropos-encart {
+  grid-column: 2; grid-row: 1; align-self: start;
   padding-bottom: 16px;
   border: 2px solid #fff039;
-  background: repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 3px), rgba(0,0,0,0.78);
-  -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 3px), rgba(0,0,0,0.86);
   box-shadow: -2px 0 rgba(255,0,72,0.5), 2px 0 rgba(0,200,255,0.45);
   color: #ffffff;
 }
-.apropos-titre {
+.apropos-encart-titre {
   padding: 13px 16px 11px; border-bottom: 1px dashed rgba(255,240,57,0.45);
   color: #fff039; font-size: 17px; font-weight: 700; letter-spacing: 0.08em; line-height: 1; text-transform: uppercase;
   text-shadow: -2px 0 rgba(255,0,72,0.6), 2px 0 rgba(0,200,255,0.55), 0 0 12px rgba(255,240,57,0.35);
 }
-/* le second titre d'une même page (CRÉDITS, CANDIDATER) : un trait en pointillé au-dessus */
-.apropos-panneau > * + .apropos-titre { margin-top: 18px; border-top: 1px dashed rgba(255,240,57,0.45); }
 .apropos-texte { margin: 14px 16px 0; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
 .apropos-texte > * + * { margin-top: 10px; }
+/* les listes du texte gardent leurs puces (la feuille Tailwind les retire) : des carrés jaunes */
 .apropos-texte :is(ul, ol) { padding-left: 1.3em; }
-.apropos-texte a, .apropos-adresse a, .apropos-generique a { color: #fff039; text-decoration: underline; text-underline-offset: 3px; }
-.apropos-texte a:hover, .apropos-adresse a:hover, .apropos-generique a:hover { color: #ffffff; }
-.apropos-groupe { margin: 18px 16px 8px; color: #fff039; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
-.apropos-groupe + .liens { margin-top: 0; padding-top: 0; border-top: 0; }
-.apropos-panneau a:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+.apropos-texte ul { list-style: square; }
+.apropos-texte ol { list-style: decimal; }
+.apropos-texte li::marker { color: #fff039; }
+.apropos-texte a, .apropos-adresse a { color: #fff039; text-decoration: underline; text-underline-offset: 3px; }
+.apropos-texte a:hover, .apropos-adresse a:hover { color: #ffffff; }
+.apropos-groupe { margin: 16px 16px 0; padding-top: 12px; border-top: 1px dashed rgba(255,240,57,0.3); }
+/* le premier bloc rempli a donné son nom à l'encart : sans trait ni petit nom */
+.apropos-groupe[data-seul] { margin-top: 14px; padding-top: 0; border-top: 0; }
+.apropos-groupe-nom { margin-bottom: 8px; color: #fff039; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; line-height: 1.2; text-transform: uppercase; }
+.apropos-groupe .liens { margin: 0; padding: 0; border: 0; }
+.apropos-adresse { font-size: 16px; font-weight: 700; letter-spacing: 0.03em; line-height: 1.3; overflow-wrap: anywhere; }
 
-/* L'ÉQUIPE et les CRÉDITS : un générique de fin, en télétexte, le rôle et le nom reliés par des points */
-.apropos-generique { display: flex; flex-direction: column; gap: 9px; margin: 14px 16px 0; font-size: 12px; line-height: 1.3; letter-spacing: 0.06em; text-transform: uppercase; }
-.apropos-generique > div { display: flex; align-items: baseline; }
-.apropos-generique > div::after {
-  content: ''; order: 1; flex: 1 1 14px; min-width: 14px; margin: 0 6px;
-  border-bottom: 2px dotted rgba(255,240,57,0.5); transform: translateY(-3px);
+/* ---------- L'ÉQUIPE : DES SYNTHÉS ----------
+   Chaque personne passe à l'antenne avec son synthé, le bandeau de nom de la télé : le nom en bleu sur jaune (ce qui
+   est allumé, sur ce site), un onglet bleu devant, et le rôle sur un cartouche noir accroché dessous. Dans la page, le
+   rôle vient d'abord (dt, dd) : l'ordre est retourné à l'affichage. Les titres sont ceux des rangées (residents.css). */
+.apropos-equipe, .apropos-generique { position: relative; padding-top: calc(2.5 * var(--ecart)); }
+.apropos-une + .apropos-equipe { padding-top: var(--ecart); }
+.apropos .rangee-titre { margin-bottom: 16px; }
+.synthes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 22px var(--ecart); }
+.synthe { display: flex; flex-direction: column-reverse; align-items: flex-start; justify-content: flex-end; min-width: 0; }
+.synthe-nom {
+  max-width: 100%; padding: 9px 14px 8px;
+  background: #fff039; color: #000dff;
+  border-left: 8px solid #000dff;
+  box-shadow: -2px 0 rgba(255,0,72,0.6), 2px 0 rgba(0,200,255,0.55), 0 4px 14px rgba(0,0,0,0.4);
+  font-size: clamp(17px, 1.55vw, 22px); font-weight: 700; letter-spacing: 0.04em; line-height: 1.1; text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
-/* le rôle garde ses mots entiers (la moitié de la ligne au plus) ; un nom long passe à la ligne, calé à droite */
-.apropos-generique dt { order: 0; flex: 0 1 auto; max-width: 48%; color: rgba(255,255,255,0.85); overflow-wrap: break-word; }
-.apropos-generique dd { order: 2; flex: 0 1 auto; min-width: 0; color: #fff039; font-weight: 700; text-align: right; overflow-wrap: break-word; }
-/* un nom sans rôle : seul sur sa ligne, sans points */
-.apropos-generique > div[data-seul]::after { content: none; }
-.apropos-generique > div[data-seul] dd { text-align: left; }
+.synthe-nom a { color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.synthe-nom a:hover { text-decoration: none; }
+.synthe-nom a:focus-visible { outline-color: #000dff; }
+.synthe-role {
+  max-width: calc(100% - 8px); margin-left: 8px; padding: 6px 12px 5px;
+  background: rgba(0,0,0,0.88); color: #ffffff;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.14em; line-height: 1.25; text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+/* L'incrustation (a-propos.ts) : à son arrivée à l'écran, le bandeau du nom s'ouvre de gauche à droite, un peu trop
+   clair, puis le rôle se déroule dessous. La découpe déborde le bandeau, pour ne pas rogner ses couleurs qui bavent. */
+.synthes[data-anime] .synthe:not(.vu) :is(.synthe-nom, .synthe-role) { visibility: hidden; }
+.synthes[data-anime] .synthe.vu .synthe-nom { animation: syntheNom 0.34s steps(7) calc(var(--rang, 0) * 80ms) both; }
+.synthes[data-anime] .synthe.vu .synthe-role { animation: syntheRole 0.18s steps(4) calc(var(--rang, 0) * 80ms + 0.28s) both; }
+@keyframes syntheNom {
+  from { clip-path: inset(-8px 100% -24px -8px); filter: brightness(2.2); }
+  60% { filter: brightness(1.4); }
+  to { clip-path: inset(-8px -8px -24px -8px); filter: none; }
+}
+@keyframes syntheRole {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
 
-.apropos-adresse { margin: 14px 16px 0; font-size: 16px; font-weight: 700; letter-spacing: 0.03em; overflow-wrap: anywhere; }
-/* CANDIDATER : la touche jaune des contributeurs de l'accueil (ligne-du-bas.css), bleue au survol */
-.apropos-candidater {
-  display: inline-flex; align-items: center; justify-content: center; min-height: var(--touche-h); margin: 16px 16px 0; padding: 6px 18px;
-  background: #fff039; color: #000dff; text-decoration: none;
-  box-shadow: -2px 0 rgba(255,0,72,0.6), 2px 0 rgba(0,200,255,0.55);
-  font-size: 14px; font-weight: 700; letter-spacing: 0.12em; line-height: 1.1; text-transform: uppercase;
+/* ---------- CANDIDATER : UN BANDEAU JAUNE ----------
+   D'un bord à l'autre de l'écran, comme la ligne ON AIR de l'en-tête (tete.css) : le jaune fermé de deux traits bleus,
+   le titre allumé en jaune sur bleu comme la source du son, la phrase de la page Candidater en noir, et la touche
+   pleine, bleue, qui passe en bleu sur jaune au survol. */
+.apropos-appel {
+  position: relative;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px 26px;
+  margin: calc(3.5 * var(--ecart)) calc(-1 * var(--marge)) 0; padding: 16px var(--marge);
+  background: #fff039; color: #000000;
+  border: solid #000dff; border-width: 2px 0;
+  box-shadow: 0 -2px 0 #fff039, 0 2px 0 #fff039, 0 6px 14px rgba(0,0,0,0.5);
+}
+.apropos-appel-titre {
+  padding: 9px 14px 8px; background: #000dff; color: #fff039;
+  font-size: clamp(17px, 1.6vw, 22px); font-weight: 700; letter-spacing: 0.1em; line-height: 1; text-transform: uppercase;
+}
+.apropos-appel-texte { font-size: 16px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.apropos-appel-texte p + p { margin-top: 2px; }
+.apropos-appel-touche {
+  grid-column: -2; justify-self: end;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 6px 22px;
+  background: #000dff; color: #fff039; text-decoration: none;
+  border: 2px solid #000dff;
+  font-size: 15px; font-weight: 700; letter-spacing: 0.14em; line-height: 1.1; text-align: center; text-transform: uppercase;
   transition: background 0.15s, color 0.15s, transform 0.15s;
 }
-.apropos-candidater:hover { background: #000dff; color: #fff039; transform: scale(0.97); }
+.apropos-appel-touche:hover { background: transparent; color: #000dff; transform: scale(0.97); }
+.apropos-appel a:focus-visible { outline-color: #000000; }
 
-.apropos-mentions { margin-top: calc(3 * var(--ecart)); text-align: center; }
-.apropos-mentions a {
-  color: rgba(255,255,255,0.8); font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
-  text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+/* ---------- LES CRÉDITS : LE GÉNÉRIQUE DE FIN ----------
+   Comme à la fin d'une émission, par-dessus l'image : le rôle à gauche, calé à droite sur l'axe, le nom à droite de
+   l'axe, chacun sur sa plaque noire, ligne par ligne, comme des sous-titres (le chapeau de Candidater). Un nom qui
+   porte un lien est en jaune ; il s'allume au survol. */
+.generique { --axe: clamp(150px, 17vw, 240px); display: flex; flex-direction: column; gap: 10px; max-width: 980px; text-transform: uppercase; }
+.generique > div { display: grid; grid-template-columns: var(--axe) minmax(0, 1fr); column-gap: 8px; align-items: baseline; }
+.generique dt { text-align: right; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; line-height: 2.05; overflow-wrap: anywhere; }
+.generique dd { font-size: 15px; font-weight: 700; letter-spacing: 0.05em; line-height: 1.75; overflow-wrap: anywhere; }
+.generique :is(dt span, dd span, dd a) {
+  padding: 4px 9px 3px; background: rgba(0,0,0,0.88);
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
-.apropos-mentions a:hover { color: #fff039; }
-.apropos-mentions a:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+.generique dt span { color: #fff039; }
+.generique dd span { color: #ffffff; }
+.generique dd a { color: #fff039; text-decoration: underline; text-decoration-color: rgba(255,240,57,0.6); text-underline-offset: 3px; }
+.generique dd a[target="_blank"]::after { content: ' ↗'; }
+.generique dd a:hover { background: #fff039; color: #000dff; text-decoration-color: transparent; }
+/* un nom sans rôle : à droite de l'axe, comme les autres */
+.generique > div[data-seul] dd { grid-column: 2; }
+
+/* Tout en bas : les mentions légales, la page suivante du télétexte, sur sa plaque noire comme une ligne du générique */
+.apropos-mentions { margin-top: calc(2.5 * var(--ecart)); }
+.apropos-mentions a {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 30px; padding: 0 11px 0 6px;
+  background: rgba(0,0,0,0.88); color: #ffffff; text-decoration: none;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.14em; line-height: 1; text-transform: uppercase;
+  transition: background 0.15s, color 0.15s;
+}
+.apropos-mentions a:hover { background: #fff039; color: #000dff; }
 .apropos-panne { padding: 0 var(--marge); }
 .mentions-retour { margin-top: 26px; }
 
-/* ---------- LE FILM ----------
-   Au centre, un grand ▶ de magnétoscope, seul : ni cadre ni mot, jaune comme le texte télé (tele.css), aux couleurs
-   qui bavent. En pause, il revient pour reprendre. Le film passe sous l'en-tête, qui reste, et derrière les pages (il
-   est dans #page, sous son contenu) : en entier sur un écran en hauteur, recadré ailleurs, comme son image fixe. La
-   régie (avancée, pause, fermer) reste discrète, en bas. */
-.apropos-lancement { display: flex; justify-content: center; }
-.apropos-lancer {
-  --triangle: clamp(52px, 5.5vw, 76px);
-  display: grid; place-items: center; padding: 16px; background: none; border: 0; color: #fff039; cursor: pointer;
-  transition: color 0.15s, transform 0.15s;
-}
-/* le flou des couleurs sur le parent, le triangle découpé dans l'enfant : sur le même élément, la découpe effacerait
-   les ombres */
-.apropos-lancer-signe {
-  display: block;
-  filter: drop-shadow(-2px 0 rgba(255,0,72,0.65)) drop-shadow(2px 0 rgba(0,200,255,0.6)) drop-shadow(0 4px 14px rgba(0,0,0,0.55));
-}
-.apropos-lancer-signe::before {
-  content: ''; display: block; width: calc(var(--triangle) * 0.87); height: var(--triangle);
-  margin-left: calc(var(--triangle) * 0.12);   /* au centre pour l'œil : le poids d'un triangle est à gauche */
-  background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%);
-}
-.apropos-lancer:hover { color: #ffffff; transform: scale(1.04); }
-.apropos-lancer:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
-.apropos-lancer:disabled { opacity: 0.35; cursor: default; transform: none; }
-.apropos-mot-reprendre { display: none; }
-html.film-ouvert:not(.film-en-marche) .apropos-mot-regarder { display: none; }
-html.film-ouvert:not(.film-en-marche) .apropos-mot-reprendre { display: inline; }
-
-.apropos-film {
-  position: fixed; top: var(--barre-h); right: 0; bottom: 0; left: 0; z-index: -1; background: #000000;
-  opacity: 0; visibility: hidden; transition: opacity 0.35s ease, visibility 0s linear 0.35s;
-}
-.apropos-film video { display: block; width: 100%; height: 100%; object-fit: cover; }
-@media (orientation: portrait) { .apropos-film video { object-fit: contain; object-position: center top; } }
-html.film-ouvert .apropos-film { opacity: 1; visibility: visible; transition: opacity 0.35s ease; }
-/* film en marche : la touche s'efface ; en pause, elle revient pour reprendre */
-html.film-en-marche .apropos-lancement { visibility: hidden; }
-
-/* La régie, qui reste quand la page s'efface : le fil d'avancée tout au bord bas de l'écran, et dans le coin, alignés
-   sur le contenu, la durée, ❚❚ et ×, en petit et à demi transparents ; ils s'allument au survol. La bande elle-même
-   laisse passer les clics. */
-.apropos-regie {
-  --bord: max(var(--cote), calc((100vw - var(--large)) / 2));
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 1;
-  display: none; justify-content: flex-end; align-items: center; gap: 6px;
-  padding: 0 var(--bord) calc(12px + env(safe-area-inset-bottom, 0px));
-  color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,0.9);
-  pointer-events: none;
-}
-html.film-ouvert .apropos-regie { display: flex; }
-.apropos-regie > * { pointer-events: auto; }
-.apropos-regie-temps { order: 0; opacity: 0.6; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.apropos-regie-touche {
-  order: 1; display: grid; place-items: center; flex-shrink: 0; width: 26px; height: 26px; padding: 0;
-  background: none; border: 0; color: inherit; opacity: 0.6; font: inherit; font-size: 17px; line-height: 1; cursor: pointer;
-  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.9)); transition: opacity 0.15s, color 0.15s;
-}
-.apropos-regie-touche .icon { width: 11px; height: 11px; }
-.apropos-regie-touche:hover { opacity: 1; color: #fff039; }
-.apropos-regie-touche:focus-visible, .apropos-regie .apropos-regie-avance:focus-visible { opacity: 1; outline: 1px solid #ffffff; outline-offset: 2px; }
-/* les icônes du site : ❚❚ en marche, ▶ en pause */
-.apropos-icone-lire, html:not(.film-en-marche) .apropos-icone-pause { display: none; }
-html:not(.film-en-marche) .apropos-icone-lire { display: block; }
-/* l'avancée : un fil de 2 px d'un bord à l'autre, jaune sur ce qui est passé (--avance, a-propos.ts), cliquable sur
-   14 px de haut ; il s'épaissit et montre son curseur au survol. (Deux classes : la règle des glissières du site,
-   socle.css, l'emporterait.) */
-.apropos-regie .apropos-regie-avance {
-  -webkit-appearance: none; appearance: none; position: absolute; left: 0; bottom: 0; width: 100%; height: 14px; margin: 0;
-  background: linear-gradient(90deg, #fff039 var(--avance, 0%), rgba(255,255,255,0.3) 0) center / 100% 2px no-repeat;
-  cursor: pointer;
-}
-.apropos-regie .apropos-regie-avance:hover { background-size: 100% 4px; }
-.apropos-regie .apropos-regie-avance::-webkit-slider-thumb { -webkit-appearance: none; width: 8px; height: 8px; border: 0; border-radius: 0; background: #fff039; opacity: 0; }
-.apropos-regie .apropos-regie-avance::-moz-range-track { height: 2px; background: transparent; }
-.apropos-regie .apropos-regie-avance::-moz-range-thumb { width: 8px; height: 8px; border: 0; border-radius: 0; background: #fff039; opacity: 0; }
-.apropos-regie .apropos-regie-avance:is(:hover, :focus-visible)::-webkit-slider-thumb { opacity: 1; }
-.apropos-regie .apropos-regie-avance:is(:hover, :focus-visible)::-moz-range-thumb { opacity: 1; }
-
-/* Par-dessus le film qui défile, les pages ne floutent plus l'image : la plaque, plus sombre, suffit (un flou recalculé
-   à chaque image ralentissait le défilement, cf. les portraits des résidents). */
-html.film-ouvert .apropos-panneau {
-  -webkit-backdrop-filter: none; backdrop-filter: none;
-  background: repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 3px), rgba(0,0,0,0.86);
-}
-
-/* ---------- LA PAGE S'EFFACE DEVANT LE FILM (a-propos.ts) ----------
-   Le film en marche et la souris immobile 2 s : les pages et le pointeur s'en vont en fondu ; ils reviennent au
-   moindre mouvement. L'en-tête et ses panneaux restent, et la régie aussi. */
-html.film-ouvert :is(.apropos-panneau, .apropos-lancement, .apropos-mentions) { transition: opacity 0.25s ease; }
-html.film-au-repos :is(.apropos-panneau, .apropos-lancement, .apropos-mentions) {
-  opacity: 0; visibility: hidden; transition: opacity 0.6s ease, visibility 0s linear 0.6s;
-}
-html.film-au-repos #page, html.film-au-repos #page * { cursor: none !important; }
-html.film-au-repos #page { scrollbar-color: transparent transparent; }
 @media (prefers-reduced-motion: reduce) {
-  .apropos-film, html.film-ouvert .apropos-film,
-  html.film-ouvert :is(.apropos-panneau, .apropos-lancement, .apropos-mentions),
-  html.film-au-repos :is(.apropos-panneau, .apropos-lancement, .apropos-mentions) { transition: none; }
+  .apropos-nom { animation: none; }
 }
 
 /* ---------- SUR ÉCRAN PLUS ÉTROIT ----------
-   Des colonnes plus étroites, puis une seule : l'image fixe du film se cale en haut (socle.css), à sa hauteur, avec ▶
-   au milieu ; puis les pages, l'une sous l'autre, dans l'ordre du croquis. */
-@media (max-width: 1100px) {
-  .apropos { grid-template-columns: minmax(220px, 280px) minmax(0, 1fr) minmax(260px, 320px); column-gap: calc(2 * var(--ecart)); }
+   La grille se resserre, puis tout se range en une colonne, comme la page d'un artiste : le nom, l'encart sur toute la
+   largeur, les synthés l'un sous l'autre, le bandeau jaune sur trois lignes, et le générique, le rôle au-dessus du
+   nom. */
+@media (max-width: 1000px) {
+  .apropos-une[data-encart] { grid-template-columns: minmax(0, 1fr) min(340px, 42%); column-gap: 24px; }
+  .apropos-appel { grid-template-columns: auto minmax(0, 1fr); }
+  .apropos-appel-touche { grid-column: 1 / -1; justify-self: start; }
 }
 @media (max-width: 820px) {
-  .apropos { display: flex; flex-direction: column; gap: calc(2 * var(--ecart)); }
-  .apropos-centre { display: grid; place-items: center; place-self: stretch; margin: calc(-1 * var(--haut-apropos)) calc(-1 * var(--cote)) 0; }
-  .apropos-contact { width: auto; margin-top: 0; }
-  .apropos-mentions { margin-top: var(--ecart); }
-}
-@media (max-width: 820px) and (orientation: portrait) {
-  /* à la hauteur de l'image fixe, posée sur toute la largeur sous l'en-tête */
-  .apropos-centre { aspect-ratio: var(--ratio); }
+  .apropos-une, .apropos-une[data-encart] { display: flex; flex-direction: column; gap: calc(2 * var(--ecart)); min-height: 0; padding-top: 0; }
+  .apropos-titre-bloc { align-self: stretch; justify-content: flex-end; padding-top: calc(3 * var(--ecart)); }
+  .apropos-encart { align-self: stretch; }
+  .apropos-nom { font-size: clamp(32px, 10vw, 52px); }
+  .apropos-une + .apropos-equipe { padding-top: calc(2 * var(--ecart)); }
+  .apropos-appel { grid-template-columns: minmax(0, 1fr); justify-items: start; margin-top: calc(3 * var(--ecart)); padding-block: 18px; }
+  .apropos-appel-touche { grid-column: 1; width: 100%; }
+  .generique { gap: 14px; }
+  .generique > div { grid-template-columns: minmax(0, 1fr); }
+  .generique dt { text-align: left; line-height: 1.9; }
+  .generique dd { font-size: 14px; }
+  .generique > div[data-seul] dd { grid-column: 1; }
 }
