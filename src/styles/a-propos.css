@@ -1,29 +1,30 @@
 /* ---------- À PROPOS (src/pages/a-propos.astro) ----------
    La fiche de la radio, de la famille des pages d'un artiste, d'une émission et d'un événement (residents.css,
-   emissions.css, evenements.css) : tout est calé sur la marge de l'écran (--marge, socle.css), le nom en lettres
-   pleines finit en bas du premier écran, l'encart DESCRIPTION est en haut à droite, et la suite dépasse en bas pour
-   inviter à descendre. Puis L'ÉQUIPE en synthés, CANDIDATER en bandeau jaune d'un bord à l'autre, les CRÉDITS en
-   générique de fin, et le lien des mentions légales. --ecran : la hauteur de la fenêtre sous l'en-tête.
-   Aucun flou d'arrière-plan : sans film, la page est posée sur la vidéo de fond (Chrome saccadait). */
+   emissions.css, evenements.css), posée sur la vidéo de fond : tout est calé sur la marge de l'écran (--marge,
+   socle.css), le nom en lettres pleines finit en bas du premier écran, l'encart DESCRIPTION est en haut à droite, et la
+   suite dépasse en bas pour inviter à descendre. Puis L'ÉQUIPE en synthés, CANDIDATER en bandeau jaune d'un bord à
+   l'autre, les CRÉDITS en générique de fin, et le lien des mentions légales. --ecran : la hauteur de la fenêtre sous
+   l'en-tête. Aucun flou d'arrière-plan sur la vidéo (Chrome saccadait). */
 .apropos {
-  --regie-film-h: 40px;
   --ecran: calc(100vh - var(--barre-h));
   position: relative;
   padding: 0 var(--marge) calc(6 * var(--ecart));
 }
 @supports (height: 100dvh) { .apropos { --ecran: calc(100dvh - var(--barre-h)); } }
-/* pas de globe ici : l'encart a pris son coin, et l'image fixe du film tient l'écran comme la photo d'un artiste */
+/* pas de globe ici : l'encart a pris son coin */
 html:has(.apropos) { --coin-l: 0px; }
 html:has(.apropos) .logo-overlay { display: none; }
-.apropos :is(a, button):focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
-/* un bloc où mène le sommaire : il s'arrête sous la régie du film quand elle est là, et prend le focus sans cadre */
-.apropos :is(.apropos-equipe, .apropos-appel, .apropos-generique) { scroll-margin-top: calc(var(--regie-ouverte, 0px) + var(--ecart)); }
-.apropos :is(.apropos-equipe, .apropos-appel, .apropos-generique):focus { outline: none; }
+.apropos a:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+/* un dégradé sombre en bas à gauche de l'écran détache le nom de la vidéo, comme celui du mode photo (socle.css) sur la
+   page d'un artiste ; il ne défile pas */
+.apropos::before {
+  content: ''; position: fixed; z-index: -1; top: var(--barre-h); right: 0; bottom: 0; left: 0;
+  background: linear-gradient(20deg, rgba(0,0,0,0.66), rgba(0,0,0,0.22) 45%, rgba(0,0,0,0) 70%);
+  pointer-events: none;
+}
 
 /* ---------- LE PREMIER ÉCRAN ----------
-   Le titre en bas à gauche, l'encart en haut à droite, dans la grille de la page d'un artiste. Un dégradé sombre en bas
-   à gauche de l'écran détache le nom : celui du mode photo (socle.css) quand l'image fixe du film est là ; le même,
-   posé ici sur la vidéo de fond, sans film, et sur le film quand il joue (il est entre le film et la page). */
+   Le titre en bas à gauche, l'encart en haut à droite, dans la grille de la page d'un artiste. */
 .apropos-une {
   position: relative;
   display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 36px;
@@ -31,12 +32,6 @@ html:has(.apropos) .logo-overlay { display: none; }
   padding: calc(2 * var(--ecart)) 0;
 }
 .apropos-une[data-encart] { grid-template-columns: minmax(0, 1fr) min(380px, 36%); }
-.apropos::before {
-  content: ''; position: fixed; z-index: -1; top: var(--barre-h); right: 0; bottom: 0; left: 0;
-  background: linear-gradient(20deg, rgba(0,0,0,0.66), rgba(0,0,0,0.22) 45%, rgba(0,0,0,0) 70%);
-  pointer-events: none;
-}
-html:not(.film-ouvert) .apropos[data-fond-photo]::before { content: none; }
 .apropos-titre-bloc { grid-column: 1; grid-row: 1; align-self: end; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; min-width: 0; }
 /* le numéro de la page, comme en tête d'une page de télétexte : P500, puis la rubrique */
 .apropos-page {
@@ -61,22 +56,8 @@ html:not(.film-ouvert) .apropos[data-fond-photo]::before { content: none; }
   34% { opacity: 0.55; }
 }
 @media (forced-colors: active) { .apropos-nom { color: CanvasText; } }
-/* le sommaire : les blocs de la page, en pastilles, comme les activités d'un artiste sous son nom */
-.apropos-sommaire ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
-.apropos-sommaire a {
-  display: inline-flex; align-items: center; height: 28px; padding: 0 11px;
-  background: rgba(0,0,0,0.62);
-  color: #fff039; text-decoration: none;
-  border: 2px solid #fff039;
-  box-shadow: -2px 0 rgba(255,0,72,0.5), 2px 0 rgba(0,200,255,0.45);
-  font-size: 11px; font-weight: 700; letter-spacing: 0.12em; line-height: 1; text-transform: uppercase; white-space: nowrap;
-  text-shadow: -1.5px 0 rgba(255,0,72,0.55), 1.5px 0 rgba(0,200,255,0.5), 0 2px 5px rgba(0,0,0,0.6);
-  transition: background 0.15s, color 0.15s;
-}
-/* ▾ et ▸ : dessinés, pour rester nets (la police du site ne les porte pas) */
-.apropos-sommaire a::after { content: ''; width: 7px; height: 5px; margin-left: 8px; background: currentColor; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+/* ▸ : dessiné, pour rester net (la police du site ne le porte pas) */
 .apropos-fleche { display: inline-block; flex-shrink: 0; width: 0.5em; height: 0.66em; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
-.apropos-sommaire a:hover { background: #fff039; color: #000dff; text-shadow: none; }
 
 /* L'encart : une page de la famille de PROGRAMMATION, celle de la page d'un artiste, sans son flou. Le texte, puis ses
    groupes (les réseaux sociaux, le contact), chacun sous un trait en pointillé et son nom en petit. */
@@ -96,9 +77,9 @@ html:not(.film-ouvert) .apropos[data-fond-photo]::before { content: none; }
 .apropos-texte { margin: 14px 16px 0; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
 .apropos-texte > * + * { margin-top: 10px; }
 /* les listes du texte gardent leurs puces (la feuille Tailwind les retire) : des carrés jaunes */
-.apropos-texte :is(ul, ol), .apropos-appel-texte li::marker { color: #000dff; }
-.apropos-texte ul, .apropos-appel-texte ul { list-style: square; }
-.apropos-texte ol, .apropos-appel-texte ol { list-style: decimal; }
+.apropos-texte :is(ul, ol) { padding-left: 1.3em; }
+.apropos-texte ul { list-style: square; }
+.apropos-texte ol { list-style: decimal; }
 .apropos-texte li::marker { color: #fff039; }
 .apropos-texte a, .apropos-adresse a { color: #fff039; text-decoration: underline; text-underline-offset: 3px; }
 .apropos-texte a:hover, .apropos-adresse a:hover { color: #ffffff; }
@@ -108,33 +89,6 @@ html:not(.film-ouvert) .apropos[data-fond-photo]::before { content: none; }
 .apropos-groupe-nom { margin-bottom: 8px; color: #fff039; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; line-height: 1.2; text-transform: uppercase; }
 .apropos-groupe .liens { margin: 0; padding: 0; border: 0; }
 .apropos-adresse { font-size: 16px; font-weight: 700; letter-spacing: 0.03em; line-height: 1.3; overflow-wrap: anywhere; }
-
-/* ---------- LE FILM : SA TOUCHE ----------
-   ▶ REGARDER LE FILM : la touche jaune de ▶ ÉCOUTER (emissions.css), sous le nom ; à côté, le titre du film et sa
-   durée, en petit. Le film en marche, elle s'efface ; en pause, elle propose de reprendre. */
-.apropos-lancement { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin-top: 4px; }
-.apropos-lancer {
-  display: inline-flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 22px 0 18px;
-  background: #fff039; color: #000dff; border: 0; border-radius: 0;
-  box-shadow: -2px 0 rgba(255,0,72,0.6), 2px 0 rgba(0,200,255,0.55), 0 4px 16px rgba(0,0,0,0.45);
-  font: inherit; font-size: 15px; font-weight: 700; letter-spacing: 0.14em; line-height: 1; text-transform: uppercase;
-  cursor: pointer; transition: background 0.15s, color 0.15s, transform 0.15s;
-}
-.apropos-lancer .icon { width: 14px; height: 14px; }
-.apropos-lancer:hover { background: #000dff; color: #fff039; transform: scale(0.97); }
-.apropos-lancer:disabled { background: rgba(0,0,0,0.7); color: #ffffff; box-shadow: none; cursor: default; transform: none; }
-.apropos-lancer:disabled .icon { display: none; }
-.apropos-film-quoi {
-  display: flex; flex-wrap: wrap; gap: 4px 10px;
-  color: #ffffff; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; line-height: 1.3; text-transform: uppercase;
-  text-shadow: 0 2px 6px rgba(0,0,0,0.85);
-}
-.apropos-film-quoi span + span::before { content: '·'; margin-right: 10px; }
-.apropos-film-quoi span:last-child { font-variant-numeric: tabular-nums; }
-.apropos-mot-reprendre { display: none; }
-html.film-ouvert:not(.film-en-marche) .apropos-mot-regarder { display: none; }
-html.film-ouvert:not(.film-en-marche) .apropos-mot-reprendre { display: inline; }
-html.film-en-marche .apropos-lancement { visibility: hidden; }
 
 /* ---------- L'ÉQUIPE : DES SYNTHÉS ----------
    Chaque personne passe à l'antenne avec son synthé, le bandeau de nom de la télé : le nom en bleu sur jaune (ce qui
@@ -179,8 +133,8 @@ html.film-en-marche .apropos-lancement { visibility: hidden; }
 
 /* ---------- CANDIDATER : UN BANDEAU JAUNE ----------
    D'un bord à l'autre de l'écran, comme la ligne ON AIR de l'en-tête (tete.css) : le jaune fermé de deux traits bleus,
-   le titre allumé en jaune sur bleu comme la source du son, le texte en noir, et la touche pleine, bleue, qui passe en
-   bleu sur jaune au survol. */
+   le titre allumé en jaune sur bleu comme la source du son, la phrase de la page Candidater en noir, et la touche
+   pleine, bleue, qui passe en bleu sur jaune au survol. */
 .apropos-appel {
   position: relative;
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px 26px;
@@ -193,11 +147,8 @@ html.film-en-marche .apropos-lancement { visibility: hidden; }
   padding: 9px 14px 8px; background: #000dff; color: #fff039;
   font-size: clamp(17px, 1.6vw, 22px); font-weight: 700; letter-spacing: 0.1em; line-height: 1; text-transform: uppercase;
 }
-.apropos-appel-texte { max-width: 78ch; font-size: 16px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
-.apropos-appel-texte > * + * { margin-top: 6px; }
-.apropos-appel-texte li::marker { color: #000dff; }
-.apropos-appel-texte a { color: #000dff; text-decoration: underline; text-underline-offset: 3px; }
-.apropos-appel-texte a:hover { color: #000000; }
+.apropos-appel-texte { font-size: 16px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.apropos-appel-texte p + p { margin-top: 2px; }
 .apropos-appel-touche {
   grid-column: -2; justify-self: end;
   display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 6px 22px;
@@ -207,7 +158,7 @@ html.film-en-marche .apropos-lancement { visibility: hidden; }
   transition: background 0.15s, color 0.15s, transform 0.15s;
 }
 .apropos-appel-touche:hover { background: transparent; color: #000dff; transform: scale(0.97); }
-.apropos-appel :is(a, button):focus-visible { outline-color: #000000; }
+.apropos-appel a:focus-visible { outline-color: #000000; }
 
 /* ---------- LES CRÉDITS : LE GÉNÉRIQUE DE FIN ----------
    Comme à la fin d'une émission, par-dessus l'image : le rôle à gauche, calé à droite sur l'axe, le nom à droite de
@@ -241,106 +192,20 @@ html.film-en-marche .apropos-lancement { visibility: hidden; }
 .apropos-panne { padding: 0 var(--marge); }
 .mentions-retour { margin-top: 26px; }
 
-/* ---------- LE FILM ----------
-   Il joue sous l'en-tête et sous sa régie, derrière la page (il est dans #page, sous son contenu) : recadré sur un
-   écran en largeur, en entier sur un écran en hauteur, comme son image fixe. */
-.apropos-film {
-  position: fixed; top: calc(var(--barre-h) + var(--regie-film-h)); right: 0; bottom: 0; left: 0; z-index: -2; background: #000000;
-  opacity: 0; visibility: hidden; transition: opacity 0.35s ease, visibility 0s linear 0.35s;
-}
-.apropos-film video { display: block; width: 100%; height: 100%; object-fit: cover; }
-@media (orientation: portrait) { .apropos-film video { object-fit: contain; object-position: center top; } }
-html.film-ouvert .apropos-film { opacity: 1; visibility: visible; transition: opacity 0.35s ease; }
-
-/* La régie : une ligne bleue sous l'en-tête, d'un bord à l'autre, tant que le film est ouvert, de la famille de la ligne ARCHIVE
-   (archive.css) : LE FILM et son titre, ❚❚, le temps, l'avancée en rampe de segments qu'on fait glisser, la durée, ×.
-   Elle reste quand la page s'efface. En haut, jamais en bas à droite : c'est la place du chat. */
-.apropos-regie {
-  position: fixed; top: var(--barre-h); left: 0; right: 0; z-index: 6;
-  display: none; align-items: center; gap: 10px;
-  height: var(--regie-film-h); padding: 0 var(--marge);
-  background: #000dff; color: #fff039;
-  box-shadow: 0 2px 0 rgba(255,0,72,0.35), 0 4px 0 rgba(0,200,255,0.25), 0 6px 14px rgba(0,0,0,0.35);
-  text-transform: uppercase;
-}
-/* la page descend d'autant : la régie ne couvre rien */
-html.film-ouvert .apropos { --regie-ouverte: var(--regie-film-h); padding-top: var(--regie-film-h); }
-html.film-ouvert .apropos-regie { display: flex; }
-.apropos-regie-titre {
-  flex: 0 1 auto; min-width: 0; max-width: 34%;
-  display: flex; align-items: center; gap: 10px;
-  font-size: 12px; font-weight: 700; letter-spacing: 0.1em; line-height: 1; white-space: nowrap;
-}
-.apropos-regie-mot {
-  flex-shrink: 0; padding: 4px 6px 3px; background: #fff039; color: #000dff;
-  font-size: 10px; letter-spacing: 0.12em;
-  box-shadow: -1.5px 0 rgba(255,0,72,0.6), 1.5px 0 rgba(0,200,255,0.55);
-}
-.apropos-regie-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.apropos-regie-touche {
-  flex-shrink: 0; display: flex; align-items: center; justify-content: center;
-  width: calc(var(--regie-film-h) - 12px); height: calc(var(--regie-film-h) - 12px); padding: 0;
-  background: transparent; color: #fff039;
-  border: 2px solid #fff039; border-radius: 0;
-  font: inherit; font-size: 18px; font-weight: 700; line-height: 1;
-  cursor: pointer; transition: background 0.15s, color 0.15s;
-}
-.apropos-regie-touche .icon { width: 12px; height: 12px; }
-.apropos-regie-touche:hover { background: #fff039; color: #000dff; }
-/* les icônes du site : ❚❚ en marche, ▶ en pause */
-.apropos-icone-lire, html:not(.film-en-marche) .apropos-icone-pause { display: none; }
-html:not(.film-en-marche) .apropos-icone-lire { display: block; }
-.apropos-regie-avancee { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; }
-.apropos-regie-temps { flex-shrink: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
-.apropos-regie-temps:empty { display: none; }
-.apropos-regie-rampe { position: relative; flex: 1 1 auto; min-width: 60px; height: 24px; cursor: pointer; }
-/* la rampe : allumée jusqu'à --p (a-propos.ts), sous le vrai curseur, invisible, qui fait le travail */
-.apropos-regie-trace {
-  position: absolute; left: 0; right: 0; top: 50%; height: 8px; transform: translateY(-50%);
-  background: linear-gradient(90deg, #fff039 var(--p, 0%), rgba(255,240,57,0.3) var(--p, 0%));
-  -webkit-mask: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px);
-          mask: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px);
-}
-/* (deux classes : la règle des glissières du site, socle.css, l'emporterait) */
-.apropos-regie .apropos-regie-avance {
-  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
-  -webkit-appearance: none; appearance: none; background: transparent; opacity: 0; cursor: pointer;
-}
-.apropos-regie .apropos-regie-avance::-webkit-slider-thumb { -webkit-appearance: none; width: 2px; height: 24px; border: 0; }
-.apropos-regie .apropos-regie-avance::-moz-range-thumb { width: 2px; height: 24px; border: 0; }
-.apropos-regie-rampe:has(:focus-visible) { outline: 2px solid #ffffff; outline-offset: 3px; }
-
-/* ---------- LA PAGE S'EFFACE DEVANT LE FILM (a-propos.ts) ----------
-   Le film en marche et la souris immobile 2 s : toute la page et le pointeur s'en vont en fondu ; ils reviennent au
-   moindre mouvement. L'en-tête et ses panneaux restent, et la régie aussi. */
-html.film-ouvert .apropos > :not(.apropos-film, .apropos-regie) { transition: opacity 0.25s ease; }
-html.film-au-repos .apropos > :not(.apropos-film, .apropos-regie) {
-  opacity: 0; visibility: hidden; transition: opacity 0.6s ease, visibility 0s linear 0.6s;
-}
-html.film-ouvert .apropos::before { transition: opacity 0.6s ease; }
-html.film-au-repos .apropos::before { opacity: 0; }
-html.film-au-repos #page, html.film-au-repos #page * { cursor: none !important; }
-html.film-au-repos #page { scrollbar-color: transparent transparent; }
 @media (prefers-reduced-motion: reduce) {
   .apropos-nom { animation: none; }
-  .apropos-film, html.film-ouvert .apropos-film,
-  html.film-ouvert .apropos::before,
-  html.film-ouvert .apropos > :not(.apropos-film, .apropos-regie),
-  html.film-au-repos .apropos > :not(.apropos-film, .apropos-regie) { transition: none; }
 }
 
 /* ---------- SUR ÉCRAN PLUS ÉTROIT ----------
-   La grille se resserre, puis tout se range en une colonne, comme la page d'un artiste : l'image fixe du film se cale
-   en haut (socle.css), le nom se pose sur son bas ; puis l'encart sur toute la largeur, les synthés l'un sous l'autre,
-   le bandeau jaune sur trois lignes, et le générique, le rôle au-dessus du nom. La régie du film ne garde que ▶, le
-   titre et × ; son avancée devient un fil au bas de la ligne, qu'on fait toujours glisser. */
+   La grille se resserre, puis tout se range en une colonne, comme la page d'un artiste : le nom, l'encart sur toute la
+   largeur, les synthés l'un sous l'autre, le bandeau jaune sur trois lignes, et le générique, le rôle au-dessus du
+   nom. */
 @media (max-width: 1000px) {
   .apropos-une[data-encart] { grid-template-columns: minmax(0, 1fr) min(340px, 42%); column-gap: 24px; }
   .apropos-appel { grid-template-columns: auto minmax(0, 1fr); }
   .apropos-appel-touche { grid-column: 1 / -1; justify-self: start; }
 }
 @media (max-width: 820px) {
-  .apropos { --regie-film-h: 42px; }
   .apropos-une, .apropos-une[data-encart] { display: flex; flex-direction: column; gap: calc(2 * var(--ecart)); min-height: 0; padding-top: 0; }
   .apropos-titre-bloc { align-self: stretch; justify-content: flex-end; padding-top: calc(3 * var(--ecart)); }
   .apropos-encart { align-self: stretch; }
@@ -353,17 +218,4 @@ html.film-au-repos #page { scrollbar-color: transparent transparent; }
   .generique dt { text-align: left; line-height: 1.9; }
   .generique dd { font-size: 14px; }
   .generique > div[data-seul] dd { grid-column: 1; }
-
-  .apropos-regie { gap: 8px; }
-  .apropos-regie-titre { order: 2; flex: 1 1 auto; max-width: none; gap: 8px; font-size: 11px; }
-  .apropos-regie-touche { order: 1; }
-  .apropos-regie-fermer { order: 3; }
-  .apropos-regie-temps { display: none; }
-  .apropos-regie-avancee { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; gap: 0; }
-  .apropos-regie-rampe { height: 12px; }
-  .apropos-regie-trace { top: auto; bottom: 0; height: 4px; transform: none; -webkit-mask: none; mask: none; }
-}
-@media (max-width: 820px) and (orientation: portrait) {
-  /* à la hauteur de l'image fixe du film, posée sur toute la largeur sous l'en-tête : le nom finit sur son bas */
-  .apropos[data-fond-photo] .apropos-titre-bloc { min-height: calc(100vw * var(--film-h) / var(--film-l)); }
 }

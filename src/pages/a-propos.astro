@@ -1,29 +1,25 @@
 ---
 /**
  * À propos (/a-propos) : la fiche de la radio, bâtie comme la page d'un·e résident·e, d'une émission ou d'un événement
- * (retours de l'équipe du 23 décembre : « dans la DA du site »), puis son générique.
+ * (retours de l'équipe du 23 décembre : « dans la DA du site »), puis son générique. Posée sur la vidéo de fond.
  *
- * Le premier écran : en bas à gauche, le numéro de la page (P500, src/lib/menu.ts), le nom de la radio en lettres
- * pleines, le sommaire de la page en pastilles, et la touche jaune ▶ REGARDER LE FILM, comme ▶ ÉCOUTER sur une
- * émission ; en haut à droite, l'encart DESCRIPTION, une page de télétexte : le texte, les réseaux sociaux, le contact.
+ * Le premier écran : en bas à gauche, le numéro de la page (P500, src/lib/menu.ts) et le nom de la radio en lettres
+ * pleines ; en haut à droite, l'encart DESCRIPTION, une page de télétexte : le texte, les réseaux sociaux, le contact.
  * Dessous, L'ÉQUIPE passe à l'antenne en synthés, les bandeaux de nom de la télé (le nom en bleu sur jaune, le rôle sur
- * un cartouche noir) ; puis CANDIDATER, un bandeau jaune d'un bord à l'autre, comme la ligne ON AIR ; puis les
- * CRÉDITS, en générique de fin (le rôle à gauche, le nom à droite, chacun sur sa plaque noire) ; tout en bas, le lien
- * des mentions légales (P501), une page à part.
+ * un cartouche noir, src/scripts/a-propos.ts) ; puis CANDIDATER, un bandeau jaune d'un bord à l'autre, comme la ligne
+ * ON AIR ; puis les CRÉDITS, en générique de fin (le rôle à gauche, le nom à droite, chacun sur sa plaque noire) ; tout
+ * en bas, le lien des mentions légales (P501), une page à part.
  *
- * Le film : son image fixe prend le fond, comme la photo d'un artiste (le mode photo de background.ts) ; sans film, la
- * vidéo de fond habituelle. Lancé, il joue sous l'en-tête et derrière la page, avec le son ; sa régie est une ligne
- * bleue collée sous l'en-tête, comme la ligne ARCHIVE. La page s'efface après 2 s sans bouger la souris et revient au
- * moindre mouvement ; l'en-tête et la régie restent (src/scripts/a-propos.ts).
- *
- * Tout vient de l'admin (À propos) ; un bloc vide n'est pas montré. Rendue à la demande, gardée une minute par le cache
- * de Vercel, comme les résidents.
+ * Tout vient de l'admin (À propos), sauf la phrase de CANDIDATER : c'est celle de la page Candidater, mot pour mot
+ * (src/lib/candidatures.ts) ; l'admin garde le bouton, son mot et où il mène. Un bloc vide n'est pas montré. Pas de
+ * film à lancer ici (retiré le 23 décembre) : celui de l'admin ne s'affiche plus. Rendue à la demande, gardée une minute
+ * par le cache de Vercel, comme les résidents.
  */
 import type { AboutContent, AboutCredit } from "@parabole/cms";
-import { formatTimecode } from "@parabole/cms/tracklist";
 import Interruption from "../components/Interruption.astro";
 import Liens from "../components/residents/Liens.astro";
 import Base from "../layouts/Base.astro";
+import { CHAPEAU_CANDIDATER } from "../lib/candidatures";
 import { reader } from "../lib/cms";
 import { renderMarkdown } from "../lib/markdown";
 import { MENU } from "../lib/menu";
@@ -48,15 +44,7 @@ if (about) {
 /** Le numéro de la page, comme dans le sommaire des téléphones ; les mentions légales portent le suivant. */
 const numero = MENU.find((rubrique) => rubrique.page === "about")?.teletexte ?? 500;
 
-const film = about?.film ?? null;
-// L'image fixe du film prend le fond, comme la photo d'un artiste ; sans image, la mire.
-const fond = film ? (film.poster ? { src: film.poster, flou: film.poster } : { mire: true }) : null;
-// le cadre du film : sur un téléphone, le nom se pose au bas de son image fixe
-const cadre = film?.width && film.height ? { l: film.width, h: film.height } : { l: 16, h: 9 };
-const duree = film?.durationSeconds ? formatTimecode(film.durationSeconds) : null;
-
 const description = about?.description ? renderMarkdown(about.description) : "";
-const candidater = about?.apply.text ? renderMarkdown(about.apply.text) : "";
 const socials = about?.socials ?? [];
 const team = about?.team ?? [];
 const credits = about?.credits ?? [];
@@ -79,6 +67,7 @@ function lienVers(url: string): { href: string; target?: string; rel?: string; a
   }
   return { href: url, target: "_blank", rel: "noopener noreferrer", ailleurs: true };
 }
+// CANDIDATER : le bouton de l'admin (son mot, où il mène). Sans adresse, pas de bouton, et pas de bandeau.
 const bouton = about?.apply.url ? { ...lienVers(about.apply.url), texte: about.apply.label, courrier: about.apply.url.startsWith("mailto:") } : null;
 /** Le lien d'une ligne de l'équipe ou du générique, s'il y en a un. */
 const lienDe = (ligne: AboutCredit) => {
@@ -91,13 +80,6 @@ const lienDe = (ligne: AboutCredit) => {
 // rempli ; les suivants gardent leur nom, en petit.
 const encart = Boolean(description || socials.length > 0 || contact);
 const titreEncart = description ? "Description" : socials.length > 0 ? "Réseaux sociaux" : "Contact";
-const appel = Boolean(candidater || bouton);
-// Le sommaire, sous le nom : les blocs qu'on trouve en descendant.
-const sommaire = [
-  { id: "equipe", nom: "L'équipe", la: team.length > 0 },
-  { id: "candidater", nom: "Candidater", la: appel },
-  { id: "credits", nom: "Crédits", la: credits.length > 0 },
-].filter((bloc) => bloc.la);
 
 // la description de l'aperçu : le début de la description, sans Markdown
 const texte = (about?.description ?? "")
@@ -115,47 +97,7 @@ const resume = texte ? (texte.length > 155 ? texte.slice(0, 154).replace(/\s+\S*
         <Interruption quoi="La page À propos ne peut pas s'afficher pour le moment." />
       </div>
     ) : (
-      <article class="apropos" data-apropos data-fond-photo={fond ? JSON.stringify(fond) : undefined} style={`--film-l: ${cadre.l}; --film-h: ${cadre.h}`}>
-        {film && (
-          <>
-            <div class="apropos-film" aria-hidden="true">
-              <video data-film src={film.src} poster={film.poster ?? undefined} preload="none" playsinline />
-            </div>
-            <!-- La régie du film : une ligne bleue collée sous l'en-tête, comme la ligne ARCHIVE ; là seulement film ouvert -->
-            <div class="apropos-regie" data-film-regie data-bloc>
-              <p class="apropos-regie-titre">
-                <span class="apropos-regie-mot">Le film</span>
-                {film.title && <span class="apropos-regie-nom">{film.title}</span>}
-              </p>
-              <button class="apropos-regie-touche" type="button" data-film-touche data-film-pause aria-label="Mettre le film en pause">
-                <svg class="icon apropos-icone-pause" aria-hidden="true"><use href="#icon-pause" /></svg>
-                <svg class="icon apropos-icone-lire" aria-hidden="true"><use href="#icon-play" /></svg>
-              </button>
-              <div class="apropos-regie-avancee">
-                <span class="apropos-regie-temps" data-film-temps aria-hidden="true">0:00</span>
-                <span class="apropos-regie-rampe">
-                  <span class="apropos-regie-trace" data-film-trace />
-                  <input
-                    class="apropos-regie-avance"
-                    type="range"
-                    min="0"
-                    max={film.durationSeconds ?? 0}
-                    step="0.1"
-                    value="0"
-                    data-film-touche
-                    data-film-avance
-                    aria-label="Avancer dans le film"
-                  />
-                </span>
-                <span class="apropos-regie-temps" data-film-duree aria-hidden="true">{duree}</span>
-              </div>
-              <button class="apropos-regie-touche apropos-regie-fermer" type="button" data-film-touche data-film-fermer aria-label="Fermer le film">
-                <span aria-hidden="true">&times;</span>
-              </button>
-            </div>
-          </>
-        )}
-
+      <article class="apropos" data-apropos>
         <div class="apropos-une" data-encart={encart ? "" : undefined}>
           <div class="apropos-titre-bloc">
             <p class="apropos-page" aria-hidden="true">
@@ -164,45 +106,10 @@ const resume = texte ? (texte.length > 155 ? texte.slice(0, 154).replace(/\s+\S*
             <h1 class="apropos-nom">
               <span class="sr-only">À propos de </span>Parabole Radio
             </h1>
-            {sommaire.length > 0 && (
-              <nav class="apropos-sommaire" aria-label="Dans cette page">
-                <ul>
-                  {sommaire.map((bloc) => (
-                    <li>
-                      <a href={`#${bloc.id}`} data-ancre>
-                        {bloc.nom}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            )}
-            {film && (
-              <div class="apropos-lancement">
-                <!-- ▶ REGARDER LE FILM : la touche jaune, comme ▶ ÉCOUTER ; en pause, elle propose de reprendre -->
-                <button class="apropos-lancer" type="button" data-film-touche data-film-lancer>
-                  <svg class="icon" aria-hidden="true"><use href="#icon-play" /></svg>
-                  <span data-film-nom>
-                    <span class="apropos-mot-regarder">Regarder</span><span class="apropos-mot-reprendre">Reprendre</span> le film
-                  </span>
-                </button>
-                {(film.title || duree) && (
-                  <p class="apropos-film-quoi">
-                    {film.title && <span>{film.title}</span>}
-                    {duree && (
-                      <span>
-                        <span class="sr-only">Durée : </span>
-                        {duree}
-                      </span>
-                    )}
-                  </p>
-                )}
-              </div>
-            )}
           </div>
 
           {encart && (
-            <aside class="apropos-encart" aria-labelledby="aproposEncart" data-bloc>
+            <aside class="apropos-encart" aria-labelledby="aproposEncart">
               <h2 id="aproposEncart" class="apropos-encart-titre">
                 {titreEncart}
               </h2>
@@ -226,16 +133,16 @@ const resume = texte ? (texte.length > 155 ? texte.slice(0, 154).replace(/\s+\S*
         </div>
 
         {team.length > 0 && (
-          <section class="apropos-equipe" id="equipe" aria-labelledby="aproposEquipe" tabindex="-1">
+          <section class="apropos-equipe" aria-labelledby="aproposEquipe">
             <h2 id="aproposEquipe" class="rangee-titre">
-              L'équipe<span class="rangee-nombre">{team.length}</span>
+              L'équipe
             </h2>
             <!-- un synthé par personne : le nom sur son bandeau jaune, le rôle dessous (dans la page, le rôle d'abord) -->
             <dl class="synthes" data-synthes>
               {team.map((ligne) => {
                 const lien = lienDe(ligne);
                 return (
-                  <div class="synthe" data-bloc>
+                  <div class="synthe">
                     {ligne.role && <dt class="synthe-role">{ligne.role}</dt>}
                     <dd class="synthe-nom">{lien ? <a {...lien}>{ligne.name}</a> : ligne.name}</dd>
                   </div>
@@ -245,27 +152,30 @@ const resume = texte ? (texte.length > 155 ? texte.slice(0, 154).replace(/\s+\S*
           </section>
         )}
 
-        {appel && (
-          <section class="apropos-appel" id="candidater" aria-labelledby="aproposCandidater" tabindex="-1" data-bloc>
+        {bouton && (
+          <section class="apropos-appel" aria-labelledby="aproposCandidater">
             <h2 id="aproposCandidater" class="apropos-appel-titre">
               Candidater
             </h2>
-            {candidater && <div class="apropos-appel-texte" set:html={candidater} />}
-            {bouton && (
-              <a class="apropos-appel-touche" href={bouton.href} target={bouton.target} rel={bouton.rel}>
-                {bouton.texte}
-                {!bouton.courrier && (bouton.ailleurs ? <span aria-hidden="true">↗</span> : <span class="apropos-fleche" aria-hidden="true" />)}
-              </a>
-            )}
+            <!-- la phrase de la page Candidater, mot pour mot -->
+            <div class="apropos-appel-texte">
+              {CHAPEAU_CANDIDATER.map((phrase) => (
+                <p>{phrase}</p>
+              ))}
+            </div>
+            <a class="apropos-appel-touche" href={bouton.href} target={bouton.target} rel={bouton.rel}>
+              {bouton.texte}
+              {!bouton.courrier && (bouton.ailleurs ? <span aria-hidden="true">↗</span> : <span class="apropos-fleche" aria-hidden="true" />)}
+            </a>
           </section>
         )}
 
         {credits.length > 0 && (
-          <section class="apropos-generique" id="credits" aria-labelledby="aproposCredits" tabindex="-1">
+          <section class="apropos-generique" aria-labelledby="aproposCredits">
             <h2 id="aproposCredits" class="rangee-titre">
-              Crédits<span class="rangee-nombre">{credits.length}</span>
+              Crédits
             </h2>
-            <dl class="generique" data-bloc>
+            <dl class="generique">
               {credits.map((ligne) => {
                 const lien = lienDe(ligne);
                 return (
