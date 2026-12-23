@@ -4,7 +4,7 @@
 import "./audio"; // AUDIO : le flux, la touche de lecture, le volume, l'analyse Web Audio
 import "./background"; // la playlist des vidéos de fond
 import "./panels"; // PROGRAMMATION, le chat, et les fenêtres
-import "./antenne"; // l'antenne libre : le chat, sur la page 888 (éteint pour l'instant : CHAT dans settings.ts)
+import "./antenne"; // le chat de l'accueil, l'antenne libre (CHAT dans settings.ts)
 import "./nowplaying"; // NOW PLAYING : ce qui passe, dans la ligne ON AIR et sur l'accueil
 import "./teletexte"; // l'heure des pages de télétexte de l'en-tête
 import "./juste-avant"; // JUSTE AVANT : le morceau d'avant, dans la ligne ON AIR
@@ -19,7 +19,7 @@ import "./a-propos"; // À propos : les synthés de l'équipe, qui s'incrustent
 import "./candidater"; // Candidater : les trois écrans du formulaire, puis « C'est reçu »
 import "./beat"; // BEAT : le pouls de la musique
 import "./globe"; // GLOBE : le logo audioréactif
-import "./contributors"; // le bandeau jaune de la ligne du bas
+import "./contributors"; // le bandeau jaune de la ligne du bas : ses phrases, et les messages courts du chat
 import "./staff"; // le mode staff caché
 import "./router"; // la navigation sans rechargement
 import { pageChanged } from "./panels";

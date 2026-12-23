@@ -371,7 +371,7 @@ const NEAR_LIMIT = 10;
 
 /**
  * Le bandeau jaune de la ligne du bas, sur l'accueil : ses phrases, qui s'y relaient une toutes les 1,5 s, dans
- * l'ordre de la liste. On les modifie sur place, on en ajoute (le bouton, ou Entrée au bout de la liste), on les range
+ * l'ordre de la liste (des messages courts du chat passent entre elles, src/scripts/contributors.ts). On les modifie sur place, on en ajoute (le bouton, ou Entrée au bout de la liste), on les range
  * par leur poignée, leur menu ou Alt+↑ ↓, on les retire (leur menu, ou Retour arrière dans une phrase vide) ; puis
  * « Enregistrer » envoie toute la liste, sans les phrases vides. Sans phrase, le bandeau est caché. Quitter l'écran
  * avant d'enregistrer demande quoi faire, comme une fiche.
@@ -499,7 +499,8 @@ function BannerPhrases({ banner, router, notify }: { banner: BannerView; router:
             </Flex>
             <Text as="p" size="1" color="gray">
               Les phrases qui se relaient sur le bandeau jaune de la ligne du bas, sur l'accueil, une toutes les 1,5 s, dans l'ordre de la liste. Courtes de
-              préférence : {banner.length} caractères au plus, {banner.max} phrases au plus. Sans phrase, le bandeau est caché.
+              préférence : {banner.length} caractères au plus, {banner.max} phrases au plus. Des messages courts du chat passent entre elles. Sans phrase, le bandeau est
+              caché, et les messages n'y passent plus.
             </Text>
           </Flex>
           <Button type="button" variant="soft" size="2" disabled={busy || rows.length >= banner.max} onClick={() => add()}>

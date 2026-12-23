@@ -163,7 +163,7 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange(op
           { key: "tags", label: "Filtres et étiquettes", icon: <BookmarkIcon />, href: "/admin/etiquettes", words: "tags genres géographie thèmes catégories classer mood" },
           { key: "about", label: "À propos", icon: <InfoCircledIcon />, href: "/admin/a-propos", words: "page équipe crédits contact candidater réseaux film mentions légales" },
           { key: "clips", label: "Vidéos de fond", icon: <VideoIcon />, href: "/admin/videos", words: "clips accueil fond chaînes" },
-          { key: "antenne", label: "Antenne libre", icon: <ChatBubbleIcon />, href: "/admin/antenne", words: "chat régie modération messages bandeau 888 bannir exclure" },
+          { key: "antenne", label: "Antenne libre", icon: <ChatBubbleIcon />, href: "/admin/antenne", words: "chat régie modération messages bandeau bannir exclure" },
           { key: "password", label: "Changer de mot de passe", icon: <LockClosedIcon />, href: "/admin/mot-de-passe", words: "compte" },
         ],
       },

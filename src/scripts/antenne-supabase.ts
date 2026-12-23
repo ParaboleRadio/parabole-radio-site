@@ -3,8 +3,8 @@
 // canal privé « chat:antenne » de Supabase Realtime pour ce qui passe, écouté avec la seule clé publiable : lire ne
 // demande aucune session. Écrire passe par notre serveur, qui tient la session anonyme de l'auditeur (un cookie) et
 // décide. La connexion ne reste ouverte que l'onglet visible : une minute après qu'il est caché, elle se ferme ; elle
-// se rouvre à son retour, avec l'historique. Sur l'accueil, qui n'a pas d'antenne, elle reste fermée (la veille). Sans
-// réglages Supabase (en local), l'antenne redemande l'historique toutes les 8 secondes.
+// se rouvre à son retour, avec l'historique. Hors de l'accueil, où il n'y a pas de chat, elle reste fermée (la veille).
+// Sans réglages Supabase (en local), l'antenne redemande l'historique toutes les 8 secondes.
 import { verifierFormePseudo } from "@parabole/cms/antenne";
 import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 import { PUBLIC_SUPABASE_PUBLISHABLE_KEY, PUBLIC_SUPABASE_URL, PUBLIC_TURNSTILE_SITE_KEY } from "astro:env/client";
@@ -36,7 +36,7 @@ async function demander<T>(adresse: string, corps?: unknown): Promise<T> {
   return reponse.json() as Promise<T>;
 }
 
-/** Turnstile, chargé au premier besoin, dans une case en haut de la page 888 ; le plus souvent sans rien demander. */
+/** Turnstile, chargé au premier besoin, dans une case en haut du chat ; le plus souvent sans rien demander. */
 let turnstile: Promise<{ render(el: HTMLElement, options: Record<string, unknown>): string; remove(id: string): void } | null> | null = null;
 function chargerTurnstile() {
   turnstile ??= new Promise((fin) => {
@@ -84,7 +84,7 @@ export function creerSource(): Source {
   let canal: RealtimeChannel | null = null;
   let fermeture: ReturnType<typeof setTimeout> | undefined;
   let releve: ReturnType<typeof setInterval> | undefined;
-  /** Sur l'accueil : ni connexion ni relève. */
+  /** Hors de l'accueil : ni connexion ni relève. */
   let enVeille = false;
   /** Ce qu'on a montré : de quoi retirer ce que la régie a brouillé pendant une coupure. */
   const montres = new Map<string, number>();
@@ -143,7 +143,7 @@ export function creerSource(): Source {
       const { createClient } = await import("@supabase/supabase-js");
       client = createClient(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
     }
-    if (canal || enVeille) return; // arrivé sur l'accueil pendant le chargement
+    if (canal || enVeille) return; // l'accueil quitté pendant le chargement
     canal = client
       .channel("chat:antenne", { config: { private: true } })
       .on("broadcast", { event: "message" }, ({ payload }) => recevoir(payload as Recu))
@@ -170,7 +170,7 @@ export function creerSource(): Source {
   }
   document.addEventListener("visibilitychange", () => {
     clearTimeout(fermeture);
-    if (enVeille || !ecoute) return; // en veille, ou pas encore démarrée (l'accueil)
+    if (enVeille || !ecoute) return; // en veille, ou pas encore démarrée (hors de l'accueil)
     if (document.hidden) fermeture = setTimeout(couper, 60_000);
     else if (!canal) {
       charger();
@@ -238,7 +238,7 @@ export function creerSource(): Source {
 
     async signaler(id) {
       try {
-        const rendu = await demander<{ ok: boolean; raison?: string }>("/api/chat/signalements", { message: id, motif: "signalé depuis la page 888" });
+        const rendu = await demander<{ ok: boolean; raison?: string }>("/api/chat/signalements", { message: id, motif: "signalé depuis le chat du site" });
         return rendu.ok ? null : (rendu.raison ?? "le signalement n'est pas parti.");
       } catch {
         return "le signalement n'est pas parti, réessaie dans un instant.";

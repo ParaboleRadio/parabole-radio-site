@@ -11,7 +11,8 @@ export const STAFF_PASSWORD = "PARABOLE2026";
 
 // Les phrases qui se relaient sur le bandeau jaune de la ligne du bas, sur l'accueil (une toutes les 1,5 s). Il ne se
 // clique plus (retours du 15 décembre). Elles se tiennent dans l'admin (Vidéos de fond) : celles-ci ne sont que le
-// secours, le temps que l'admin réponde, ou s'il ne répond pas (contributors.ts).
+// secours, le temps que l'admin réponde, ou s'il ne répond pas (contributors.ts). Des messages courts du chat passent
+// entre elles (retours du 23 décembre).
 export const phrases = [
   "RECHERCHE DE CONTRIBUTEURS RADIO",
   "LOOKING FOR RADIO CONTRIBUTORS",
@@ -32,9 +33,9 @@ export const NOWPLAYING_URL = "/api/direct";
 export const SCHEDULE_URL = "/api/programme";
 export const HISTORY_URL = "/api/historique";
 export const STATION_TIMEZONE = "Europe/Paris"; // les panneaux donnent les heures de la station
-// Le chat. "antenne" : l'antenne libre (CHAT_EN_DIRECT.md), dans un panneau de l'accueil, à droite au-dessus de la
-// ligne du bas, à la place de l'ancien HISTORIQUE (retours du 15 décembre) : on y lit la conversation et on y écrit
-// son pseudo puis son message (src/scripts/antenne.ts) ; la régie modère dans l'admin. "radiocult" : le chat de Radio
+// Le chat. "antenne" : l'antenne libre (CHAT_EN_DIRECT.md), dans un petit panneau de l'accueil, en bas à droite,
+// au-dessus de la ligne du bas : on y lit la conversation et on y écrit son pseudo, dans sa couleur, et son message
+// (src/scripts/antenne.ts) ; ses messages courts passent aussi dans le bandeau jaune ; la régie modère dans l'admin. "radiocult" : le chat de Radio
 // Cult, dans le même coin (CHAT_URL), en secours. "" : pas de chat.
 export const CHAT: "antenne" | "radiocult" | "" = "antenne";
 // Le chat de Radio Cult (CHAT = "radiocult"), aux couleurs du site (theme=custom : bc le fond, ptc le texte, stc et
