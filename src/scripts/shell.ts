@@ -15,7 +15,7 @@ import "./emissions"; // les émissions : TRIER PAR, le rail des mois, la page d
 import "./residents"; // la grille des résidents : filtres sur place, index A–Z, à l'antenne
 import "./artiste"; // la page d'un artiste : bio, prochaine émission, rangées, zapping
 import "./evenement"; // la page d'un événement : ses photos, en rangée et en grand
-import "./a-propos"; // À propos : le film qu'on lance, et la page qui s'efface devant lui
+import "./a-propos"; // À propos : les synthés de l'équipe, qui s'incrustent
 import "./candidater"; // Candidater : les trois écrans du formulaire, puis « C'est reçu »
 import "./beat"; // BEAT : le pouls de la musique
 import "./globe"; // GLOBE : le logo audioréactif

@@ -42,7 +42,7 @@ import {
 import { MAIN_ACCEPT } from "@parabole/cms/envois";
 import Base from "../layouts/Base.astro";
 import { IMAGE_TYPE_LIST, MAX_IMAGE_BYTES, MIN_IMAGE_SIDE } from "../lib/admin/storage";
-import { candidaturesDuSite } from "../lib/candidatures";
+import { candidaturesDuSite, CHAPEAU_CANDIDATER } from "../lib/candidatures";
 
 export const prerender = false;
 
@@ -109,9 +109,15 @@ const ETAPES = ["Ton émission", "Toi", "Ton son"];
       <header class="cand-entete">
         <p class="cand-page"><span class="teletexte-numero">P600</span> Candidatures</p>
         <h1 class="cand-titre">Passe à l'antenne</h1>
+        <!-- le même texte que le bandeau CANDIDATER de la page À propos (src/lib/candidatures.ts) -->
         <div class="cand-chapeau">
-          <p><span>DJ set, podcast ou playlist : envoie ton émission à Parabole Radio.</span></p>
-          <p><span>Ce n'est pas une garantie de passer, mais si on valide ton émission, tu recevras une réponse par mail&nbsp;!</span></p>
+          {
+            CHAPEAU_CANDIDATER.map((phrase) => (
+              <p>
+                <span>{phrase}</span>
+              </p>
+            ))
+          }
         </div>
       </header>
 
