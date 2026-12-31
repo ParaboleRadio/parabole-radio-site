@@ -1,12 +1,11 @@
-// ---------- L'ACCUEIL RÉSERVÉ : les vidéos qu'on zappe, et le logo de la chaîne qui bat avec la radio ----------
+// ---------- L'ACCUEIL RÉSERVÉ : les vidéos qu'on zappe, et le globe au milieu, qui bat avec la radio ----------
 // La page à part de src/layouts/Arrivee.astro, sans la coque des autres rubriques : elle ne charge que le son (audio.ts),
 // le fond et son zapping (background.ts), le pouls de la musique (beat.ts) et le globe (globe.ts, qui règle déjà sa
 // vitesse sur les basses et pulse à chaque beat). Ici, en plus :
 // - le globe entier gonfle avec la musique : un peu avec le niveau des basses, d'un coup à chaque beat, et sa lueur
 //   bleue s'allume avec lui. Sans analyse du son (téléphone, Safari, Firefox : voir audio.ts), il respire doucement
 //   tant que la radio joue. Radio arrêtée, ou avec « réduire les animations », il reste à sa taille ;
-// - les flèches du clavier (et Page précédente / suivante) zappent, comme un clic sur l'image ;
-// - la touche posée sur le globe dit ce qu'elle fait : écouter, ou arrêter la radio.
+// - les flèches du clavier (et Page précédente / suivante) zappent, comme un clic sur l'image.
 import "./audio";
 import "./background";
 import "./beat";
@@ -16,22 +15,12 @@ import { station } from "./state";
 (function arrivee() {
   const player = document.getElementById("player");
   const fond = document.getElementById("fond");
-  const ecouter = document.getElementById("ecouterGlobe");
   const halo = document.querySelector<HTMLElement>(".arrivee-halo");
   // seulement sur la page d'arrivée : les flèches ne zappent pas sur l'accueil complet
   if (document.documentElement.dataset.page !== "arrivee" || !player || !fond) return;
   const calme = !!window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const joue = () => player.dataset.state === "playing";
-
-  /** La touche du globe : écouter, ou arrêter la radio qui joue (ou se connecte). */
-  function dire() {
-    const allumee = player!.dataset.state === "playing" || player!.dataset.state === "loading";
-    const geste = allumee ? "Arrêter la radio" : "Écouter Parabole Radio en direct";
-    ecouter?.setAttribute("aria-pressed", String(allumee));
-    ecouter?.setAttribute("aria-label", geste);
-    ecouter?.setAttribute("title", geste); // dans son coin, le logo ne dit pas qu'il se clique : le survol le dit
-  }
 
   // Les flèches zappent ; une touche avec Ctrl, Alt ou Cmd reste au navigateur.
   const ZAP = new Set(["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown", "PageUp", "PageDown"]);
@@ -75,9 +64,5 @@ import { station } from "./state";
   player.addEventListener("beat", () => {
     pouls = 1;
   });
-  new MutationObserver(() => {
-    dire();
-    lancer();
-  }).observe(player, { attributes: true, attributeFilter: ["data-state"] });
-  dire();
+  new MutationObserver(lancer).observe(player, { attributes: true, attributeFilter: ["data-state"] });
 })();

@@ -1101,8 +1101,7 @@ export const applicationSettings = pgTable(
  * (60 caractères au plus), c'est l'admin qui la vérifie (src/admin/site.ts).
  *
  * L'accueil réservé (home_teaser) : allumé, l'accueil du site ne montre que les vidéos de fond, qu'on zappe, et le
- * globe en haut à droite, comme le logo d'une chaîne, qui bat avec la radio ; les autres pages restent ouvertes à qui
- * connaît leur adresse.
+ * globe au milieu de la fenêtre, qui bat avec la radio ; les autres pages restent ouvertes à qui connaît leur adresse.
  * Éteint d'origine : l'accueil complet.
  */
 export const siteSettings = pgTable(

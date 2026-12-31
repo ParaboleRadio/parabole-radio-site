@@ -1,22 +1,32 @@
-/* L'accueil réservé (src/layouts/Arrivee.astro) : le fond du site, et le globe en haut à droite, comme le logo d'une
-   chaîne (retours du 22 décembre), qui bat avec la radio (src/scripts/arrivee.ts). Le globe et la chaîne du zapping, à sa
-   gauche, se posent comme sur le reste du site (socle.css, tele.css) ; ici, sans en-tête, le coin est celui de l'écran,
-   et le globe un peu plus grand, puisqu'il est seul. Toute l'image se clique (un clic zappe) : la main partout. */
+/* L'accueil réservé (src/layouts/Arrivee.astro) : le fond du site, et le globe en plein milieu de la fenêtre (demande du
+   31 décembre), qui bat avec la radio (src/scripts/arrivee.ts). Il est un peu plus grand que sur le reste du site,
+   puisqu'il est seul. La chaîne du zapping prend le coin en haut à droite, sur la marge (tele.css). Toute l'image se
+   clique, globe compris (un clic zappe) : la main partout. */
 
 html[data-page="arrivee"] {
   --barre-h: 0px;
-  /* la marge de l'habillage d'une chaîne, plus large que celle du site : le globe gonfle sans toucher le bord */
+  /* la marge de l'habillage d'une chaîne, plus large que celle du site */
   --marge: clamp(20px, 3.2vw, 56px);
   --haut: var(--marge);
   --globe-l: clamp(190px, 23vw, 400px);
+  --coin-l: 0px;   /* pas de globe dans le coin : la chaîne du zapping s'y met */
   /* le globe tel qu'on le voit : 155 × 115 sur une image de 240 de large */
   --globe-vu-l: calc(var(--globe-l) * 155 / 240);
   --globe-vu-h: calc(var(--globe-l) * 115 / 240);
+  /* son centre dans l'image, qui n'est pas tout à fait celui de l'image : 121,5 sur 240 et 148,5 sur 300 */
+  --globe-cx: 50.625%;
+  --globe-cy: 49.5%;
 }
 html[data-page="arrivee"] body { overflow: hidden; cursor: pointer; }
 
-/* Le globe du fond (l'image, et le canevas que globe.ts pose dessus) : arrivee.ts règle son échelle avec la musique */
-html[data-page="arrivee"] .logo-overlay { transform: scale(var(--globe-echelle, 1)); will-change: transform; }
+/* Le globe du fond (l'image, et le canevas que globe.ts pose dessus) : son centre au centre de la fenêtre, d'où il gonfle
+   avec la musique (arrivee.ts règle son échelle) */
+html[data-page="arrivee"] .logo-overlay {
+  top: 50%; right: auto; left: 50%;
+  transform: translate(calc(-1 * var(--globe-cx)), calc(-1 * var(--globe-cy))) scale(var(--globe-echelle, 1));
+  transform-origin: var(--globe-cx) var(--globe-cy);
+  will-change: transform;
+}
 
 /* La lueur bleue derrière le globe, au-dessus de la vidéo : son éclat suit la musique (arrivee.ts) */
 .arrivee-halo {
@@ -25,7 +35,7 @@ html[data-page="arrivee"] .logo-overlay { transform: scale(var(--globe-echelle, 
   z-index: 1;
   pointer-events: none;
   background: radial-gradient(
-    circle at calc(100% - var(--marge) - var(--globe-vu-l) / 2) calc(var(--marge) + var(--globe-vu-h) / 2),
+    circle at 50% 50%,
     rgba(0, 13, 255, 0.6) 0,
     rgba(0, 13, 255, 0.24) calc(var(--globe-l) * 0.45),
     rgba(0, 13, 255, 0) calc(var(--globe-l) * 0.95)
@@ -35,23 +45,19 @@ html[data-page="arrivee"] .logo-overlay { transform: scale(var(--globe-echelle, 
   will-change: opacity;
 }
 
-/* La touche du globe : transparente, juste sur le globe */
-.arrivee-ecouter {
+/* La zone du globe, transparente, juste sur lui : un clic y zappe, mais ne lance pas la radio (audio.ts) */
+.arrivee-globe {
   position: fixed;
   z-index: 2;
-  top: var(--marge);
-  right: var(--marge);
+  top: 50%;
+  left: 50%;
   width: var(--globe-vu-l);
   height: var(--globe-vu-h);
-  border: 0;
+  transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.arrivee-ecouter:focus { outline: none; }
-.arrivee-ecouter:focus-visible { outline: 3px solid var(--jaune); outline-offset: 6px; }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-page="arrivee"] .logo-overlay { transform: none; }
+  html[data-page="arrivee"] .logo-overlay { transform: translate(calc(-1 * var(--globe-cx)), calc(-1 * var(--globe-cy))); }
 }
