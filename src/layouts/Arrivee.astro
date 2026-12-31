@@ -2,10 +2,10 @@
 /**
  * L'accueil réservé (réglage de l'admin, Vidéos de fond ; src/pages/index.astro le choisit) : rien que le fond du site
  * et le globe. Les vidéos passent l'une après l'autre ; un clic sur l'image, ou une flèche du clavier, zappe
- * (src/scripts/background.ts). Le globe, en haut à droite comme le logo d'une chaîne, bat avec la radio : un clic dessus
- * la lance ou l'arrête, et le premier clic ou la première touche, n'importe où, la lance déjà (src/scripts/audio.ts).
- * Ni en-tête, ni menu, ni panneaux, ni chat : aucun lien vers le reste du site, qui reste ouvert à qui connaît ses
- * adresses.
+ * (src/scripts/background.ts). Le globe, en plein milieu de la fenêtre, bat avec la radio, que lance le premier clic ou
+ * la première touche (src/scripts/audio.ts) ; un clic sur le globe, lui, ne la lance pas : il zappe, comme le reste de
+ * l'image. Ni en-tête, ni menu, ni panneaux, ni chat : aucun lien vers le reste du site, qui reste ouvert à qui connaît
+ * ses adresses.
  *
  * Une page à part, sans le ClientRouter : venue d'une autre rubrique, la navigation la charge en entier (router.ts ne
  * trouve pas de <main id="page"> où la greffer).
@@ -51,10 +51,9 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <Background />
     <!-- La lueur du globe, qui monte avec la musique (arrivee.ts) -->
     <div class="arrivee-halo" aria-hidden="true"></div>
-    <!-- Le globe lui-même est dans le fond (Background.astro) ; cette touche transparente, posée dessus, lance ou arrête
-         la radio (data-ecouter, audio.ts) -->
-    <button id="ecouterGlobe" class="arrivee-ecouter" type="button" data-ecouter aria-pressed="false" aria-label="Écouter Parabole Radio en direct"
-    ></button>
+    <!-- Le globe lui-même est dans le fond (Background.astro) et ne reçoit pas les clics ; cette zone transparente, posée
+         dessus, les reçoit pour lui : ils ne lancent pas la radio (data-sans-radio, audio.ts) -->
+    <div class="arrivee-globe" data-sans-radio aria-hidden="true"></div>
     <!-- Le lecteur, sans rien à montrer : son état (data-state) et le flux de la station, comme dans TopBar.astro -->
     <div id="player" hidden data-state="off" data-air="off" data-flux={stream}></div>
     <audio id="radioStream" preload="none"></audio>

@@ -1,4 +1,4 @@
-// ---------- GLOBE : le logo animé, en haut à droite, comme le logo d'une chaîne ----------
+// ---------- GLOBE : le logo animé, en haut à droite, comme le logo d'une chaîne (au milieu sur l'accueil réservé) ----------
 // Un WebP animé de 100 images à 10 par seconde. Sur ordinateur, ses images sont décodées une fois (avec ImageDecoder, à
 // partir de l'image déjà chargée, une fois la page posée) et dessinées sur un canevas posé dessus, chaque
 // rafraîchissement fondant deux images voisines : il tourne en douceur. Sa vitesse glisse d'une valeur à l'autre : la

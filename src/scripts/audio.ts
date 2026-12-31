@@ -248,8 +248,9 @@ export const radioControl: RadioControl | null = (function audioControl() {
     } // respecter le choix du visiteur
     if (prete) return; // le film ou une archive a le son
     const target = e.target as Element | null;
-    // déplacer un panneau n'est pas demander du son ; lancer le film ou une archive, c'est demander le sien
-    if (target && target.closest && target.closest("#soundToggle, #playerVolume, #playerMute, [data-ecouter], .window-bar, [data-film-touche], #archive, [data-archive-lire], [data-archive-depuis]")) return;
+    // déplacer un panneau n'est pas demander du son, ni cliquer le globe de l'accueil réservé (data-sans-radio) ; lancer
+    // le film ou une archive, c'est demander le sien
+    if (target && target.closest && target.closest("#soundToggle, #playerVolume, #playerMute, [data-ecouter], [data-sans-radio], .window-bar, [data-film-touche], #archive, [data-archive-lire], [data-archive-depuis]")) return;
     playRadio().then(detach).catch(playFailed);
   }
   function detach() {
